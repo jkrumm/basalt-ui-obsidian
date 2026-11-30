@@ -12,7 +12,8 @@ overrides) lives in `CLAUDE.md`, because `basalt-ui sync` owns it there and CI g
 ## Validate
 
 `make check` runs `make typegen`, then `bun run pre`: `fmt:check` (oxfmt), `lint:basalt` (`oxlint .`
-plus `basalt-ui check-theme` from the local bin), `typecheck` (`tsc --noEmit` per workspace) and
+plus `basalt-ui doctor`, `check-theme` and `sync --check` from the local bin; after a `basalt-ui` bump run
+`./packages/basalt-ui-obsidian/node_modules/.bin/basalt-ui sync`), `typecheck` (`tsc --noEmit` per workspace) and
 `test` (`bun test`). It writes no vault, and exits non-zero on the first
 failure. Not covered: `make build` (writes `apps/demo/dist/`) and `make verify` (asserts the served
 bundle); neither is validation.
@@ -67,7 +68,7 @@ reverting means rebuilding the previous revision and running `make refresh`.
   `vault.json`, `search-index.json` and `sw.js` are `no-cache` on purpose (rewritten in place, or the
   PWA never sees an update); only hashed `/assets/` are immutable. Change it there, not here.
 
-<!-- basalt:begin 2.28.0 -->
+<!-- basalt:begin 2.29.0 -->
 
 ## basalt-ui (managed — do not hand-edit)
 

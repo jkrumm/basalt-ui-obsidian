@@ -11,7 +11,7 @@
     "fmt:check": "oxfmt --check --ignore-path=.gitignore packages apps *.json *.md",
     "format": "bun run fmt",
     "lint": "oxlint",
-    "lint:basalt": "oxlint . && ./packages/basalt-ui-obsidian/node_modules/.bin/basalt-ui check-theme",
+    "lint:basalt": "oxlint . && ./packages/basalt-ui-obsidian/node_modules/.bin/basalt-ui doctor && ./packages/basalt-ui-obsidian/node_modules/.bin/basalt-ui check-theme && ./packages/basalt-ui-obsidian/node_modules/.bin/basalt-ui sync --check",
     "typecheck": "bun --filter '*' typecheck",
     "test": "bun test",
     "build": "bun --filter obsidian-vault-core build && bun --filter basalt-ui-obsidian build",
