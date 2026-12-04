@@ -10,6 +10,10 @@ ship:
   - { via: push }
 # One lead: `make deploy` rebuilds the single apps/demo/dist that Caddy serves on :7733, so two deploys would overwrite each other and `make verify` could not tell which build is live.
 leads: 1
+# The managed basalt-* rules still carry the 2.x "GENERATED from src/surfaces.ts" header; basalt-ui 3.0.0 retired it, and sync --check rejects a hand edit. Drop this skip when the repo moves to basalt-ui 3.
+hygiene:
+  skip:
+    - { probe: stale, reason: "Managed basalt-ui 2.29 rules name a generator the consumer lacks; only basalt-ui 3 removes the header, and 3 drops Mantine." }
 signals:
   github:
     author: jkrumm
