@@ -3,12 +3,12 @@
  * the three Obsidian remark plugins (`obsidian-vault-core/remark`) wired to this note's own
  * `path`, the `blockquote`/`a`/`img`/`td`/`th`/`li`/`input` overrides that read what those plugins
  * (or, for the plain GFM shapes, react-markdown itself) wrote, the `dataview`/`dataviewjs` fence
- * renderer, and the `sanitize` extension that keeps `Markdown`'s trailing `rehype-sanitize`
- * pass from stripping any of their attributes back off.
+ * renderer. basalt-ui 3's sanitizer already allow-lists the Obsidian `data-*` attributes the
+ * plugins write, so no sanitize extension is needed.
  *
  * Every returned value is `useMemo`'d on the inputs that can change it: `remarkPlugins` and the `a`
  * override on `[resolveWikilink, path]`/`[renderLink]`, `components` on the link override,
- * `sanitize`/`fenceRenderers` are module-level constants. `<Markdown>` feeds
+ * `fenceRenderers` is a module-level constant. `<Markdown>` feeds
  * `components`/`remarkPlugins` straight into `React.memo`-gated streaming block renderers (see the
  * module JSDoc + the `fenceRenderers` prop doc in basalt's `markdown.tsx`), so an inline
  * object/array literal here would defeat that memoization on every parent render.

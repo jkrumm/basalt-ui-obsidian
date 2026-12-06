@@ -5,7 +5,7 @@
  *
  * `trusted` is deliberate and the only trusted site in this package: the body is the reader's own
  * vault (text the owner authored), and the custom `data-*` markers the Obsidian remark plugins write
- * have to survive the sanitizer, which only the trusted arm lets the caller extend (`sanitize`).
+ * have to survive the sanitizer, whose allow-list covers them only on the trusted tier.
  */
 import type { ComponentProps, CSSProperties } from 'react'
 import { Markdown } from 'basalt-ui/content'

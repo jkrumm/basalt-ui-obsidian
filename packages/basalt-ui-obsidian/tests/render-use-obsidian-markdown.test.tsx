@@ -206,7 +206,7 @@ describe('useObsidianMarkdown — task list', () => {
 })
 
 describe('useObsidianMarkdown — referential stability', () => {
-  test('remarkPlugins/components/sanitizeSchema stay referentially stable across an unrelated re-render', () => {
+  test('remarkPlugins and components stay referentially stable across an unrelated re-render', () => {
     const { result, rerender } = renderHook(() => useObsidianMarkdown({ path: 'index.md' }), {
       wrapper: Wrapper,
     })
@@ -217,7 +217,6 @@ describe('useObsidianMarkdown — referential stability', () => {
 
     expect(second.remarkPlugins).toBe(first.remarkPlugins)
     expect(second.components).toBe(first.components)
-    expect(second.sanitizeSchema).toBe(first.sanitizeSchema)
   })
 
   test('a changed `path` produces a new `remarkPlugins` but keeps `components` stable', () => {

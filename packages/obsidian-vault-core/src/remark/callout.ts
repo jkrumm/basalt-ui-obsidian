@@ -4,7 +4,7 @@
  * `node.data.callout` with the parsed type/kind/fold/title, ALSO mirrored into
  * `node.data.hProperties` as `dataCallout`/`dataCalloutKind`/`dataCalloutTitle`/
  * `dataCalloutFold` — hast's camelCase property names, which render as `data-callout-*` attributes
- * and which basalt-ui's sanitizer matches (see the comment at the write site for why both forms exist). The marker
+ * and which basalt-ui's sanitizer matches. The marker
  * (and title line) are stripped from the blockquote's own content so a renderer doesn't render
  * them twice.
  */
