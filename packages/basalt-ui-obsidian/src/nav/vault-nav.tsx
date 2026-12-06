@@ -597,7 +597,7 @@ function useTreeKeyboard({
           event.preventDefault()
           // Click the anchor if the row has one (reusing the exact same path a mouse click takes,
           // onNavigate included), else toggle the folder.
-          const anchor = current.querySelector('a')
+          const anchor = current.querySelector<HTMLAnchorElement>(':scope > div a')
           if (anchor !== null) {
             anchor.click()
             return

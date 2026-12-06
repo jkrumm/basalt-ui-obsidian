@@ -505,6 +505,31 @@ describe('VaultNav', () => {
     expect(stored).not.toContain('Inbox.md')
   })
 
+  test('Enter on an expanded folder without a folder note collapses it and navigates nowhere', () => {
+    let navigations = 0
+    render(
+      <VaultProvider index={buildIndex(NOTES)}>
+        <VaultNav
+          activePath="Areas/Gaming/League.md"
+          storageKey="nav-enter-expanded-plain"
+          onNavigate={() => {
+            navigations += 1
+          }}
+        />
+      </VaultProvider>,
+    )
+
+    // Gaming has no folder note, so Enter toggles it. Its first descendant note's anchor sits inside
+    // the same `li`, which a whole-row lookup would click instead.
+    const gaming = screen.getByRole('treeitem', { name: 'Gaming' })
+    expect(gaming.getAttribute('aria-expanded')).toBe('true')
+    focusItem(gaming)
+    fireEvent.keyDown(gaming, { key: 'Enter', code: 'Enter' })
+
+    expect(gaming.getAttribute('aria-expanded')).toBe('false')
+    expect(navigations).toBe(0)
+  })
+
   test('Space on a leaf note does not toggle it or leak its path into the persisted expanded set', () => {
     renderNav({ storageKey: 'nav-space-leaf' })
 
