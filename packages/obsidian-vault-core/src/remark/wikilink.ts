@@ -58,7 +58,7 @@ function createReplacer(resolve: RemarkObsidianWikilinkOptions['resolve']) {
       type: 'link',
       url,
       children: [{ type: 'text', value: displayText }],
-      data: { hProperties: { 'data-wikilink': '' } },
+      data: { hProperties: { dataWikilink: '' } },
     }
     return link
   }

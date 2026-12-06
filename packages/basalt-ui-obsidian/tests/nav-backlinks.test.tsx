@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'bun:test'
-import { MantineProvider } from '@mantine/core'
 import { render, screen } from '@testing-library/react'
 import type { VaultIndex, VaultLink, VaultNote } from 'obsidian-vault-core'
 import { VaultProvider } from '../src/context.js'
@@ -49,11 +48,9 @@ function buildIndex(notes: readonly VaultNote[], backlinks: VaultIndex['backlink
 function renderBacklinks(backlinks: VaultIndex['backlinks']) {
   const index = buildIndex([TARGET, SOURCE_A, SOURCE_B], backlinks)
   return render(
-    <MantineProvider>
-      <VaultProvider index={index}>
-        <Backlinks path={TARGET.path} />
-      </VaultProvider>
-    </MantineProvider>,
+    <VaultProvider index={index}>
+      <Backlinks path={TARGET.path} />
+    </VaultProvider>,
   )
 }
 
@@ -95,11 +92,9 @@ describe('Backlinks', () => {
       new Map([[TARGET.path, [{ from: source.path, link: sourceLink }]]]),
     )
     render(
-      <MantineProvider>
-        <VaultProvider index={index}>
-          <Backlinks path={TARGET.path} />
-        </VaultProvider>
-      </MantineProvider>,
+      <VaultProvider index={index}>
+        <Backlinks path={TARGET.path} />
+      </VaultProvider>,
     )
 
     // The wikilink flattens to its display text (basename, no alias given), same as a rendered

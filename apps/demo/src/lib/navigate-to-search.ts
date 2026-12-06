@@ -10,6 +10,7 @@ import { useNavigate } from '@tanstack/react-router'
 export function useNavigateToSearch(): (query: string) => void {
   const navigate = useNavigate()
   return (query: string): void => {
+    // oxlint-disable-next-line basalt/router-search -- the route's only search key is `q`; no field handle owns it
     void navigate({ to: '/search', search: { q: query } })
   }
 }

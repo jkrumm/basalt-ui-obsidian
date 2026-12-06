@@ -6,7 +6,6 @@
  * the same `VaultTreeNode`s.
  */
 import { describe, expect, test } from 'bun:test'
-import { MantineProvider } from '@mantine/core'
 import { render, screen } from '@testing-library/react'
 import type { VaultIndex, VaultNote, VaultTreeNode } from 'obsidian-vault-core'
 import { VaultProvider } from '../src/context.js'
@@ -95,11 +94,9 @@ describe('VaultTreePanel summary strip', () => {
   test('each top-level folder segment matches countNotes(node) for that same folder', () => {
     const index = buildIndex()
     render(
-      <MantineProvider>
-        <VaultProvider index={index}>
-          <VaultTreePanel />
-        </VaultProvider>
-      </MantineProvider>,
+      <VaultProvider index={index}>
+        <VaultTreePanel />
+      </VaultProvider>,
     )
 
     const expectedAreas = countNotes(AREAS)

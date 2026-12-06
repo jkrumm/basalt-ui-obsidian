@@ -1,30 +1,42 @@
-// `basalt-ui/styles.css` `@import`s the Mantine core, notifications and spotlight layers itself —
-// importing them here as well would ship each sheet twice. App CSS comes after it.
-import 'basalt-ui/styles.css'
-import './shell/safe-area.css'
-import './shell/mobile-density.css'
-
-import { BasaltProvider, createBasaltRouter } from 'basalt-ui'
-import type { BasaltEvent } from 'basalt-ui'
+import './index.css'
+import { QueryClientProvider } from '@tanstack/react-query'
+import { RouterProvider, createRouter, lazyRouteComponent } from '@tanstack/react-router'
+import { createQueryClient } from 'basalt-ui/data'
+import { BasaltProvider, routerDefaults } from 'basalt-ui/router'
+import type { ReactNode } from 'react'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { RoutePending } from './components/route-pending'
 import { registerServiceWorker } from './lib/sw-update'
 import { routeTree } from './routeTree.gen'
 
-const router = createBasaltRouter({ routeTree })
+// The error and not-found screens compose `basalt-ui/page` (about 80 kB gzip), so each is its own
+// chunk, fetched at start: a loader that fails offline still has its screen.
+const RouteError = lazyRouteComponent(() => import('./components/route-error'), 'RouteError')
+const RouteMissing = lazyRouteComponent(() => import('./components/route-missing'), 'RouteMissing')
+void RouteError.preload?.()
+void RouteMissing.preload?.()
+
+const queryClient = createQueryClient()
+const defaults = routerDefaults()
+
+const router = createRouter({
+  routeTree,
+  context: { queryClient },
+  ...defaults.options,
+  Wrap: ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+  ),
+  defaultPendingComponent: RoutePending,
+  defaultErrorComponent: RouteError,
+  defaultNotFoundComponent: RouteMissing,
+})
+defaults.bind(router)
 
 declare module '@tanstack/react-router' {
   interface Register {
     router: typeof router
   }
-}
-
-// Console sink for failures only: no telemetry backend exists (AGENTS.md § Verify & Monitor), so
-// this keeps the 1.x `onError` behaviour — a failed route, query or render is visible in devtools.
-function telemetry(event: BasaltEvent): void {
-  if (!event.failed) return
-  // oxlint-disable-next-line no-console
-  console.error('[basalt]', event.type, event.attributes)
 }
 
 // Before render, not after: `registerSW({ immediate: true })` should be in flight while React
@@ -37,14 +49,8 @@ if (!root) throw new Error('root element not found')
 
 createRoot(root).render(
   <StrictMode>
-    {/* spotlight={false}: this app registers no command map, so the provider's command-palette
-        Spotlight would only ever hold `nav.*` entries — src/lib/vault-search-spotlight.tsx owns
-        Cmd+K instead, backed by useVaultSearch's MiniSearch ranking. */}
-    <BasaltProvider
-      router={router}
-      defaultColorScheme="dark"
-      spotlight={false}
-      telemetry={telemetry}
-    />
+    <BasaltProvider link={defaults.link} scheme="dark">
+      <RouterProvider router={router} />
+    </BasaltProvider>
   </StrictMode>,
 )

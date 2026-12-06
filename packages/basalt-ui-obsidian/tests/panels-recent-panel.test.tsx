@@ -5,7 +5,6 @@
  * the other side of midnight.
  */
 import { afterEach, beforeEach, describe, expect, setSystemTime, test } from 'bun:test'
-import { MantineProvider } from '@mantine/core'
 import { render, screen, within } from '@testing-library/react'
 import type { VaultIndex, VaultNote } from 'obsidian-vault-core'
 import { VaultProvider } from '../src/context.js'
@@ -59,11 +58,9 @@ describe('VaultRecentPanel', () => {
 
     const index = buildIndex([yesterdayLate, todayEarly])
     render(
-      <MantineProvider>
-        <VaultProvider index={index}>
-          <VaultRecentPanel />
-        </VaultProvider>
-      </MantineProvider>,
+      <VaultProvider index={index}>
+        <VaultRecentPanel />
+      </VaultProvider>,
     )
 
     const todayGroup = screen.getByText('Today').parentElement
@@ -85,11 +82,9 @@ describe('VaultRecentPanel', () => {
 
     const index = buildIndex([stale, fresh])
     render(
-      <MantineProvider>
-        <VaultProvider index={index}>
-          <VaultRecentPanel />
-        </VaultProvider>
-      </MantineProvider>,
+      <VaultProvider index={index}>
+        <VaultRecentPanel />
+      </VaultProvider>,
     )
 
     expect(screen.getByText('Fresh Note')).toBeDefined()
@@ -124,18 +119,12 @@ describe('shortRelative', () => {
 describe('metaFor', () => {
   test('within a year, delegates to the compact relative form', () => {
     const now = new Date(2024, 5, 15).getTime()
-    expect(metaFor(now - 3 * HOUR, now)).toBe('3h')
+    expect(metaFor(now - 3 * HOUR, now, () => 'unused')).toBe('3h')
   })
 
-  test('past one year, falls back to an absolute d MMM yyyy date', () => {
+  test('past one year, hands the date to the formatter', () => {
     const now = new Date(2024, 5, 15).getTime()
     const at = new Date(2022, 0, 3).getTime()
-    expect(metaFor(at, now)).toBe(
-      new Intl.DateTimeFormat(undefined, {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-      }).format(new Date(at)),
-    )
+    expect(metaFor(at, now, (ms) => `on ${String(ms)}`)).toBe(`on ${String(at)}`)
   })
 })

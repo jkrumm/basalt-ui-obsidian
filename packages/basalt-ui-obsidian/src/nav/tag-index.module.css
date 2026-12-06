@@ -1,0 +1,26 @@
+.list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--basalt-space) * 2);
+}
+
+/* A tag chip: `Pressable size="chip"` owns focus and the hit floor, this owns the look. */
+.list > button {
+  border-radius: var(--basalt-radius-ctrl);
+  background-color: var(--basalt-card);
+  font-size: var(--basalt-text-sm);
+}
+
+.list > button:hover {
+  background-color: var(--basalt-hover);
+}
+
+.list > button[aria-pressed='true'] {
+  background-color: var(--basalt-selected);
+  font-weight: var(--basalt-weight-strong);
+}
+
+.count {
+  font-size: var(--basalt-text-xs);
+  color: var(--basalt-ink-muted);
+}

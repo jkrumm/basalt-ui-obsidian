@@ -1,15 +1,6 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  // The shipped basalt-ui preset supplies the `basalt/*` plugin rules (raw font sizes, card inset,
-  // hand-rolled plots, chart-legend literals, …) plus the react / jsx-a11y plugin set. Everything
-  // below it is this repo's own delta and wins on merge — most of it stricter, not looser
-  // (`typescript/no-explicit-any` and `import/no-default-export` are both `error` here).
-  // The path reaches basalt where it ACTUALLY installs: it is a peer + devDependency of
-  // `packages/basalt-ui-obsidian` and not a root dependency, so bun's isolated linker puts it
-  // there and `./node_modules/basalt-ui/...` resolves to nothing — oxlint then refuses to start.
-  // `basalt-ui doctor` prints the path to use, and since 1.21.0 its `oxlint-preset` check also
-  // verifies the target EXISTS — a stale path here is a hard doctor failure, not a green one.
-  "extends": ["./packages/basalt-ui-obsidian/node_modules/basalt-ui/configs/oxlint.json"],
+  "extends": ["./.oxlintrc.basalt.json"],
   "plugins": ["react", "typescript", "import", "unicorn", "jsx-a11y", "promise", "oxc"],
   "categories": {
     "correctness": "error",
@@ -25,20 +16,6 @@
     "import/no-default-export": "error",
     "import/consistent-type-specifier-style": "error",
     "import/no-unassigned-import": "off",
-    // ── jsx-a11y, arriving with the basalt-ui preset ────────────────────────────────────────────
-    // The preset turns the whole `jsx-a11y` plugin on. Five of its rules fire on patterns this repo
-    // arrived at deliberately, all of them already carrying their rationale at the call site; they
-    // are switched off here rather than annotated 20 times.
-    //
-    // `prefer-tag-over-role`: a panel/tree row is a `<div role="listitem">` because its ONLY
-    //   interactive child is an anchor the CONSUMER renders (`VaultLinkRenderer`, context.tsx) — a
-    //   real `<li>` would mean owning list markers and resetting them back off in every consumer.
-    // `click-events-have-key-events` / `no-static-element-interactions` /
-    //   `no-noninteractive-element-interactions`: the row's `onClick` DUPLICATES the anchor inside
-    //   it (it exists only to fire `onNavigate`); keyboard users reach the anchor itself, so adding
-    //   a key handler to the wrapper would double-fire rather than add reach.
-    // `no-autofocus`: focusing the field IS the search surface's purpose — both sites are a route
-    //   or panel whose whole body is one search box.
     "jsx-a11y/prefer-tag-over-role": "off",
     "jsx-a11y/click-events-have-key-events": "off",
     "jsx-a11y/no-static-element-interactions": "off",
@@ -50,17 +27,164 @@
     "node_modules",
     "**/tests/fixtures/**",
     "**/tsup.config.ts",
-    "**/*.module.css.d.ts"
+    "**/*.module.css.d.ts",
+    "apps/demo/src/routeTree.gen.ts"
   ],
   "overrides": [
     {
       "files": ["**/tests/**"],
       "rules": {
         "no-console": "off",
-        // Fixture builders scoped inside their `describe` are idiomatic and keep a test readable;
-        // the rule exists to stop re-creating closures on a hot path, which a test file has none of.
         "unicorn/consistent-function-scoping": "off"
       }
     }
-  ]
+  ],
+  "settings": {
+    "shadcn": {
+      "themeImports": ["^basalt-ui/"]
+    },
+    "jsx-a11y": {
+      "components": {
+        "Accordion": "div",
+        "AccordionContent": "div",
+        "AccordionItem": "div",
+        "AccordionTrigger": "AccordionTrigger",
+        "Alert": "div",
+        "AlertDialogContent": "dialog",
+        "AlertDialogTrigger": "AlertDialogTrigger",
+        "Autocomplete": "div",
+        "AutocompleteContent": "div",
+        "AutocompleteInput": "AutocompleteInput",
+        "AutocompleteItem": "AutocompleteItem",
+        "Avatar": "div",
+        "AvatarStack": "div",
+        "Badge": "div",
+        "Button": "button",
+        "ButtonGroup": "div",
+        "Calendar": "div",
+        "Card": "div",
+        "CardBand": "div",
+        "CardLink": "div",
+        "CardPhase": "div",
+        "Checkbox": "Checkbox",
+        "CheckboxGroup": "div",
+        "CheckboxMatrix": "div",
+        "ChoiceCard": "div",
+        "Collapsible": "div",
+        "CollapsibleContent": "div",
+        "CollapsibleTrigger": "CollapsibleTrigger",
+        "Combobox": "div",
+        "ComboboxChip": "div",
+        "ComboboxChips": "div",
+        "ComboboxContent": "div",
+        "ComboboxInput": "ComboboxInput",
+        "ComboboxItem": "ComboboxItem",
+        "ContextMenuContent": "div",
+        "ContextMenuTrigger": "div",
+        "ControlGroup": "div",
+        "CopyButton": "button",
+        "CountBadge": "div",
+        "DatePicker": "div",
+        "DateRangePicker": "div",
+        "DeltaBadge": "div",
+        "DialogClose": "DialogClose",
+        "DialogContent": "dialog",
+        "DialogDescription": "div",
+        "DialogTitle": "div",
+        "DialogTrigger": "DialogTrigger",
+        "EntityChip": "div",
+        "EntityTitle": "div",
+        "Field": "div",
+        "FieldDescription": "div",
+        "FieldError": "div",
+        "FieldLabel": "div",
+        "Fieldset": "fieldset",
+        "FieldsetLegend": "legend",
+        "FileUpload": "div",
+        "Form": "form",
+        "IconTile": "div",
+        "InfoHint": "div",
+        "Input": "input",
+        "InputAddon": "div",
+        "InputGroup": "div",
+        "Inset": "div",
+        "Kbd": "kbd",
+        "Lightbox": "div",
+        "MenuCheckboxItem": "MenuCheckboxItem",
+        "MenuContent": "div",
+        "MenuGroup": "div",
+        "MenuItem": "MenuItem",
+        "MenuRadioGroup": "div",
+        "MenuRadioItem": "MenuRadioItem",
+        "MenuSeparator": "div",
+        "MenuSub": "div",
+        "MenuTrigger": "MenuTrigger",
+        "Meter": "div",
+        "NativeSelect": "select",
+        "Num": "div",
+        "NumberField": "input",
+        "OneTimeCode": "div",
+        "PasswordInput": "input",
+        "PopoverContent": "div",
+        "PopoverTrigger": "PopoverTrigger",
+        "Pressable": "button",
+        "Progress": "div",
+        "QuickPicks": "div",
+        "Radio": "Radio",
+        "RadioGroup": "div",
+        "RemotePad": "div",
+        "ResizableHandle": "ResizableHandle",
+        "ResizablePanel": "div",
+        "ResizablePanelGroup": "div",
+        "Ring": "div",
+        "ScrollArea": "div",
+        "Segmented": "div",
+        "SegmentedItem": "SegmentedItem",
+        "Select": "div",
+        "SelectContent": "div",
+        "SelectGroup": "div",
+        "SelectItem": "SelectItem",
+        "SelectTrigger": "SelectTrigger",
+        "SelectValue": "div",
+        "Separator": "div",
+        "SheetClose": "SheetClose",
+        "SheetContent": "dialog",
+        "SheetTitle": "div",
+        "SheetTrigger": "SheetTrigger",
+        "Skeleton": "div",
+        "Slider": "Slider",
+        "SortableList": "div",
+        "Spinner": "div",
+        "Status": "div",
+        "Swatch": "div",
+        "SwatchPicker": "div",
+        "Switch": "Switch",
+        "Table": "table",
+        "TableBody": "tbody",
+        "TableCaption": "caption",
+        "TableCell": "td",
+        "TableHead": "th",
+        "TableHeader": "thead",
+        "TableRow": "tr",
+        "Tabs": "div",
+        "TabsContent": "div",
+        "TabsList": "div",
+        "TabsTrigger": "TabsTrigger",
+        "TagInput": "div",
+        "Textarea": "textarea",
+        "Toast": "div",
+        "ToastClose": "ToastClose",
+        "ToastDescription": "div",
+        "ToastTitle": "div",
+        "ToastViewport": "div",
+        "Toolbar": "div",
+        "ToolbarButton": "ToolbarButton",
+        "ToolbarGroup": "div",
+        "ToolbarSeparator": "div",
+        "Tooltip": "div",
+        "Tree": "div",
+        "VirtualList": "div"
+      }
+    }
+  }
 }

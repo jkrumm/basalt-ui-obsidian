@@ -1,18 +1,16 @@
 /**
- * `VaultSearchPanel` — `useVaultSearch` behind a `TextInput`, rendered as a result list rather than
- * a `@mantine/spotlight` overlay. The result row (`SearchResultRow`) reproduces
- * `apps/demo/src/lib/vault-search-spotlight.tsx`'s `VaultSearchResultRow` treatment exactly —
- * highlighted title, 2-line-clamped highlighted snippet, dimmed folder path — so the spotlight
- * overlay and this panel read as the same search surface; it is NOT imported from the demo app
- * (this package cannot depend on its own consumer), just reproduced against the same framework-free
- * `highlightSegments`/`folderPath` primitives that file already uses.
+ * `VaultSearchPanel` — `useVaultSearch` behind an `Input`, rendered as a result list rather than
+ * a command-palette overlay. The result row (`SearchResultRow`) is a highlighted title, a
+ * 2-line-clamped highlighted snippet and a dimmed folder path, built on the framework-free
+ * `highlightSegments`/`folderPath` primitives.
  *
  * The iOS input-hygiene attributes (`autoCapitalize`/`autoCorrect`/`spellCheck`/`enterKeyHint`/
- * `type="search"`) mirror that same file's `searchProps` — without them iOS capitalizes and
- * autocorrects a vault query out from under the user.
+ * `type="search"`) are set on the input — without them iOS capitalizes and autocorrects a vault
+ * query out from under the user.
  */
 import { Fragment, useEffect } from 'react'
-import { CloseButton, TextInput } from '@mantine/core'
+import { Button } from 'basalt-ui/ui/button'
+import { Input } from 'basalt-ui/ui/input'
 import { highlightSegments } from 'obsidian-vault-core/search'
 import { useVault } from '../context.js'
 import { folderPath, useVaultSearch } from '../nav/use-vault-search.js'
@@ -49,20 +47,17 @@ function SearchGlyph() {
   )
 }
 
-/** Renders `text` with every diacritic-folded match of `query` wrapped in `<mark>` — verbatim copy
- * of `vault-search-spotlight.tsx`'s own `HighlightedText`, see the module doc for why it isn't a
- * shared import instead. */
+/** Renders `text` with every diacritic-folded match of `query` wrapped in `<mark>` — driven by
+ * `highlightSegments`. */
 function HighlightedText({ text, query }: { readonly text: string; readonly query: string }) {
   return (
     <>
       {highlightSegments(text, query).map((segment, i) =>
         segment.matched ? (
-          // eslint-disable-next-line react/no-array-index-key -- segments are a stable, ordered split of `text`
           <mark key={i} className={classes.mark}>
             {segment.text}
           </mark>
         ) : (
-          // eslint-disable-next-line react/no-array-index-key -- segments are a stable, ordered split of `text`
           <Fragment key={i}>{segment.text}</Fragment>
         ),
       )}
@@ -124,7 +119,7 @@ export function VaultSearchPanel({
   // `initialQuery`'s own doc.
   useEffect(() => {
     if (initialQuery !== undefined && initialQuery !== '') setQuery(initialQuery)
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- seeds once on mount by design, see the comment above
   }, [])
 
   const trimmed = query.trim()
@@ -132,16 +127,25 @@ export function VaultSearchPanel({
   return (
     <div>
       <div className={classes.toolbar}>
-        <TextInput
-          size="sm"
+        <Input
+          size="md"
           autoFocus={autoFocus}
+          aria-label="Search the vault"
           placeholder="Search the vault…"
           value={query}
           onChange={(event) => setQuery(event.currentTarget.value)}
-          leftSection={<SearchGlyph />}
-          rightSection={
+          start={SearchGlyph}
+          end={
             trimmed !== '' ? (
-              <CloseButton size="sm" aria-label="Clear search" onClick={() => setQuery('')} />
+              <Button
+                size="sm"
+                shape="icon"
+                variant="ghost"
+                aria-label="Clear search"
+                onClick={() => setQuery('')}
+              >
+                ×
+              </Button>
             ) : undefined
           }
           autoCapitalize="off"

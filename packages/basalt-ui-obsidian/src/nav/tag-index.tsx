@@ -3,8 +3,9 @@
  * Selection is fully controlled by the consumer (`selected`/`onSelect`) — this component holds no
  * state of its own, matching the read-through-props idiom the rest of this package uses.
  */
-import { Chip, Group, Text } from '@mantine/core'
+import { Pressable } from 'basalt-ui/ui/button'
 import { useVault } from '../context.js'
+import classes from './tag-index.module.css'
 
 export type TagIndexProps = {
   readonly selected?: string
@@ -35,15 +36,20 @@ export function TagIndex({ selected, onSelect, className, limit }: TagIndexProps
   if (tags.length === 0) return null
 
   return (
-    <Group gap="xs" role="list" {...(className !== undefined && { className })}>
+    <div
+      role="list"
+      className={className === undefined ? classes.list : `${classes.list} ${className}`}
+    >
       {tags.map(([tag, paths]) => (
-        <Chip key={tag} size="md" checked={tag === selected} onChange={() => onSelect?.(tag)}>
-          #{tag}{' '}
-          <Text component="span" c="dimmed" size="xs">
-            {paths.length}
-          </Text>
-        </Chip>
+        <Pressable
+          key={tag}
+          size="chip"
+          aria-pressed={tag === selected}
+          onClick={() => onSelect?.(tag)}
+        >
+          #{tag} <span className={classes.count}>{paths.length}</span>
+        </Pressable>
       ))}
-    </Group>
+    </div>
   )
 }

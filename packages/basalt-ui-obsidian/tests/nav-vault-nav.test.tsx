@@ -1,9 +1,8 @@
 /**
  * VaultNav — WAI-ARIA tree structure (`role="treeitem"`/`role="group"`, `aria-expanded`,
  * `aria-selected`), roving tabindex that follows keyboard focus, keyboard navigation, type-ahead,
- * the folder-note convention, and expand/collapse persistence. Built on `@mantine/core`'s
- * `Tree`/`useTree` — see `vault-nav.tsx`'s module doc for what Mantine owns vs. what this file still
- * patches in. The fixture rebuilds a MINIMAL version of `obsidian-vault-core`'s own `buildTree` (not
+ * the folder-note convention, and expand/collapse persistence. `VaultNav` owns the whole tree
+ * (state, keyboard handling, ARIA) — see `vault-nav.tsx`'s module doc. The fixture rebuilds a MINIMAL version of `obsidian-vault-core`'s own `buildTree` (not
  * exported from its public barrel) purely to shape a hand-built `VaultIndex.tree` — same idiom as
  * `obsidian-vault-core`'s own `tests/tree.test.ts`.
  *
@@ -15,9 +14,8 @@
  *   and no element in this component ever carries a CSS-module class in these tests. Nothing in this
  *   file queries by class; role, text and `data-testid` only.
  * - `fireEvent.keyDown(el, { key })` alone leaves `event.nativeEvent.code` empty (verified against
- *   the installed `@testing-library/dom@10.4.1` — it does not infer `code` from `key`). Mantine's own
- *   `TreeNode` keyboard handling (arrow keys) branches on `code`, not `key`, so every arrow-key test
- *   below passes BOTH. `Home`/`End`/type-ahead are `VaultNav`'s own handler and read `key`, so those
+ *   the installed `@testing-library/dom@10.4.1` — it does not infer `code` from `key`). `VaultNav`'s
+ *   keyboard handling branches on both `code` and `key`, so every arrow-key test below passes BOTH. `Home`/`End`/type-ahead are `VaultNav`'s own handler and read `key`, so those
  *   don't need it.
  *
  * The chevron is `aria-hidden` and not a real button (see `vault-nav.tsx`'s module doc), and — since
@@ -26,7 +24,6 @@
  * scoped to the folder's own treeitem, via `within`.
  */
 import { beforeEach, describe, expect, test } from 'bun:test'
-import { MantineProvider } from '@mantine/core'
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import type { VaultIndex, VaultNote, VaultTreeNode } from 'obsidian-vault-core'
 import { VaultProvider } from '../src/context.js'
@@ -121,11 +118,9 @@ function renderNav(props: { activePath?: string; storageKey: string }) {
   const index = buildIndex(NOTES)
   const { activePath, storageKey } = props
   return render(
-    <MantineProvider>
-      <VaultProvider index={index}>
-        <VaultNav {...(activePath !== undefined && { activePath })} storageKey={storageKey} />
-      </VaultProvider>
-    </MantineProvider>,
+    <VaultProvider index={index}>
+      <VaultNav {...(activePath !== undefined && { activePath })} storageKey={storageKey} />
+    </VaultProvider>,
   )
 }
 
@@ -178,7 +173,7 @@ function focusItem(el: HTMLElement) {
 }
 
 /** Nesting depth via real DOM structure: one ancestor `[role="group"]` per level below the root.
- * `VaultNav` doesn't set an explicit `aria-level` (Mantine's `<li>` doesn't either) — see the module
+ * `VaultNav` doesn't set an explicit `aria-level` (neither did the tree it replaced) — see the module
  * doc for why that's spec-valid rather than a regression. */
 function levelOf(el: HTMLElement): number {
   let level = 1
@@ -268,10 +263,10 @@ describe('VaultNav', () => {
   test('a note row never carries an underline, regardless of the consumer renderLink', () => {
     renderNav({ activePath: 'Areas/Reading.md', storageKey: 'nav-underline' })
 
-    // `VaultNav` owns its own row appearance — the label's own inline style is what guarantees
+    // `VaultNav` owns its own row appearance — the label's own `.labelPlain` class is what guarantees
     // this regardless of what the (here, default `<a>`) `renderLink` brings.
     const label = screen.getByText('Reading')
-    expect(label.style.textDecoration).toBe('none')
+    expect(label.dataset['underline']).toBeUndefined()
   })
 
   test('the active row carries a data-active marker; an inactive row does not', () => {
@@ -294,11 +289,9 @@ describe('VaultNav', () => {
     }
     let calls = 0
     render(
-      <MantineProvider>
-        <VaultProvider index={index}>
-          <VaultNav storageKey="nav-onnavigate" onNavigate={onNavigate} />
-        </VaultProvider>
-      </MantineProvider>,
+      <VaultProvider index={index}>
+        <VaultNav storageKey="nav-onnavigate" onNavigate={onNavigate} />
+      </VaultProvider>,
     )
 
     fireEvent.click(screen.getByText('Inbox'))
@@ -309,11 +302,9 @@ describe('VaultNav', () => {
     const index = buildIndex(NOTES)
     let calls = 0
     render(
-      <MantineProvider>
-        <VaultProvider index={index}>
-          <VaultNav storageKey="nav-onnavigate-chevron" onNavigate={() => (calls += 1)} />
-        </VaultProvider>
-      </MantineProvider>,
+      <VaultProvider index={index}>
+        <VaultNav storageKey="nav-onnavigate-chevron" onNavigate={() => (calls += 1)} />
+      </VaultProvider>,
     )
 
     clickChevron('Areas')
@@ -457,7 +448,7 @@ describe('VaultNav', () => {
     })
 
     // `Runes` is four levels down, so its `<li>` is nested inside the `<li>`s for `Wild Rift`,
-    // `Gaming` and `Areas`. Mantine's `TreeNode` calls `stopPropagation` on the FIRST handler that
+    // `Gaming` and `Areas`. `VaultNav` stops propagation on the FIRST handler that
     // sees the matching `code` — the deepest one, since that's where the DOM event originates — so
     // this never risks the old hand-rolled bug (every ancestor's `onFocus` reporting itself,
     // outermost last) at all.
@@ -503,7 +494,7 @@ describe('VaultNav', () => {
   test('ArrowRight on a leaf note does not leak its path into the persisted expanded set', () => {
     renderNav({ storageKey: 'nav-arrowright-leaf' })
 
-    // Mantine's own ArrowRight handling calls `expand()` on ANY focused node, leaf notes included —
+    // ArrowRight handling must not call `expand()` on a focused leaf note —
     // no `hasChildren` guard inside `TreeNode` itself. `handleExpandedStateChange`'s folder filter
     // is what keeps that from surviving into the persisted `expanded` array.
     const inbox = screen.getByRole('treeitem', { name: 'Inbox' })
@@ -518,7 +509,7 @@ describe('VaultNav', () => {
     renderNav({ storageKey: 'nav-space-leaf' })
 
     // `expandOnSpace={false}` on `<Tree>` is what lets Space bubble to `useTreeKeyboardExtras`'s own
-    // handler at all — that handler's `toggleIfFolder` is the guard under test here, not Mantine's.
+    // handler at all — that handler's `toggleIfFolder` is the guard under test here.
     const inbox = screen.getByRole('treeitem', { name: 'Inbox' })
     focusItem(inbox)
     fireEvent.keyDown(inbox, { key: ' ' })
@@ -566,14 +557,12 @@ describe('VaultNav', () => {
   describe('chevron slot', () => {
     test('a supplied renderChevron is used for a folder chevron', () => {
       render(
-        <MantineProvider>
-          <VaultProvider
-            index={buildIndex(NOTES)}
-            renderChevron={() => <span data-testid="custom-chevron" />}
-          >
-            <VaultNav storageKey="nav-chevron-custom" />
-          </VaultProvider>
-        </MantineProvider>,
+        <VaultProvider
+          index={buildIndex(NOTES)}
+          renderChevron={() => <span data-testid="custom-chevron" />}
+        >
+          <VaultNav storageKey="nav-chevron-custom" />
+        </VaultProvider>,
       )
 
       const areas = screen.getByRole('treeitem', { name: 'Areas' })
@@ -596,11 +585,9 @@ describe('VaultNav', () => {
 
     test('renders the icon when both renderIcon and the node icon are present', () => {
       render(
-        <MantineProvider>
-          <VaultProvider index={buildIconIndex()} renderIcon={renderIcon}>
-            <VaultNav storageKey="nav-icon-present" />
-          </VaultProvider>
-        </MantineProvider>,
+        <VaultProvider index={buildIconIndex()} renderIcon={renderIcon}>
+          <VaultNav storageKey="nav-icon-present" />
+        </VaultProvider>,
       )
 
       expect(screen.getByTestId('icon-LiInbox')).toBeDefined()
@@ -608,11 +595,9 @@ describe('VaultNav', () => {
 
     test('falls back to the built-in icon for a node with no Iconize icon, even when renderIcon is supplied', () => {
       render(
-        <MantineProvider>
-          <VaultProvider index={buildIconIndex()} renderIcon={renderIcon}>
-            <VaultNav storageKey="nav-icon-no-node-icon" />
-          </VaultProvider>
-        </MantineProvider>,
+        <VaultProvider index={buildIconIndex()} renderIcon={renderIcon}>
+          <VaultNav storageKey="nav-icon-no-node-icon" />
+        </VaultProvider>,
       )
 
       // Expand 'Areas' (which has an icon) so its child 'Engineering' (which does NOT) is visible.
@@ -627,11 +612,9 @@ describe('VaultNav', () => {
 
     test('falls back to the built-in icon when the node has an icon but no renderIcon was supplied', () => {
       render(
-        <MantineProvider>
-          <VaultProvider index={buildIconIndex()}>
-            <VaultNav storageKey="nav-icon-no-renderer" />
-          </VaultProvider>
-        </MantineProvider>,
+        <VaultProvider index={buildIconIndex()}>
+          <VaultNav storageKey="nav-icon-no-renderer" />
+        </VaultProvider>,
       )
 
       expect(screen.queryByTestId(/^icon-/)).toBeNull()
@@ -640,11 +623,9 @@ describe('VaultNav', () => {
 
     test('the icon is aria-hidden and does not contribute to the row accessible name', () => {
       render(
-        <MantineProvider>
-          <VaultProvider index={buildIconIndex()} renderIcon={renderIcon}>
-            <VaultNav storageKey="nav-icon-aria" />
-          </VaultProvider>
-        </MantineProvider>,
+        <VaultProvider index={buildIconIndex()} renderIcon={renderIcon}>
+          <VaultNav storageKey="nav-icon-aria" />
+        </VaultProvider>,
       )
 
       const icon = screen.getByTestId('icon-LiInbox')

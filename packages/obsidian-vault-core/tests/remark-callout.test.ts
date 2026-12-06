@@ -29,9 +29,9 @@ describe('remarkObsidianCallout', () => {
       title: 'Zettel für die Praxis',
     })
     expect(blockquote?.data?.hProperties).toEqual({
-      'data-callout': 'note',
-      'data-callout-kind': 'info',
-      'data-callout-title': 'Zettel für die Praxis',
+      dataCallout: 'note',
+      dataCalloutKind: 'info',
+      dataCalloutTitle: 'Zettel für die Praxis',
     })
   })
 
@@ -45,8 +45,8 @@ describe('remarkObsidianCallout', () => {
     expect(blockquote?.data?.callout?.title).toBe(
       'Karabiner setup — per machine, do this on every Mac',
     )
-    expect(blockquote?.data?.hProperties?.['data-callout-fold']).toBe('closed')
-    expect(blockquote?.data?.hProperties?.['data-callout-title']).toBe(
+    expect(blockquote?.data?.hProperties?.['dataCalloutFold']).toBe('closed')
+    expect(blockquote?.data?.hProperties?.['dataCalloutTitle']).toBe(
       'Karabiner setup — per machine, do this on every Mac',
     )
   })
@@ -54,7 +54,7 @@ describe('remarkObsidianCallout', () => {
   test('a fold marker (+) is captured as open', () => {
     const blockquote = firstBlockquote(run('> [!tip]+ Expand me\n> body'))
     expect(blockquote?.data?.callout?.fold).toBe('open')
-    expect(blockquote?.data?.hProperties?.['data-callout-fold']).toBe('open')
+    expect(blockquote?.data?.hProperties?.['dataCalloutFold']).toBe('open')
   })
 
   test('a title split by inline bold formatting flattens to plain text', () => {
@@ -71,8 +71,8 @@ describe('remarkObsidianCallout', () => {
     expect(blockquote?.data?.callout?.title).toBeUndefined()
     expect(blockquote?.data?.callout?.type).toBe('success')
     expect(blockquote?.data?.hProperties).toEqual({
-      'data-callout': 'success',
-      'data-callout-kind': 'good',
+      dataCallout: 'success',
+      dataCalloutKind: 'good',
     })
   })
 

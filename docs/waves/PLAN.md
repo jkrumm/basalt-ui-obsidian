@@ -1,7 +1,7 @@
-# basalt-ui-obsidian on basalt-ui 2.7.3
+# basalt-ui-obsidian on basalt-ui 2.x (historical; the repo has since moved to 3.x)
 
 **Goal:** basalt-ui-obsidian (the `basalt-ui-obsidian` library, `obsidian-vault-core` and the demo
-reader served as brain-web) runs on `basalt-ui@2.7.3`: the library's peer range is `^2.7.3`, the demo
+reader served as brain-web) runs on `basalt-ui@2.x`: the library's peer range is `^2.7.3`, the demo
 is wired on `BasaltProvider` + `createBasaltRouter`, the managed layer is synced, and no workaround for
 basalt exists anywhere in this repo. Proven against a recorded 1.41.0 baseline with screenshots and
 bundle numbers, then live on brain-web.

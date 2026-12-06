@@ -27,7 +27,7 @@ describe('remarkObsidianWikilink', () => {
     const linkNode = link as Link
     expect(linkNode.url).toBe('/wiki/engineering')
     expect((linkNode.children[0] as Text).value).toBe('Engineering')
-    expect(linkNode.data?.hProperties?.['data-wikilink']).toBe('')
+    expect(linkNode.data?.hProperties?.['dataWikilink']).toBe('')
   })
 
   test('absent alias uses the target last path segment as link text', () => {

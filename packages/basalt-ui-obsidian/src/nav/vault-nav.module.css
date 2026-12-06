@@ -8,47 +8,33 @@
  * imported module resolves to a plain string, and `classes.link` collides with the real
  * `String.prototype.link` method.)
  *
- * The tree itself (`vault-nav.tsx`'s own doc has the DOM shape) is selected by CSS-module CLASS —
+ * The tree (`vault-nav.tsx`'s own doc has the DOM shape) is selected by CSS-module CLASS —
  * `.tree` / `.item` / `.group` — never by a bare `[role='tree']`-style attribute selector. A CSS
  * module only rewrites CLASS names; an attribute selector passes through verbatim and ships as a
  * GLOBAL rule, which for a published package means restyling every `role="tree"` on a consumer's
- * page. The extra entries this costs in `vault-nav.module.css.d.ts`'s hand-authored declaration
- * list are the price of the scoping, not a reason to skip it.
+ * page.
  *
- * Indentation is structural (each level nests inside a real `[role="group"]` `<ul>`, Mantine's
- * `subtree` slot, mapped to `.group` below) rather than Mantine's own `--label-offset`/`withLines`
- * line-guide system — see `vault-nav.tsx`'s module doc for why the two don't compose. `margin-left:
- * 13px` + `border-left: 1px` sums to a 14px step per level (the chrome-pass target), and the border
- * doubles as an indent guide (same idea as GitHub Primer's `TreeView` and VS Code). The guide color
- * is `transparent` by default and only resolves to `--vx-divider` (the same token basalt-ui
- * documents for a "sidebar child indent") while the tree is hovered or contains focus — a single
- * custom-property flip, not a selector that re-matches all 26+ rows.
+ * Indentation is structural: each level nests inside a real `[role="group"]` `<ul>` (`.group`).
+ * `margin-left: 13px` + `border-left: 1px` sums to a 14px step per level, and the border doubles as
+ * an indent guide (same idea as GitHub Primer's `TreeView` and VS Code). The guide color is
+ * `transparent` by default and only resolves to `--basalt-hairline` while the tree is hovered or
+ * contains focus — a single custom-property flip, not a selector that re-matches all 26+ rows.
  *
- * Row hover moved OFF a per-row `useState` (26 rows re-rendering on every `mousemove`) and onto
- * plain `:hover` — CSS does this for free. The one piece hover still needs to hand back to JS is
- * the resolved label TEXT color: `.row:hover` sets `--vault-nav-hover-ink`, and each label's own
- * inline `color: var(--vault-nav-hover-ink, <resting shade>)` (`vault-nav.tsx`'s `RowLabel`
- * callers) picks it up — an element's inline `style` always wins specificity for a property it
- * sets, but a `var()` REFERENCE inside that value still resolves through the normal custom
- * -property cascade, so an ancestor's `:hover` reaches the descendant's inline color.
+ * Row hover is plain `:hover` — no per-row `useState`. The one piece hover still needs to hand back to
+ * JS is the resolved label TEXT color: `.row:hover` sets `--vault-nav-hover-ink`, and each label's own
+ * `color: var(--vault-nav-hover-ink, <resting shade>)` (`.label`/`.labelMuted`)
+ * picks it up — an element's inline `style` always wins specificity for a property it sets, but a
+ * `var()` REFERENCE inside that value still resolves through the normal custom-property cascade, so
+ * an ancestor's `:hover` reaches the descendant's inline color.
  *
- * `.item:focus-visible > .row` restores a focus ring Mantine's own `Tree` styles quietly remove: its
- * compiled CSS sets `outline: 0` on every `<li role="treeitem">` (the `node` styles-api slot, mapped
- * to `.item` below) and only redraws an outline via `:focus-visible > .label` — a class this package
- * never applies, since `VaultNavRow` builds its own row content instead of spreading Mantine's
- * `elementProps`. Left alone, a keyboard-focused row would have NO visible focus indicator at all
- * (a WCAG 2.4.7 regression the Mantine rewrite would otherwise introduce silently). Scoped to the
+ * `.item:focus-visible > .row` draws the keyboard focus ring (WCAG 2.4.7) on the row, scoped to the
  * `> .row` CHILD, not the bare `.item` (the `<li>`): a folder's `<li>` also contains its nested
  * `<ul role="group">` subtree when expanded, so an outline on `.item` itself would ring the entire
- * visible subtree rather than just the focused folder's own row. This rule wins regardless of source
- * order because it's UNLAYERED: the demo app (and this project's documented `basalt-ui` consumer
- * convention) loads Mantine's own styles inside `@layer mantine`, and any unlayered rule always beats
- * a layered one per the CSS cascade spec, independent of specificity.
+ * visible subtree rather than just the focused folder's own row.
  *
  * `.row`/`.chevron` hold what inline styles can't express: `:hover`, the indent-guide/hover-ink
  * custom properties, and the `(pointer: coarse)` media query. Rows are 24px on a fine pointer and
- * 32px on a coarse one — see the touch-sizing note on that media query below for why 32 and not the
- * 44 this used to carry.
+ * 32px on a coarse one — see the touch-sizing note on that media query below.
  * The `.chevron` box is reused, empty and un-clickable, as the notes' alignment spacer too — same
  * width at every breakpoint, no second exported class.
  */
@@ -73,7 +59,7 @@
 
 .tree:hover,
 .tree:focus-within {
-  --vault-nav-guide: var(--vx-divider);
+  --vault-nav-guide: var(--basalt-hairline);
 }
 
 .item {
@@ -81,14 +67,14 @@
 }
 
 .item:focus-visible > .row {
-  outline: 2px solid var(--vx-accent);
+  outline: 2px solid var(--basalt-ink-muted);
   outline-offset: -2px;
-  border-radius: var(--vx-radius-tight);
+  border-radius: var(--basalt-radius-chip);
 }
 
 .group {
   list-style: none;
-  margin: 0 0 0 13px;
+  margin: 0 0 0 calc(var(--basalt-space) * 3);
   padding: 0;
   border-left: 1px solid var(--vault-nav-guide);
 }
@@ -96,18 +82,18 @@
 .row {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: calc(var(--basalt-space) * 1.5);
   min-height: 24px;
-  padding: 3px var(--mantine-spacing-xs);
-  border-radius: var(--vx-radius-tight);
+  padding: calc(var(--basalt-space) * 1) calc(var(--basalt-space) * 2);
+  border-radius: var(--basalt-radius-chip);
   cursor: pointer;
   background-color: transparent;
-  transition: background-color 120ms ease;
+  transition: background-color var(--basalt-dur-fast) var(--basalt-ease);
 }
 
 .row:hover {
-  background-color: color-mix(in srgb, var(--vx-ink) 6%, transparent);
-  --vault-nav-hover-ink: var(--vx-ink);
+  background-color: var(--basalt-hover);
+  --vault-nav-hover-ink: var(--basalt-ink);
 }
 
 /*
@@ -117,10 +103,10 @@
  * competition far too loudly for something that is simply "where you are". Obsidian, VS Code and
  * GitHub Primer all mark it with a plain raised surface, and this matches them: the same ink tint
  * as `:hover` a step stronger, so the two states are obviously the same family, and the label
- * carries the rest of the signal by resolving to full `--vx-ink`.
+ * carries the rest of the signal by resolving to full `--basalt-ink`.
  */
 .row[data-active='true'] {
-  background-color: color-mix(in srgb, var(--vx-ink) 11%, transparent);
+  background-color: var(--basalt-selected);
 }
 
 /*
@@ -139,6 +125,7 @@
 }
 
 .chevron {
+  transition: transform var(--basalt-dur-fast) var(--basalt-ease);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -146,7 +133,7 @@
   width: 16px;
   height: 16px;
   cursor: pointer;
-  color: var(--vx-muted);
+  color: var(--basalt-ink-muted);
 }
 
 /*
@@ -169,14 +156,12 @@
   .chevron::after {
     content: '';
     position: absolute;
-    inset: -3px 0;
+    inset: calc(var(--basalt-space) * -1) 0;
   }
 }
 
 /*
- * The row's icon slot. Sized here rather than inline for the reason `panel.module.css`'s own layout
- * block records: `check-theme`'s `inline-display` steers an inline `display: 'inline-flex'` to a
- * Mantine `<Flex>`/`<Group>`, and this span is rendered once per visible tree row.
+ * The row's icon slot.
  * `ROW_ICON_SIZE_PX` in `vault-nav.tsx` is the same 14px — it stays there because the fallback SVG
  * needs the number, not a class.
  */
@@ -194,4 +179,67 @@
 .grow {
   flex: 1;
   min-width: 0;
+}
+
+.chevron[data-expanded] {
+  transform: rotate(90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chevron {
+    transition: none;
+  }
+}
+
+/* The label text a row owns. `flex: 1` lets it serve as the flex item directly (the toggle-only
+ * folder-label case). Color reads the hover var and the decoration is set on this element itself (`.labelPlain`/`.labelUnderline`), so an anchor ancestor's underline never paints through it. */
+.label {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--basalt-text-sm);
+  line-height: var(--basalt-text-sm-lh);
+  font-weight: var(--basalt-weight-body);
+}
+
+/* The resting ink reads `--vault-nav-hover-ink` (`.row:hover` raises it), so a descendant's color
+ * follows its row's hover through the normal custom-property cascade. */
+.label {
+  color: var(--vault-nav-hover-ink, var(--basalt-ink));
+}
+
+.labelMuted {
+  color: var(--vault-nav-hover-ink, var(--basalt-ink-muted));
+}
+
+.row[data-active='true'] .label {
+  color: var(--basalt-ink);
+}
+
+/* Set on the label itself so an anchor ancestor's underline never paints through it. */
+.labelPlain {
+  text-decoration: none;
+}
+
+.labelStrong {
+  font-weight: var(--basalt-weight-strong);
+}
+
+.labelUnderline {
+  text-decoration: underline;
+  text-decoration-color: var(--basalt-ink-faint);
+  text-underline-offset: 2px;
+}
+
+/* A folder's recursive note count, right-aligned and dimmed. `margin-left: auto` pins it to the
+ * row's right edge regardless of whether the label side is a link or plain text. */
+.count {
+  margin-left: auto;
+  flex-shrink: 0;
+  font-size: var(--basalt-text-micro);
+  font-variant-numeric: tabular-nums;
+  color: var(--basalt-ink-muted);
 }

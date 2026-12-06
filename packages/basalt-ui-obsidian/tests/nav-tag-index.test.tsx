@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'bun:test'
-import { MantineProvider } from '@mantine/core'
 import { fireEvent, render, screen } from '@testing-library/react'
 import type { VaultIndex } from 'obsidian-vault-core'
 import { VaultProvider } from '../src/context.js'
@@ -21,14 +20,12 @@ describe('TagIndex', () => {
   test('renders nothing when the vault has no tags', () => {
     const index = buildIndex(new Map())
     render(
-      <MantineProvider>
-        <VaultProvider index={index}>
-          <TagIndex />
-        </VaultProvider>
-      </MantineProvider>,
+      <VaultProvider index={index}>
+        <TagIndex />
+      </VaultProvider>,
     )
     expect(screen.queryByRole('list')).toBeNull()
-    expect(screen.queryByRole('checkbox')).toBeNull()
+    expect(screen.queryByRole('button')).toBeNull()
   })
 
   test('renders each tag with its note count, sorted alphabetically', () => {
@@ -39,11 +36,9 @@ describe('TagIndex', () => {
       ]),
     )
     render(
-      <MantineProvider>
-        <VaultProvider index={index}>
-          <TagIndex />
-        </VaultProvider>
-      </MantineProvider>,
+      <VaultProvider index={index}>
+        <TagIndex />
+      </VaultProvider>,
     )
 
     const labels = screen.getAllByText(/^#/).map((el) => el.textContent)
@@ -57,28 +52,23 @@ describe('TagIndex', () => {
     const index = buildIndex(new Map([['peptides', ['a.md']]]))
     const selected: string[] = []
     render(
-      <MantineProvider>
-        <VaultProvider index={index}>
-          <TagIndex onSelect={(tag) => selected.push(tag)} />
-        </VaultProvider>
-      </MantineProvider>,
+      <VaultProvider index={index}>
+        <TagIndex onSelect={(tag) => selected.push(tag)} />
+      </VaultProvider>,
     )
 
-    fireEvent.click(screen.getByRole('checkbox'))
+    fireEvent.click(screen.getByRole('button'))
     expect(selected).toEqual(['peptides'])
   })
 
-  test('marks the selected tag checked', () => {
+  test('marks the selected tag pressed', () => {
     const index = buildIndex(new Map([['peptides', ['a.md']]]))
     render(
-      <MantineProvider>
-        <VaultProvider index={index}>
-          <TagIndex selected="peptides" />
-        </VaultProvider>
-      </MantineProvider>,
+      <VaultProvider index={index}>
+        <TagIndex selected="peptides" />
+      </VaultProvider>,
     )
 
-    const input = screen.getByRole('checkbox')
-    expect((input as HTMLInputElement).checked).toBe(true)
+    expect(screen.getByRole('button').getAttribute('aria-pressed')).toBe('true')
   })
 })

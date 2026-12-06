@@ -1,73 +1,31 @@
 # basalt-ui-obsidian-monorepo — Design
 
-> Managed by basalt-ui — run `basalt-ui doctor` for the version. This is a **thin** instantiation — it records this
-> app's **deltas only** on top of the shipped `basalt-*` rules. The universal law (earned color,
-> neutral-by-default, three-tier `--vx-*` tokens, theme-is-data, the chart primitive contract, the
-> elevation/density/shape doctrine) lives in those rules and the `/basalt-design` skill, and is
-> **not** repeated here. Touch this file only to confirm identity, register the app's series, or
-> record a genuine deviation.
+> Managed by basalt-ui: run `basalt-ui doctor` for the version. This file records this app's deltas
+> only, on top of the shipped `basalt-*` rules; the universal law lives in those rules and the
+> `/basalt-design` skill and is not repeated here.
 
-## Precedence (when guidance conflicts)
+## Precedence
 
-This file's deltas win, then the shipped rules, then any skill:
-
-1. **This file** (`basalt-ui-obsidian-monorepo` DESIGN.md) — app-specific deltas. Highest authority.
-2. **`basalt-*` rules** (`.claude/rules/basalt-*.md`) — the shipped law and its enforcement.
-3. **Skills** (`/basalt-design`, `/basalt-charts`, `/frontend-design`, …) — generic method, lowest.
-
-A skill never overrides this file or the `basalt-*` rules. When a skill's instinct collides with the
-law, the law wins.
+This file's deltas win, then the shipped rules, then any skill. A skill never overrides this file
+or the rules.
 
 ## Identity
 
-basalt-ui-obsidian-monorepo inherits the basalt-ui identity verbatim: modern zinc surfaces, one earned saturated
-sky-blue accent, the `shadow-card` / `shadow-raised` / `shadow-overlay` depth split,
-dense-by-default spacing, and the three-font system. The
-law itself — every hex, role split, and enforcement rule — lives in the `basalt-tokens` and
-`basalt-mantine` rules (`.claude/rules/basalt-{tokens,mantine}.md`) and `docs/DESIGN-SPEC.md` in
-the basalt-ui repo; it is **not** restated here. Confirm or restate any intentional identity shift
-below; **silence means "inherits the basalt-ui defaults unchanged."**
+The reader inherits the basalt-ui identity unchanged: the stock palette, the shipped faces, the
+card depth split and the default density. It is a calm, read-only surface for long text; the one
+accent marks links and the active row.
 
-- **Accent hue:** blue (default: the saturated sky accent — `var(--vx-line)` neutral is
-  still the default for single-series marks)
-- **Tone deltas:** _(none — inherits)_
+- **Accent hue:** the stock brand blue.
+- **Tone deltas:** none.
 
 ## Series dictionary
 
-The framework owns the **roles** and the **available hues** (see the `basalt-tokens` rule). This
-table is the app's **data dictionary** — which metric maps to which hue, as `{light,dark}` pairs,
-wired through `defineSeries()`. This is the one design artifact that legitimately lives in the
-consumer; keep it the single source of truth and never inline a hex elsewhere.
-
-| Series name     | Light hex | Dark hex  | `defineSeries` key | Role / earned reason               |
-| --------------- | --------- | --------- | ------------------ | ---------------------------------- |
-| _e.g. requests_ | `#4f78a4` | `#7099c4` | `requests`         | Primary metric (earned accent hue) |
-|                 |           |           |                    |                                    |
-
-```ts
-// src/lib/series.ts — the app's guard-exempt series file
-import { defineSeries, groupTokens } from 'basalt-ui/tokens'
-
-const SERIES_MAP = defineSeries({
-  // requests: { light: '#4f78a4', dark: '#7099c4' },
-})
-
-export const series = groupTokens('app', SERIES_MAP) // { requests: 'var(--vx-app-requests)', ... }
-export const paletteGroups = { 'app-': SERIES_MAP }
-// wire into the provider: <BasaltProvider paletteOptions={{ groups: paletteGroups }} .../>
-// (paletteOptions takes the group map directly — not a CSS string; read `series.requests` in charts)
-```
-
-Rules for this table (from the `basalt-tokens` / `basalt-charts` rules — do not relax):
-
-- One hue per series, drawn from the identity families only. Never raw Material/AntD/Tailwind.
-- A series earns a color only for **trend**, **signal/status**, or **categorical separation**.
-  A lone single-series metric stays neutral (`var(--vx-line)`).
-- Light is one shade **deeper**, dark one shade **lighter** — same hue, never the same hex.
+None: the reader draws no chart. `basalt.tokens.ts` holds an empty `series`.
 
 ## App deviations
 
-Genuine, intentional departures from the basalt-ui defaults — each with a one-line justification. An
-empty section is the correct default; do not invent deviations to fill it.
-
-- _(none yet)_
+- The vault tree (`VaultNav`) and the five browse panels are the app's own surface, since no shipped
+  part is a note tree with folder notes and Iconize icons. Their row chrome (neutral hover and active
+  fill, 24 px rows, a 32 px touch row) sits in CSS Modules over the `--basalt-*` tokens.
+- Note bodies render through `Markdown` with `contentTrust="trusted"`: the text is the owner's own
+  vault, and the Obsidian markers (`dataCallout*`, `dataWikilink`) must survive the sanitizer.

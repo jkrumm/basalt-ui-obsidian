@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'bun:test'
 import { render, screen } from '@testing-library/react'
-import { MantineProvider } from '@mantine/core'
 import type { VaultIndex, VaultNote } from 'obsidian-vault-core'
 
 import { VaultProvider } from '../src/context.js'
@@ -33,11 +32,9 @@ const NOTE: VaultNote = {
 describe('NoteView', () => {
   test('renders the note title, description, and markdown body', async () => {
     render(
-      <MantineProvider>
-        <VaultProvider index={makeIndex([NOTE])}>
-          <NoteView note={NOTE} />
-        </VaultProvider>
-      </MantineProvider>,
+      <VaultProvider index={makeIndex([NOTE])}>
+        <NoteView note={NOTE} />
+      </VaultProvider>,
     )
 
     expect(await screen.findByText('Example Note')).toBeDefined()
@@ -47,26 +44,22 @@ describe('NoteView', () => {
 
   test('narrows the article measure to 68ch', async () => {
     render(
-      <MantineProvider>
-        <VaultProvider index={makeIndex([NOTE])}>
-          <NoteView note={NOTE} />
-        </VaultProvider>
-      </MantineProvider>,
+      <VaultProvider index={makeIndex([NOTE])}>
+        <NoteView note={NOTE} />
+      </VaultProvider>,
     )
 
     const title = await screen.findByText('Example Note')
-    const root = title.closest<HTMLElement>('[style*="--vx-prose-measure"]')
-    expect(root?.style.getPropertyValue('--vx-prose-measure')).toBe('68ch')
+    const root = title.closest<HTMLElement>('[style*="--basalt-measure"]')
+    expect(root?.style.getPropertyValue('--basalt-measure')).toBe('68ch')
   })
 
   test('a note without frontmatter description/date omits the meta row', () => {
     const bare: VaultNote = { ...NOTE, frontmatter: {} }
     render(
-      <MantineProvider>
-        <VaultProvider index={makeIndex([bare])}>
-          <NoteView note={bare} />
-        </VaultProvider>
-      </MantineProvider>,
+      <VaultProvider index={makeIndex([bare])}>
+        <NoteView note={bare} />
+      </VaultProvider>,
     )
 
     expect(screen.queryByText('A short description.')).toBeNull()
@@ -81,11 +74,9 @@ describe('NoteView — duplicate leading heading', () => {
       body: '# Engineering (wiki)\n\nBody text under the duplicate heading.\n',
     }
     const { container } = render(
-      <MantineProvider>
-        <VaultProvider index={makeIndex([note])}>
-          <NoteView note={note} />
-        </VaultProvider>
-      </MantineProvider>,
+      <VaultProvider index={makeIndex([note])}>
+        <NoteView note={note} />
+      </VaultProvider>,
     )
 
     expect(await screen.findByText('Body text under the duplicate heading.')).toBeDefined()
@@ -101,11 +92,9 @@ describe('NoteView — duplicate leading heading', () => {
       body: '# ![icon](https://img.example.com/shyvana.png) Shyvana\n\nJungle champion.\n',
     }
     const { container } = render(
-      <MantineProvider>
-        <VaultProvider index={makeIndex([note])}>
-          <NoteView note={note} />
-        </VaultProvider>
-      </MantineProvider>,
+      <VaultProvider index={makeIndex([note])}>
+        <NoteView note={note} />
+      </VaultProvider>,
     )
 
     expect(await screen.findByText('Jungle champion.')).toBeDefined()
@@ -119,11 +108,9 @@ describe('NoteView — duplicate leading heading', () => {
       body: '# A Different Heading\n\nBody text.\n',
     }
     const { container } = render(
-      <MantineProvider>
-        <VaultProvider index={makeIndex([note])}>
-          <NoteView note={note} />
-        </VaultProvider>
-      </MantineProvider>,
+      <VaultProvider index={makeIndex([note])}>
+        <NoteView note={note} />
+      </VaultProvider>,
     )
 
     expect(await screen.findByText('A Different Heading')).toBeDefined()

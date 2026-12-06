@@ -5,6 +5,10 @@
  * `noPropertyAccessFromIndexSignature`.
  */
 declare const classes: {
+  readonly imgInline: string
+  readonly taskItem: string
+  readonly imgBlock: string
+  readonly imgSquare: string
   readonly foldRoot: string
   readonly foldSummary: string
   readonly dataview: string

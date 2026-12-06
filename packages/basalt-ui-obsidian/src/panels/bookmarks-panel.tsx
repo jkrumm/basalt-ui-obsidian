@@ -12,7 +12,7 @@
  */
 import { useState } from 'react'
 import type { VaultBookmark, VaultTreeNode } from 'obsidian-vault-core'
-import { VX } from 'basalt-ui/tokens'
+import { Pressable } from 'basalt-ui/ui/button'
 import { useVault } from '../context.js'
 import { countNotes, folderNoteOf } from '../nav/vault-nav.js'
 import { NoteRow } from './note-list.js'
@@ -45,6 +45,7 @@ function loadCollapsed(): ReadonlySet<string> {
 function saveCollapsed(keys: ReadonlySet<string>): void {
   if (typeof window === 'undefined') return
   try {
+    // oxlint-disable-next-line basalt/data-primitive -- a raw JSON list under this package's own key, outside basalt's `basalt:` storage envelope; a consumer reads it back as-is
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify([...keys]))
   } catch {
     // quota exceeded / private-mode Safari — the collapsed set just doesn't persist this session
@@ -74,7 +75,6 @@ function basenameOf(path: string): string {
 type VaultBookmarkNodeProps = {
   readonly bookmark: VaultBookmark
   readonly nodeKey: string
-  readonly depth: number
   readonly collapsed: ReadonlySet<string>
   readonly onToggle: (key: string) => void
   readonly activePath: string | undefined
@@ -85,7 +85,6 @@ type VaultBookmarkNodeProps = {
 function VaultBookmarkNode({
   bookmark,
   nodeKey,
-  depth,
   collapsed,
   onToggle,
   activePath,
@@ -93,45 +92,38 @@ function VaultBookmarkNode({
   onOpenSearch,
 }: VaultBookmarkNodeProps) {
   const { index } = useVault()
-  // Indentation only past the root level — a top-level row sits flush with the panel's own padding,
-  // same as every other panel in this folder.
-  const indent = depth > 0 ? { marginLeft: depth * 8 } : undefined
-
   if (bookmark.type === 'group') {
     const isCollapsed = collapsed.has(nodeKey)
     return (
       <div>
-        <button
-          type="button"
-          className={classes.rowButton}
+        <Pressable
+          size="none"
+          data-row="button"
           aria-expanded={!isCollapsed}
-          style={indent}
           onClick={() => onToggle(nodeKey)}
         >
-          <span
-            className={classes.title}
-            style={{ textTransform: 'uppercase', fontSize: VX.text.micro }}
-          >
+          <span className={`${classes.title} ${classes.groupTitle}`}>
             {bookmark.title ?? 'Group'}
           </span>
-        </button>
-        {!isCollapsed &&
-          bookmark.items.map((child, i) => (
-            // eslint-disable-next-line react/no-array-index-key -- `nodeKey` is a stable POSITION
-            // path (see the module doc), not React's own array index guard — the child's index
-            // within `items` is exactly the identity this key needs.
-            <VaultBookmarkNode
-              key={`${nodeKey}.${i}`}
-              bookmark={child}
-              nodeKey={`${nodeKey}.${i}`}
-              depth={depth + 1}
-              collapsed={collapsed}
-              onToggle={onToggle}
-              activePath={activePath}
-              onNavigate={onNavigate}
-              onOpenSearch={onOpenSearch}
-            />
-          ))}
+        </Pressable>
+        {!isCollapsed && (
+          // Each level of nesting indents by one step (`.nested`), so a deep bookmark needs no depth math.
+          <div className={classes.nested}>
+            {bookmark.items.map((child, i) => (
+              // `key` is the stable POSITION path (see the module doc): the child's index within `items` is exactly the identity it needs.
+              <VaultBookmarkNode
+                key={`${nodeKey}.${i}`}
+                bookmark={child}
+                nodeKey={`${nodeKey}.${i}`}
+                collapsed={collapsed}
+                onToggle={onToggle}
+                activePath={activePath}
+                onNavigate={onNavigate}
+                onOpenSearch={onOpenSearch}
+              />
+            ))}
+          </div>
+        )}
       </div>
     )
   }
@@ -144,16 +136,14 @@ function VaultBookmarkNode({
       // actually wants to see.
       const label = bookmark.title ?? basenameOf(bookmark.path)
       return (
-        <div className={classes.row} style={{ ...indent, cursor: 'default' }}>
-          <span className={classes.title} style={{ color: 'var(--vx-muted)' }}>
-            {label}
-          </span>
+        <div className={`${classes.row} ${classes.inert}`}>
+          <span className={`${classes.title} ${classes.titleMuted}`}>{label}</span>
           <span className={classes.meta}>missing</span>
         </div>
       )
     }
     return (
-      <div style={indent}>
+      <div>
         <NoteRow
           note={note}
           active={note.path === activePath}
@@ -169,7 +159,7 @@ function VaultBookmarkNode({
     const folderNote = node !== undefined ? folderNoteOf(node) : undefined
     if (folderNote !== undefined) {
       return (
-        <div style={indent}>
+        <div>
           <NoteRow
             note={folderNote}
             active={folderNote.path === activePath}
@@ -182,7 +172,7 @@ function VaultBookmarkNode({
     // No folder note — there is no folder route in this package, so the row is informational only.
     const label = bookmark.title ?? basenameOf(bookmark.path)
     return (
-      <div className={classes.row} style={{ ...indent, cursor: 'default' }}>
+      <div className={`${classes.row} ${classes.inert}`}>
         <span className={classes.title}>{label}</span>
         <span className={classes.meta}>{count}</span>
       </div>
@@ -192,14 +182,9 @@ function VaultBookmarkNode({
   // bookmark.type === 'search'
   if (onOpenSearch === undefined) return null
   return (
-    <button
-      type="button"
-      className={classes.rowButton}
-      style={indent}
-      onClick={() => onOpenSearch(bookmark.query)}
-    >
+    <Pressable size="none" data-row="button" onClick={() => onOpenSearch(bookmark.query)}>
       <span className={classes.title}>{bookmark.title ?? bookmark.query}</span>
-    </button>
+    </Pressable>
   )
 }
 
@@ -231,12 +216,10 @@ export function VaultBookmarksPanel({
   return (
     <div>
       {index.bookmarks.map((bookmark, i) => (
-        // eslint-disable-next-line react/no-array-index-key -- see `VaultBookmarkNode`'s own comment
         <VaultBookmarkNode
           key={String(i)}
           bookmark={bookmark}
           nodeKey={String(i)}
-          depth={0}
           collapsed={collapsed}
           onToggle={toggle}
           activePath={activePath}

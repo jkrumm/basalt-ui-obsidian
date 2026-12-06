@@ -12,5 +12,11 @@ declare const classes: {
   readonly chevron: string
   readonly rowIcon: string
   readonly grow: string
+  readonly label: string
+  readonly labelStrong: string
+  readonly labelMuted: string
+  readonly labelPlain: string
+  readonly labelUnderline: string
+  readonly count: string
 }
 export default classes

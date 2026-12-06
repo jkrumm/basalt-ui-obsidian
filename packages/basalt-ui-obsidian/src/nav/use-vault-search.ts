@@ -9,12 +9,9 @@
  * `ReturnType` lets TypeScript carry the type through without this file ever needing to resolve
  * the module itself.
  *
- * `toVaultSearchActions` projects hits into the action shape Mantine Spotlight
- * (`@mantine/spotlight`'s `SpotlightActionData`) expects, mirroring `toArticleActions`
- * (`basalt-ui/src/content/article-actions.ts`) for signature style. `@mantine/spotlight` is an
- * optional peer of `basalt-ui`, not a dependency of this package either, so `VaultSpotlightAction`
- * is a structural mirror of `SpotlightActionData` rather than an import of it — any object of this
- * shape is assignable into a `SpotlightActionData[]` array at the call site.
+ * `searchVaultIndex` is the same ranking as a plain function, for a caller with no React state to hang a
+ * hook on (a command-palette `PaletteSource.search` is one). `toVaultPaletteResults` projects hits into
+ * the `{ id, title, detail, to }` rows basalt-ui's `CommandPalette` draws for a record source.
  *
  * Snippet building (`buildSnippet`) lives in `obsidian-vault-core/search`, not here — it used to be
  * a second, weaker duplicate of that package's markdown-to-text flattening, which is exactly why
@@ -23,6 +20,7 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import { buildSearchIndex, buildSnippet } from 'obsidian-vault-core/search'
+import type { VaultIndex } from 'obsidian-vault-core'
 import { useVault } from '../context.js'
 
 type VaultMiniSearch = ReturnType<typeof buildSearchIndex>
@@ -69,6 +67,41 @@ export type UseVaultSearchResult = {
   readonly isReady: boolean
 }
 
+/** Ranked hits for `query` — the one implementation behind `useVaultSearch` and any caller that
+ * searches outside React state. An empty (or whitespace) query has no hits. */
+export function searchVaultIndex(
+  miniSearch: VaultMiniSearch,
+  index: VaultIndex,
+  query: string,
+  limit = 20,
+): readonly VaultSearchHit[] {
+  const trimmed = query.trim()
+  if (trimmed === '') return []
+
+  const results = miniSearch.search(trimmed)
+  const topScore = results[0]?.score ?? 0
+  const relevant =
+    topScore > 0
+      ? results.filter((result) => result.score >= topScore * RELEVANCE_CUTOFF_FRACTION)
+      : results
+
+  return relevant.slice(0, limit).map((result): VaultSearchHit => {
+    const path = String(result['path'])
+    const slug = String(result['slug'])
+    const title = String(result['title'])
+    const note = index.byPath.get(path)
+    const snippet = note === undefined ? undefined : buildSnippet(note.body, title, trimmed)
+
+    return {
+      path,
+      slug,
+      title,
+      score: result.score,
+      ...(snippet !== undefined && { snippet }),
+    }
+  })
+}
+
 export function useVaultSearch(options: UseVaultSearchOptions = {}): UseVaultSearchResult {
   const { index } = useVault()
   const { searchIndex, debounceMs = 150, limit = 20 } = options
@@ -84,81 +117,42 @@ export function useVaultSearch(options: UseVaultSearchOptions = {}): UseVaultSea
     return () => clearTimeout(handle)
   }, [query, debounceMs])
 
-  const hits = useMemo<readonly VaultSearchHit[]>(() => {
-    const trimmed = debouncedQuery.trim()
-    if (trimmed === '') return []
-
-    const results = miniSearch.search(trimmed)
-    const topScore = results[0]?.score ?? 0
-    const relevant =
-      topScore > 0
-        ? results.filter((result) => result.score >= topScore * RELEVANCE_CUTOFF_FRACTION)
-        : results
-
-    return relevant.slice(0, limit).map((result): VaultSearchHit => {
-      const path = String(result['path'])
-      const slug = String(result['slug'])
-      const title = String(result['title'])
-      const note = index.byPath.get(path)
-      const snippet = note === undefined ? undefined : buildSnippet(note.body, title, trimmed)
-
-      return {
-        path,
-        slug,
-        title,
-        score: result.score,
-        ...(snippet !== undefined && { snippet }),
-      }
-    })
-  }, [miniSearch, debouncedQuery, limit, index])
+  const hits = useMemo<readonly VaultSearchHit[]>(
+    () => searchVaultIndex(miniSearch, index, debouncedQuery, limit),
+    [miniSearch, debouncedQuery, limit, index],
+  )
 
   return { query, setQuery, hits, isReady: true }
 }
 
-/**
- * Structural mirror of `@mantine/spotlight`'s `SpotlightActionData` — see the module doc for why
- * this isn't a direct import.
- */
-export type VaultSpotlightAction = {
+/** One row for basalt-ui's `CommandPalette` record source (`PaletteResult` without the optional parts). */
+export type VaultPaletteResult<To = string> = {
   readonly id: string
-  readonly label: string
-  readonly description?: string
-  readonly keywords?: string
-  readonly group?: string
-  readonly onClick: () => void
+  readonly title: string
+  /** The hit's snippet, else its folder. */
+  readonly detail?: string
+  /** Where choosing the row goes — whatever the consumer's `href` returns (basalt-ui's palette takes a `navTarget(...)`). */
+  readonly to: To
 }
 
-export type ToVaultSearchActionsOptions = {
-  /** Navigate to a hit's href — e.g. `(href) => router.navigate({ to: href })`. */
-  readonly onNavigate: (href: string) => void
-  /** Consumer owns routing — maps a hit to its destination href. */
-  readonly href: (hit: VaultSearchHit) => string
-  /** Prefix for generated action ids so they never collide with route/command ids. Default 'vault:'. */
-  readonly idPrefix?: string
-  /** Spotlight group for every produced action (e.g. 'Notes'). Omit for an ungrouped, flat list. */
-  readonly group?: string
+export type ToVaultPaletteResultsOptions<To = string> = {
+  /** Consumer owns routing — maps a hit to its destination. */
+  readonly href: (hit: VaultSearchHit) => To
 }
 
-/** Project search hits into Mantine Spotlight actions, for the consumer's own Spotlight. */
-export function toVaultSearchActions(
+/** Project search hits into command-palette rows, for the consumer's own `PaletteSource`. */
+export function toVaultPaletteResults<To = string>(
   hits: readonly VaultSearchHit[],
-  options: ToVaultSearchActionsOptions,
-): VaultSpotlightAction[] {
-  const { onNavigate, href, idPrefix = 'vault:', group } = options
-
+  { href }: ToVaultPaletteResultsOptions<To>,
+): VaultPaletteResult<To>[] {
   return hits.map((hit) => {
-    const target = href(hit)
-    const keywords = [hit.title, hit.snippet ?? '', hit.slug]
-      .filter((part) => part !== '')
-      .join(' ')
-
+    const folder = folderPath(hit.path)
+    const detail = hit.snippet ?? (folder === '' ? undefined : folder)
     return {
-      id: `${idPrefix}${target}`,
-      label: hit.title,
-      keywords,
-      onClick: () => onNavigate(target),
-      ...(hit.snippet !== undefined && { description: hit.snippet }),
-      ...(group !== undefined && { group }),
+      id: hit.path,
+      title: hit.title,
+      to: href(hit),
+      ...(detail !== undefined && { detail }),
     }
   })
 }

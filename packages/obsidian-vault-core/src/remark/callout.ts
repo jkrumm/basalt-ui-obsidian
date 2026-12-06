@@ -2,8 +2,9 @@
  * `remarkObsidianCallout` — detects an Obsidian callout (a blockquote whose first paragraph opens
  * with `[!type]`, optionally `+`/`-` fold state, optionally a same-line custom title) and attaches
  * `node.data.callout` with the parsed type/kind/fold/title, ALSO mirrored into
- * `node.data.hProperties` as `data-callout`/`data-callout-kind`/`data-callout-title`/
- * `data-callout-fold` (see the comment at the write site for why both forms exist). The marker
+ * `node.data.hProperties` as `dataCallout`/`dataCalloutKind`/`dataCalloutTitle`/
+ * `dataCalloutFold` — hast's camelCase property names, which render as `data-callout-*` attributes
+ * and which basalt-ui's sanitizer matches (see the comment at the write site for why both forms exist). The marker
  * (and title line) are stripped from the blockquote's own content so a renderer doesn't render
  * them twice.
  */
@@ -145,10 +146,10 @@ export function remarkObsidianCallout() {
         // the same fields are duplicated here as string hast attributes.
         hProperties: {
           ...node.data?.hProperties,
-          'data-callout': rawType,
-          'data-callout-kind': kind,
-          ...(fold !== undefined ? { 'data-callout-fold': fold } : {}),
-          ...(title !== '' ? { 'data-callout-title': title } : {}),
+          dataCallout: rawType,
+          dataCalloutKind: kind,
+          ...(fold !== undefined ? { dataCalloutFold: fold } : {}),
+          ...(title !== '' ? { dataCalloutTitle: title } : {}),
         },
       }
     })

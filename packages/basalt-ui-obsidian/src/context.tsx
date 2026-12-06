@@ -7,7 +7,7 @@
  * (`hrefFor`), how a URL becomes a link element in whatever router the host app uses (`renderLink`),
  * how a `VaultTreeNode.icon` name becomes an element (`renderIcon`), and how a folder's expand/
  * collapse chevron is drawn (`renderChevron`). All four are consumer-supplied — this package stays
- * router-agnostic AND icon-library-agnostic, the same way `BasaltShell` does for routing.
+ * router-agnostic AND icon-library-agnostic, the same way basalt-ui's `LinkComponent` seam does for routing.
  * `renderIcon` has no default (unlike `renderLink`'s plain `<a>`): there is no icon-library-free
  * fallback for a per-node Iconize icon, so a missing seam or a missing icon both mean "render
  * nothing" for THAT slot — see `vault-nav.tsx`'s row-icon slot, which then falls back to a small

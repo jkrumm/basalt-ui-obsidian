@@ -1,157 +1,71 @@
 /**
- * VaultNav — a real WAI-ARIA tree over `VaultIndex.tree`, built on `@mantine/core`'s `Tree`/
- * `useTree`. `AppSidebar`'s `SidebarItem.children` (basalt-ui/shell) is one level deep, rendered as
- * a hover popover — a vault nests arbitrarily deep, so this component owns its own `role="tree"`
- * widget instead of projecting into `SidebarItem`.
+ * VaultNav — a real WAI-ARIA tree over `VaultIndex.tree`. `AppShell`'s nav (basalt-ui/shell) is one
+ * level deep, rendered as a rail — a vault nests arbitrarily deep, so this component owns its own
+ * `role="tree"` widget instead of projecting into the nav declaration.
  *
- * A prior version of this file hand-rolled the whole tree (traversal, roving tabindex, arrow-key
- * handling, type-ahead) because Mantine's `Tree` only grew CONTROLLED `expandedState`/`selectedState`
- * in v9 — before that, `useTree`'s state was fully internal and had nowhere for this component's own
- * `activePath`-derived selection to plug in. That's no longer true (verified against the installed
- * `@mantine/core@9.3.2`): `useTree({ expandedState, onExpandedStateChange, selectedState })` runs on
- * `useUncontrolled`, so both are fully controllable from outside. Selection here is still DERIVED,
- * never held — `selectedState` is computed from `activePath` every render and `select`/
- * `toggleSelected` are never called (`selectOnClick={false}`, `allowRangeSelection={false}`, and this
- * file's own click handlers never touch the controller's selection API either).
+ * The tree owns its `<li role="treeitem">`s, so every a11y attribute is declarative: `aria-expanded`
+ * on a folder with visible children (absent on a note), `aria-selected` on the row `activePath`
+ * names (derived every render, never held — a click alone never moves it), `aria-labelledby` on the
+ * row's own label (without it a folder's accessible name would be its label PLUS every visible
+ * descendant's, since a nested `<li>` is part of its parent's content), and a roving `tabIndex` that
+ * follows keyboard focus. `aria-level` is deliberately not stamped: the DOM is REAL nesting
+ * (`<li role="treeitem"><ul role="group"><li …`), and per the ARIA tree pattern level is computed
+ * implicitly from that structure.
  *
- * `data` maps `VaultIndex.tree` to Mantine's `TreeNodeData[]` (`{ value, label, children }`),
- * `value` always a vault-relative path. `buildTreeNodeData` does this once (`useMemo`, keyed on
- * `index.tree`) and populates four parallel lookup maps keyed by that same path — `nodesByPath` (the
- * original `VaultTreeNode`, since `TreeNodeData` can't carry it), `namesByPath` (display name, for
- * type-ahead), `hasChildrenByPath` (a folder's visible-children count, for the Enter/Space
- * toggle-if-folder guard below) and `selectableValueByPath` (a note's OWN path -> its row's `value` —
- * identity for a plain note, but the FOLDER's path for a folder-note, since that row's `value` is the
- * folder, not the note; see the folder-note paragraph below). A FIFTH map, `labelIdByPath`, is built
- * in the SAME `useMemo` right after (see the `aria-labelledby` paragraph below) rather than inside
- * `buildTreeNodeData` itself, since it needs `reactId` (a hook value `buildTreeNodeData` — a plain
- * function — has no access to). One pass, one source of truth, same "don't re-derive it twice"
- * discipline the old flat-list builder followed.
+ * `buildTreeNodeData` maps `VaultIndex.tree` once (`useMemo`, keyed on `index.tree`) into a
+ * `{ value, label, children }` list, `value` always a vault-relative path, and fills four parallel
+ * lookup maps keyed by that same path — `nodesByPath` (the original `VaultTreeNode`), `namesByPath`
+ * (display name, for type-ahead), `hasChildrenByPath` (a folder's visible-children flag, for the
+ * Enter/Space toggle-if-folder guard) and `selectableValueByPath` (a note's OWN path -> its row's
+ * `value` — identity for a plain note, but the FOLDER's path for a folder-note, since that row's
+ * `value` is the folder, not the note). A fifth map, `labelIdByPath`, is built in the same memo right
+ * after, since it needs `useId()`: ids are assigned by MAP-ITERATION ORDER
+ * (`vault-nav-label-${reactId}-${index}`), not derived from the path, because two distinct legal vault
+ * paths (`Projects/Notes.md` and `Projects-Notes.md`) can sanitize to the same string, and `reactId`
+ * keeps two simultaneously-mounted `VaultNav`s (the desktop sidebar and the mobile drawer) from
+ * colliding with each other.
  *
- * Mantine owns almost all keyboard handling now: ArrowUp/Down move focus across every visible
- * `[role="treeitem"]` in document order, ArrowRight/Left expand/collapse and step into/out of a
- * subtree — all via `TreeNode`'s own `onKeyDown`, which calls `stopPropagation` for those four keys
- * plus Space, so they never reach this component. `Home`/`End`/`Enter`/type-ahead have no Mantine
- * equivalent and are NOT intercepted, so they bubble to the tree root — `useTreeKeyboardExtras`
- * (`use-tree-keyboard-extras.ts`) owns that handler, reading `document.activeElement`/`data-value`
- * instead of a hand-maintained flat list, since the currently-focused `<li>` already carries
- * `data-value` (see `TreeNode`'s own render). `expandOnSpace={false}` on `<Tree>` is what lets Space
- * through: Mantine's default toggles ANY node (leaf or folder) on Space, but this file only ever
- * toggles a folder — same guard that hook's Enter case uses.
+ * Keyboard: one `onKeyDown` on the root (`useTreeKeyboard`) handles ArrowUp/Down/Left/Right, Home,
+ * End, Enter, Space and type-ahead, reading `document.activeElement`/`data-value` — `[role="treeitem"]`
+ * document order already IS the visible depth-first order, since a collapsed folder's subtree is not
+ * in the DOM at all.
  *
- * `expandedState` persists via the same `useLocalStorage` under `storageKey` as before, and the
- * ancestors-of-`activePath` auto-expand effect is untouched — only the STORAGE SHAPE feeding it
- * changed. Mantine's `TreeExpandedState` is `Record<string, boolean>` keyed by `value`, not the old
- * `Set<string>`, so `expanded` (the persisted `readonly string[]`) is converted both ways:
- * `expandedRecord` (array -> record) is what's handed to `useTree`, and `handleExpandedStateChange`
- * (record -> array) is what writes back. That handler also FILTERS to folder paths only — Mantine's
- * own ArrowRight/Space, run on a leaf note, unconditionally call `expand()`/`toggleExpanded()` on it
- * (no `hasChildren` guard internally), which would otherwise leak note paths into the persisted
- * expanded set as harmless-but-growing cruft.
+ * `expanded` (a `readonly string[]` of folder paths) persists to localStorage under `storageKey`; the
+ * ancestors-of-`activePath` effect REPLACES it (not unions into it) on every path change, so a folder
+ * opened while reading one note does not stay expanded forever after navigating elsewhere.
  *
- * Folder-note convention (unchanged): a folder containing `{folderName}.md` (e.g. `Areas/Gaming/
- * Wild Rift/Wild Rift.md`) is itself navigable — the folder-note child is hidden from `children`
- * (the folder row IS that note now) and the row's label links to it. A folder without one stays a
- * plain, non-link label that only toggles. `visibleChildrenOf`/`folderNoteOf` are the one place this
- * rule is expressed, read by both `buildTreeNodeData` and `VaultNavRow` so they can't disagree.
+ * Folder-note convention: a folder containing `{folderName}.md` (e.g. `Areas/Gaming/Wild Rift/Wild
+ * Rift.md`) is itself navigable — the folder-note child is hidden from `children` (the folder row IS
+ * that note now) and the row's label links to it. A folder without one stays a plain, non-link label
+ * that only toggles. `visibleChildrenOf`/`folderNoteOf` are the one place this rule is expressed, read
+ * by both `buildTreeNodeData` and `VaultNavRow` so they can't disagree.
  *
- * THREE a11y gaps in Mantine 9.3.2's non-virtualized `<li role="treeitem">` are patched by ONE hook,
- * `useTreeItemA11ySync` (`use-tree-item-a11y-sync.ts`) — see that file's own doc for the full
- * per-patch rationale AND for why its effect carries a real dependency array rather than running
- * unconditionally. The brief for this rewrite flagged the first two below; the third turned up
- * empirically once real nesting was actually rendered and is arguably the more serious of the three:
+ * Indentation is structural (each level a real nested `[role="group"]` `<ul>` whose border doubles
+ * as an indent guide that fades in on hover/focus-within). The icon slot (`RowIcon`) ALWAYS renders
+ * something: the consumer's Iconize-mapped icon (`node.icon` + `renderIcon`) when both are present,
+ * else a small built-in inline-SVG fallback so a row is never a blank gutter. The chevron
+ * (`RowChevron`) draws its own inline SVG by default; `renderChevron` (`context.tsx`) swaps in a real
+ * icon-library glyph.
  *
- * 1. No `aria-expanded` on the `<li>` at all (only the virtualized `FlatTreeNode` path sets it).
- * 2. The built-in roving tabindex is STATIC: `tabIndex: rootIndex === 0 ? 0 : -1` on every render,
- *    which never follows focus — tab out and back always lands on row 1. Tracking WHICH node last had
- *    keyboard focus is this file's own job (`focusedPath`, updated by one delegated `onFocus` on the
- *    tree root — `focusin` bubbles, and `event.target` is reliably the specific `<li>` that received
- *    it, no ancestor-vs-target ambiguity since there's exactly one listener, not one per row); making
- *    that preference stick, including validating it against the live `<li>`s, is
- *    `useTreeItemA11ySync`'s.
- * 3. Mantine's `<li>` carries NEITHER `aria-label` NOR `aria-labelledby`, so its accessible name falls
- *    back to "name from content" — which, in a REAL nested tree, recurses into every descendant
- *    `<li>` too. A folder's computed name ends up being its own label PLUS every visible descendant's
- *    label concatenated (measured live: the `Wild Rift` folder's row named itself "Wild Rift Runes").
- *    This is not a corner case a consumer could trigger, it breaks EVERY folder with visible children,
- *    immediately — worse than the two gaps the brief called out. The fix is the same shape as the old
- *    file's own `aria-labelledby`, just applied imperatively here instead of declaratively, for the
- *    same "don't own the `<li>`" reason patches 1 and 2 are imperative — pointing at `labelIdByPath`
- *    (below), NOT a `sanitizeForId(path)` substitution: two distinct legal vault paths
- *    (`Projects/Notes.md` and `Projects-Notes.md`) sanitize to the same string, which would collide
- *    two rows' ids and misdirect `aria-labelledby` for one of them. `labelIdByPath` instead assigns
- *    ids by MAP-ITERATION ORDER (`vault-nav-label-${reactId}-${index}`) over the exact same
- *    `nodesByPath` `buildTreeNodeData` already builds — one pass, collision-free by construction
- *    rather than by hoping path characters don't collide, and `reactId` (`useId()`) still keeps two
- *    simultaneously-mounted `VaultNav`s (the desktop sidebar and the mobile drawer) from colliding
- *    with EACH OTHER.
- *
- * `aria-level` is the one attribute deliberately NOT patched in, unlike the old hand-rolled tree. The
- * DOM here is REAL nesting — `<li role="treeitem"><ul role="group"><li role="treeitem">...` — and per
- * the ARIA tree pattern, level is computed implicitly from that structure when no explicit
- * `aria-level` is present; Mantine simply relies on the implicit computation rather than stamping the
- * attribute. That is spec-valid, not a regression, so nothing here re-adds it.
- *
- * Row chrome: hover is still plain CSS `:hover` reacting through `--vault-nav-hover-ink` (see
- * `vault-nav.module.css`), `active` is still derived from `activePath`/Mantine's own `selectedState`
- * (never transient), never JS-toggled per row.
- *
- * Indentation stays STRUCTURAL (each level a real nested `[role="group"]` `<ul>`, `vault-nav.module
- * .css`'s `.group`) rather than Mantine's own `--label-offset`/`withLines` line-guide system —
- * `withLines` positions its connector lines purely from `--label-offset` (a cumulative offset FROM
- * THE ROOT), which assumes indentation is applied that same way. This file's indentation instead
- * compounds through nested `<ul>` margins, one real DOM level at a time, so a Mantine-drawn line
- * would be computed against a coordinate system this file's rows don't actually sit in and would
- * misalign. Re-architecting indentation onto `--label-offset` to make the two agree was possible but
- * riskier to get right without a live render to check against (no dev server was run for this change)
- * than keeping the existing, already-considered indent guide — which also does something Mantine's
- * default doesn't: fades in only on hover/focus-within instead of always-on, matching the "quiet
- * affordance" the underline treatment elsewhere in this file goes for. `withLines` stays off;
- * `levelOffset={14}` is still set (chrome pass ask) since Mantine sets `--label-offset` on the `<li>`
- * regardless of whether this file's CSS reads it, so a sane value costs nothing to carry.
- *
- * The icon slot (`RowIcon`) now ALWAYS renders something: the consumer's Iconize-mapped icon
- * (`node.icon` + `renderIcon`) when both are present, else a small built-in inline-SVG fallback
- * (folder-open/folder-closed/note) so a row is never a blank gutter next to text — the "ragged text
- * list" the chrome pass targets. Iconize still takes precedence when configured; nothing here changes
- * that half. The chevron (`RowChevron`) similarly draws its own inline SVG by default, replacing the
- * literal `▸` glyph the old file used (a Unicode character renders differently per platform, which
- * was the biggest "not native" tell) — `renderChevron` (`context.tsx`) lets a consumer swap in a real
- * icon-library glyph instead; both stay icon-library-free without one wired.
- *
- * The `renderLink` seam: `VaultLinkRenderer` (`context.tsx`, untouched here) is only
- * `(href, children) => ReactNode`, so it hands back a consumer-owned element (a plain `<a>`, or a
- * router `<Link>`) this file cannot set further props on — see the `aria-labelledby` paragraph above
- * for the one place that now costs something. `tabIndex={-1}` is still applied imperatively to every
- * anchor (also `useTreeItemA11ySync`), because an anchor left in the tab order would give the tree
- * ~26 tab stops and defeat the roving tabindex outright — same reasoning as before, folded into that
- * hook alongside the other two patches since all three walk the same DOM.
- *
- * `VaultNav`'s own body is composition over these pieces: `buildTreeNodeData` derives the tree data
- * and lookup maps, `useLocalStorage` + the ancestor-expand effect bridge `expanded`/`expandedRecord`,
- * `useTreeKeyboardExtras` owns the keys Mantine doesn't handle, and `useTreeItemA11ySync` owns the
- * imperative DOM patch. Kept as four separate pieces rather than one large function for the same
- * reason `RowIcon`/`RowChevron`/`buildTreeNodeData` are already split out above.
+ * The `renderLink` seam: `VaultLinkRenderer` is only `(href, children) => ReactNode`, so it hands back
+ * a consumer-owned element this file cannot set props on. `tabIndex={-1}` is therefore applied
+ * imperatively to every anchor in the tree (one effect), because an anchor left in the tab order
+ * would give the tree ~26 tab stops and defeat the roving tabindex outright.
  */
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
-import type { FocusEvent } from 'react'
-import { Text, Tree, useTree } from '@mantine/core'
-import type { RenderTreeNodePayload, TreeNodeData } from '@mantine/core'
-import { useLocalStorage, useReducedMotion } from '@mantine/hooks'
-import { alpha, VX } from 'basalt-ui/tokens'
+import type { FocusEvent, KeyboardEvent } from 'react'
 import type { VaultNote, VaultTreeNode } from 'obsidian-vault-core'
+import { foldDiacritics } from 'obsidian-vault-core/search'
 import type { VaultChevronRenderer, VaultIconRenderer } from '../context.js'
 import { useVault } from '../context.js'
-import { useTreeItemA11ySync } from './use-tree-item-a11y-sync.js'
-import { useTreeKeyboardExtras } from './use-tree-keyboard-extras.js'
 import classes from './vault-nav.module.css'
 
-/** Pixel size of the icon slot. Matches Mantine's own `Tree` demo weight (`size={14}`); the wrapping
- * span also carries `opacity: 0.75` (same demo) so an icon sits under the label, not over it. */
+/** Pixel size of the icon slot; the wrapping span also carries `opacity: 0.75` so an icon sits under
+ * the label, not over it. */
 const ROW_ICON_SIZE_PX = 14
 
-/** Mirrors Mantine's own `TreeExpandedState` (`Record<node.value, boolean>`) — not imported because
- * `@mantine/core`'s `Tree` barrel re-exports `useTree`'s INPUT/RETURN types but not this one. */
-type TreeExpandedRecord = Record<string, boolean>
+/** Type-ahead accumulates typed characters within this window before the buffer resets. */
+const TYPE_AHEAD_TIMEOUT_MS = 500
 
 export type VaultNavProps = {
   readonly activePath?: string
@@ -166,6 +80,13 @@ export type VaultNavProps = {
    * count span. Default `false` so every existing caller renders exactly as before. `panels/
    * tree-panel.tsx`'s `VaultTreePanel` passes `true`. */
   readonly showCounts?: boolean
+}
+
+/** One tree row: `value` is the vault-relative path. */
+type NavNode = {
+  readonly value: string
+  readonly label: string
+  readonly children?: readonly NavNode[]
 }
 
 /** The note that makes `node`'s own row navigable — a child note whose basename === the folder's name.
@@ -220,11 +141,10 @@ function sameMembers(a: readonly string[], b: readonly string[]): boolean {
   return b.every((path) => set.has(path))
 }
 
-/** The lookup maps built alongside Mantine's `TreeNodeData[]` — see the module doc's `data` paragraph.
- * `labelIdByPath` is populated separately, in `VaultNav` itself, since it needs `useId()` — see the
- * module doc's `aria-labelledby` paragraph for why it's index-based rather than derived from the path. */
+/** The lookup maps built alongside the `NavNode[]` — see the module doc. `labelIdByPath` is populated
+ * separately, in `VaultNav` itself, since it needs `useId()`. */
 type TreeBuildResult = {
-  readonly data: TreeNodeData[]
+  readonly data: readonly NavNode[]
   readonly nodesByPath: ReadonlyMap<string, VaultTreeNode>
   readonly namesByPath: ReadonlyMap<string, string>
   readonly hasChildrenByPath: ReadonlyMap<string, boolean>
@@ -235,15 +155,15 @@ type TreeBuildResult = {
   readonly folderCountsByPath: ReadonlyMap<string, number>
 }
 
-function buildTreeNodeData(
+function buildNavNode(
   nodes: readonly VaultTreeNode[],
   nodesByPath: Map<string, VaultTreeNode>,
   namesByPath: Map<string, string>,
   hasChildrenByPath: Map<string, boolean>,
   selectableValueByPath: Map<string, string>,
   folderCountsByPath: Map<string, number>,
-): TreeNodeData[] {
-  const out: TreeNodeData[] = []
+): NavNode[] {
+  const out: NavNode[] = []
   for (const node of nodes) {
     if (node.kind === 'note') {
       if (node.note === undefined) continue
@@ -260,7 +180,7 @@ function buildTreeNodeData(
     hasChildrenByPath.set(node.path, children.length > 0)
     folderCountsByPath.set(node.path, countNotes(node))
     if (folderNote !== undefined) selectableValueByPath.set(folderNote.path, node.path)
-    const childData = buildTreeNodeData(
+    const childData = buildNavNode(
       children,
       nodesByPath,
       namesByPath,
@@ -336,12 +256,12 @@ function FallbackIcon({ kind }: { readonly kind: FallbackIconKind }) {
 }
 
 type RowLabelProps = {
-  /** Matches the `aria-labelledby` `useTreeItemA11ySync` stamps onto this row's `<li>` — see the
-   * module doc's third patch paragraph for why that's imperative, not declarative. */
+  /** Matches the `aria-labelledby` stamped onto this row's `<li>`. */
   readonly id: string
   readonly label: string
-  readonly color: string
-  readonly weight: number
+  /** A folder label rests muted and lifts to full ink on row hover; a note label rests at full ink. */
+  readonly muted?: boolean
+  readonly strong: boolean
   /** Marks the row as navigable in its own right — see the underline note below. */
   readonly underline?: boolean
 }
@@ -350,39 +270,29 @@ type RowLabelProps = {
  * The text this file owns inside a row. The `text-decoration-line` is always set HERE, never left to
  * an ancestor: a descendant that specifies its own value stops the anchor's underline from painting
  * through it regardless of the anchor's computed value — the same belt to `vault-nav.module.css`'s
- * suspenders. `flex: 1` lets this component also serve as the flex item directly (the toggle-only
- * folder-label case, which has no wrapping wrapper of its own). `fontSize: 13` overrides the
- * `size="sm"` token (14px) — Obsidian's own sidebar runs closer to 13px; kept as an explicit style
- * rather than hunting for a smaller `size` token so this stays independent of basalt-ui's scale.
+ * suspenders. `flex: 1` (in CSS) lets this component also serve as the flex item directly (the
+ * toggle-only folder-label case, which has no wrapping wrapper of its own).
  *
  * `underline` is that decision made deliberately rather than inherited. Obsidian's own explorer
  * underlines exactly those folders that have a folder note, because those rows do two different
  * things — the chevron expands, the label navigates — and nothing else in the row distinguishes
- * them from a folder that only expands. The underline is drawn in the label's own resolved color at
- * 25% alpha rather than the browser default, which lands on the text at full strength and reads as
- * a link in a body of prose instead of a quiet affordance in a dense tree.
+ * them from a folder that only expands. The underline is drawn at 25% of the label's own color (CSS
+ * `.labelUnderline`) rather than the browser default, which lands on the text at full strength and
+ * reads as a link in a body of prose instead of a quiet affordance in a dense tree.
  */
-function RowLabel({ id, label, color, weight, underline = false }: RowLabelProps) {
+function RowLabel({ id, label, muted = false, strong, underline = false }: RowLabelProps) {
+  const className = [
+    classes.label,
+    muted && classes.labelMuted,
+    strong && classes.labelStrong,
+    underline ? classes.labelUnderline : classes.labelPlain,
+  ]
+    .filter(Boolean)
+    .join(' ')
   return (
-    <Text
-      id={id}
-      size="sm"
-      fw={weight}
-      truncate="end"
-      style={{
-        color,
-        fontSize: VX.text.sm,
-        textDecoration: underline ? 'underline' : 'none',
-        ...(underline && {
-          textDecorationColor: alpha(color, 0.25),
-          textUnderlineOffset: 2,
-        }),
-        minWidth: 0,
-        flex: 1,
-      }}
-    >
+    <span id={id} className={className} data-underline={underline || undefined}>
       {label}
-    </Text>
+    </span>
   )
 }
 
@@ -393,8 +303,7 @@ type RowIconProps = {
 }
 
 /** Renders `node.icon` via the consumer's `renderIcon` seam when both are present, else the built-in
- * `FallbackIcon` — see the module doc's icon-slot paragraph. `aria-hidden` because the row's
- * accessible name is entirely the label (see the module doc's `aria-labelledby` paragraph). */
+ * `FallbackIcon`. `aria-hidden` because the row's accessible name is entirely the label. */
 function RowIcon({ icon, renderIcon, fallback }: RowIconProps) {
   const content =
     icon !== undefined && renderIcon !== undefined ? (
@@ -411,30 +320,27 @@ function RowIcon({ icon, renderIcon, fallback }: RowIconProps) {
 
 type RowChevronProps = {
   readonly expanded: boolean
-  readonly reduceMotion: boolean
   readonly onToggle: () => void
   readonly renderChevron: VaultChevronRenderer | undefined
 }
 
 /** The chevron box also serves as the notes' alignment spacer (rendered empty, un-clickable, via
- * `RowChevronSpacer` below) — same box, same width at every depth and pointer density, no second
- * exported class. `stopPropagation` keeps this click from ALSO bubbling into the row's own onClick
- * (which would double-toggle a folder-note-less folder) or the anchor's onNavigate (folder-note
- * case) — see `VaultNavRow`. `data-testid` is a test-only hook: the chevron is `aria-hidden` and
- * carries no text a11y query can target now that it's an SVG rather than the old `▸` glyph. */
-function RowChevron({ expanded, reduceMotion, onToggle, renderChevron }: RowChevronProps) {
+ * `RowChevronSpacer` below) — same box, same width at every depth and pointer density. The rotation
+ * is CSS (`data-expanded`), reduced-motion aware. `stopPropagation` keeps this click from ALSO
+ * bubbling into the row's own onClick (which would double-toggle a folder-note-less folder) or the
+ * anchor's onNavigate (folder-note case) — see `VaultNavRow`. `data-testid` is a test-only hook: the
+ * chevron is `aria-hidden` and carries no text an a11y query can target. */
+function RowChevron({ expanded, onToggle, renderChevron }: RowChevronProps) {
   return (
+    // oxlint-disable-next-line basalt/primitive-bypass -- decorative, aria-hidden chevron; the row's own treeitem handles keyboard expand/collapse, so a button here would be a duplicate tab stop
     <span
       className={classes.chevron}
       aria-hidden="true"
       data-testid="vault-nav-chevron"
+      data-expanded={expanded || undefined}
       onClick={(event) => {
         event.stopPropagation()
         onToggle()
-      }}
-      style={{
-        transform: expanded ? 'rotate(90deg)' : 'rotate(0deg)',
-        transition: reduceMotion ? 'none' : 'transform 120ms ease',
       }}
     >
       {renderChevron !== undefined ? renderChevron() : <DefaultChevronIcon />}
@@ -450,22 +356,20 @@ function RowChevronSpacer() {
 
 type VaultNavRowProps = {
   readonly vaultNode: VaultTreeNode
-  /** Matches the `aria-labelledby` `useTreeItemA11ySync` stamps onto this row's `<li>`. */
+  /** Matches the `aria-labelledby` stamped onto this row's `<li>`. */
   readonly labelId: string
   readonly active: boolean
   readonly expanded: boolean
   readonly hasChildren: boolean
   readonly onToggle: () => void
   readonly onNavigate: (() => void) | undefined
-  readonly reduceMotion: boolean
   readonly showCounts: boolean
   /** Folder-only — `folderCountsByPath.get(vaultNode.path)`, precomputed once per tree build rather
    * than walked here. Unused when `vaultNode.kind === 'note'`. */
   readonly count: number | undefined
 }
 
-/** The content Mantine's `TreeNode` renders INSIDE its own `<li>` — see the module doc for why this
- * component does not, and cannot, own that `<li>` itself. */
+/** The content rendered INSIDE a row's `<li>`. */
 function VaultNavRow({
   vaultNode,
   labelId,
@@ -474,7 +378,6 @@ function VaultNavRow({
   hasChildren,
   onToggle,
   onNavigate,
-  reduceMotion,
   showCounts,
   count,
 }: VaultNavRowProps) {
@@ -483,28 +386,22 @@ function VaultNavRow({
   if (vaultNode.kind === 'note') {
     if (vaultNode.note === undefined) return null
     const note = vaultNode.note
-    // Resting color reads `--vault-nav-hover-ink` (set by `.row:hover`) with the resting shade as
-    // its `var()` fallback — see the module doc. Active bypasses the hover var entirely; it's
-    // never a transient state, so it can just resolve straight to ink.
-    const color = active ? VX.ink : `var(--vault-nav-hover-ink, ${VX.ink2})`
     return (
+      // oxlint-disable-next-line basalt/primitive-bypass -- the row is the content of a `treeitem` `li`; the link inside is the real control and this click only reports navigation
       <div className={classes.row} data-active={active || undefined} onClick={onNavigate}>
         <RowChevronSpacer />
         <RowIcon icon={vaultNode.icon} renderIcon={renderIcon} fallback="note" />
         <div className={`${classes.anchorReset} ${classes.grow}`}>
-          {renderLink(
-            hrefFor(note),
-            <RowLabel id={labelId} label={note.title} color={color} weight={active ? 600 : 400} />,
-          )}
+          {renderLink(hrefFor(note), <RowLabel id={labelId} label={note.title} strong={active} />)}
         </div>
       </div>
     )
   }
 
   const folderNote = folderNoteOf(vaultNode)
-  const color = active ? VX.ink : `var(--vault-nav-hover-ink, ${VX.muted})`
 
   return (
+    // oxlint-disable-next-line basalt/primitive-bypass -- the row is the content of a `treeitem` `li`; keyboard toggling lives on the tree, and this click is the pointer shortcut
     <div
       className={classes.row}
       data-active={active || undefined}
@@ -515,7 +412,6 @@ function VaultNavRow({
     >
       <RowChevron
         expanded={hasChildren && expanded}
-        reduceMotion={reduceMotion}
         onToggle={onToggle}
         renderChevron={renderChevron}
       />
@@ -525,37 +421,275 @@ function VaultNavRow({
         fallback={hasChildren && expanded ? 'folder-open' : 'folder-closed'}
       />
       {folderNote !== undefined ? (
+        // oxlint-disable-next-line basalt/primitive-bypass -- wraps the real link; this click only reports navigation
         <div className={`${classes.anchorReset} ${classes.grow}`} onClick={onNavigate}>
           {renderLink(
             hrefFor(folderNote),
-            <RowLabel id={labelId} label={vaultNode.name} color={color} weight={600} underline />,
+            <RowLabel id={labelId} label={vaultNode.name} muted strong underline />,
           )}
         </div>
       ) : (
-        <RowLabel id={labelId} label={vaultNode.name} color={color} weight={600} />
+        <RowLabel id={labelId} label={vaultNode.name} muted strong />
       )}
       {showCounts && (
         // `aria-hidden`: the row's accessible name is already computed via `aria-labelledby`
-        // (`useTreeItemA11ySync`, pointing at `labelId`) — appending a bare number here without it
-        // would still be excluded from that computation, but stamping it anyway keeps this span
-        // inert under any future a11y-name strategy too, not just today's. `margin-left: auto`
-        // pins it to the row's right edge regardless of whether the label side is a link or plain
-        // text (both are `flex: 1` already).
-        <span
-          aria-hidden="true"
-          style={{
-            marginLeft: 'auto',
-            flexShrink: 0,
-            fontSize: VX.text.micro,
-            fontVariantNumeric: 'tabular-nums',
-            color: VX.muted,
-          }}
-        >
+        // (pointing at `labelId`) — a bare number here is excluded from that computation, and
+        // stamping it anyway keeps this span inert under any future a11y-name strategy too.
+        <span aria-hidden="true" className={classes.count}>
           {count}
         </span>
       )}
     </div>
   )
+}
+
+/** The persisted expanded-folder list: one localStorage key holding a JSON `string[]`, read at first
+ * render (no flash of collapsed), written on every change. A blocked or throwing storage keeps the
+ * choice in memory for the session. */
+function useStoredPaths(
+  key: string,
+  fallback: readonly string[],
+): [readonly string[], (update: (prev: readonly string[]) => readonly string[]) => void] {
+  const [value, setValue] = useState<readonly string[]>(() => {
+    try {
+      const raw = localStorage.getItem(key)
+      if (raw === null) return fallback
+      const parsed: unknown = JSON.parse(raw)
+      return Array.isArray(parsed)
+        ? parsed.filter((p): p is string => typeof p === 'string')
+        : fallback
+    } catch {
+      return fallback
+    }
+  })
+  const update = useCallback(
+    (fn: (prev: readonly string[]) => readonly string[]) => {
+      setValue((prev) => {
+        const next = fn(prev)
+        if (next === prev) return prev
+        try {
+          // oxlint-disable-next-line basalt/data-primitive -- a raw JSON list under a consumer-chosen key, outside basalt's `basalt:` storage envelope; existing readers keep their stored paths
+          localStorage.setItem(key, JSON.stringify(next))
+        } catch {
+          // Storage blocked: the choice stays in memory for this session.
+        }
+        return next
+      })
+    },
+    [key],
+  )
+  return [value, update]
+}
+
+type UseTreeKeyboardOptions = {
+  readonly rootRef: { readonly current: HTMLUListElement | null }
+  readonly namesByPath: ReadonlyMap<string, string>
+  readonly hasChildrenByPath: ReadonlyMap<string, boolean>
+  readonly expandedSet: ReadonlySet<string>
+  readonly toggleExpanded: (path: string) => void
+  readonly setExpandedPath: (path: string, open: boolean) => void
+}
+
+/** The WAI-ARIA tree keys, on one delegated `keydown` at the root: ArrowUp/Down, ArrowRight (open,
+ * else step into the subtree), ArrowLeft (close, else step to the parent), Home, End, Enter, Space
+ * and type-ahead. Reads the focused `<li>` from the event target and `[role="treeitem"]` document
+ * order as the visible order — a collapsed folder's subtree is not in the DOM. Enter and Space
+ * toggle a folder, never a leaf note, so a leaf path can never reach the persisted expanded set. */
+function useTreeKeyboard({
+  rootRef,
+  namesByPath,
+  hasChildrenByPath,
+  expandedSet,
+  toggleExpanded,
+  setExpandedPath,
+}: UseTreeKeyboardOptions): (event: KeyboardEvent<HTMLUListElement>) => void {
+  const typeAheadBufferRef = useRef('')
+  const typeAheadTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+
+  useEffect(
+    () => () => {
+      if (typeAheadTimerRef.current !== undefined) clearTimeout(typeAheadTimerRef.current)
+    },
+    [],
+  )
+
+  const handleTypeAhead = useCallback(
+    (char: string, items: readonly HTMLElement[], currentIndex: number) => {
+      if (typeAheadTimerRef.current !== undefined) clearTimeout(typeAheadTimerRef.current)
+      typeAheadBufferRef.current += char
+      const buffer = foldDiacritics(typeAheadBufferRef.current.toLowerCase())
+      typeAheadTimerRef.current = setTimeout(() => {
+        typeAheadBufferRef.current = ''
+      }, TYPE_AHEAD_TIMEOUT_MS)
+
+      const count = items.length
+      if (count === 0 || buffer === '') return
+      // Scan circularly starting just after the current node, so repeated presses of the same
+      // letter cycle through every match instead of always landing on the first one.
+      for (let offset = 1; offset <= count; offset++) {
+        const candidate = items[(currentIndex + offset + count) % count]
+        const path = candidate?.dataset['value']
+        const name = path === undefined ? undefined : namesByPath.get(path)
+        if (
+          candidate !== undefined &&
+          name !== undefined &&
+          foldDiacritics(name.toLowerCase()).startsWith(buffer)
+        ) {
+          candidate.focus()
+          return
+        }
+      }
+    },
+    [namesByPath],
+  )
+
+  return useCallback(
+    (event: KeyboardEvent<HTMLUListElement>) => {
+      const root = rootRef.current
+      const target = event.target
+      if (root === null || !(target instanceof HTMLElement)) return
+      const current = target.closest<HTMLElement>('[role="treeitem"]')
+      if (current === null) return
+      const items = Array.from(root.querySelectorAll<HTMLElement>('[role="treeitem"]'))
+      const currentIndex = items.indexOf(current)
+      const path = current.dataset['value']
+      const isFolder = path !== undefined && hasChildrenByPath.get(path) === true
+      const isOpen = path !== undefined && expandedSet.has(path)
+
+      switch (event.key) {
+        case 'ArrowDown': {
+          event.preventDefault()
+          items[currentIndex + 1]?.focus()
+          return
+        }
+        case 'ArrowUp': {
+          event.preventDefault()
+          items[currentIndex - 1]?.focus()
+          return
+        }
+        case 'ArrowRight': {
+          event.preventDefault()
+          if (!isFolder || path === undefined) return
+          if (!isOpen) setExpandedPath(path, true)
+          else items[currentIndex + 1]?.focus()
+          return
+        }
+        case 'ArrowLeft': {
+          event.preventDefault()
+          if (isFolder && isOpen && path !== undefined) {
+            setExpandedPath(path, false)
+            return
+          }
+          current.parentElement?.closest<HTMLElement>('[role="treeitem"]')?.focus()
+          return
+        }
+        case 'Home': {
+          event.preventDefault()
+          items[0]?.focus()
+          return
+        }
+        case 'End': {
+          event.preventDefault()
+          items[items.length - 1]?.focus()
+          return
+        }
+        case 'Enter': {
+          event.preventDefault()
+          // Click the anchor if the row has one (reusing the exact same path a mouse click takes,
+          // onNavigate included), else toggle the folder.
+          const anchor = current.querySelector('a')
+          if (anchor !== null) {
+            anchor.click()
+            return
+          }
+          if (isFolder && path !== undefined) toggleExpanded(path)
+          return
+        }
+        case ' ': {
+          event.preventDefault()
+          if (isFolder && path !== undefined) toggleExpanded(path)
+          return
+        }
+        default: {
+          if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
+            handleTypeAhead(event.key, items, currentIndex)
+          }
+        }
+      }
+    },
+    [rootRef, hasChildrenByPath, expandedSet, toggleExpanded, setExpandedPath, handleTypeAhead],
+  )
+}
+
+type VaultNavBranchProps = {
+  readonly nodes: readonly NavNode[]
+  readonly nodesByPath: ReadonlyMap<string, VaultTreeNode>
+  readonly labelIdByPath: ReadonlyMap<string, string>
+  readonly folderCountsByPath: ReadonlyMap<string, number>
+  readonly expandedSet: ReadonlySet<string>
+  readonly selectedValue: string | undefined
+  readonly tabbableValue: string | undefined
+  readonly onToggle: (path: string) => void
+  readonly onNavigate: (() => void) | undefined
+  readonly showCounts: boolean
+}
+
+/** One level of the tree: a list of `<li role="treeitem">`, each folder's open subtree a nested
+ * `<ul role="group">`. Collapsed subtrees are not rendered at all. */
+function VaultNavBranch({ nodes, ...rest }: VaultNavBranchProps) {
+  return (
+    <>
+      {nodes.map((node) => {
+        const vaultNode = rest.nodesByPath.get(node.value)
+        const labelId = rest.labelIdByPath.get(node.value)
+        if (vaultNode === undefined || labelId === undefined) return null
+        const hasChildren = node.children !== undefined && node.children.length > 0
+        const open = hasChildren && rest.expandedSet.has(node.value)
+        const active = node.value === rest.selectedValue
+        return (
+          <li
+            key={node.value}
+            role="treeitem"
+            className={classes.item}
+            data-value={node.value}
+            aria-labelledby={labelId}
+            aria-selected={active}
+            {...(hasChildren && { 'aria-expanded': open })}
+            tabIndex={node.value === rest.tabbableValue ? 0 : -1}
+          >
+            <VaultNavRow
+              vaultNode={vaultNode}
+              labelId={labelId}
+              active={active}
+              expanded={open}
+              hasChildren={hasChildren}
+              onToggle={() => rest.onToggle(node.value)}
+              onNavigate={rest.onNavigate}
+              showCounts={rest.showCounts}
+              count={rest.folderCountsByPath.get(node.value)}
+            />
+            {open && node.children !== undefined && (
+              <ul role="group" className={classes.group}>
+                <VaultNavBranch nodes={node.children} {...rest} />
+              </ul>
+            )}
+          </li>
+        )
+      })}
+    </>
+  )
+}
+
+/** Values of every row currently in the DOM, depth-first — the visible order. */
+function visibleValues(nodes: readonly NavNode[], expandedSet: ReadonlySet<string>): string[] {
+  const out: string[] = []
+  for (const node of nodes) {
+    out.push(node.value)
+    if (node.children !== undefined && expandedSet.has(node.value)) {
+      out.push(...visibleValues(node.children, expandedSet))
+    }
+  }
+  return out
 }
 
 export function VaultNav({
@@ -567,15 +701,14 @@ export function VaultNav({
 }: VaultNavProps) {
   const { index } = useVault()
   const rootRef = useRef<HTMLUListElement>(null)
-  const reduceMotion = useReducedMotion()
   const [focusedPath, setFocusedPath] = useState<string | undefined>(undefined)
 
   // Per-instance prefix so two simultaneously-mounted `VaultNav`s (the desktop sidebar and the
-  // mobile drawer) never stamp the same `id` — see the module doc's third patch paragraph.
+  // mobile drawer) never stamp the same `id` — see the module doc.
   const reactId = useId()
 
   const {
-    data: treeData,
+    data,
     nodesByPath,
     namesByPath,
     hasChildrenByPath,
@@ -588,7 +721,7 @@ export function VaultNav({
     const hasChildrenByPath = new Map<string, boolean>()
     const selectableValueByPath = new Map<string, string>()
     const folderCountsByPath = new Map<string, number>()
-    const data = buildTreeNodeData(
+    const data = buildNavNode(
       index.tree.children ?? [],
       nodesByPath,
       namesByPath,
@@ -596,10 +729,8 @@ export function VaultNav({
       selectableValueByPath,
       folderCountsByPath,
     )
-    // Index-based, not derived from the path's characters — see the module doc's `aria-labelledby`
-    // paragraph: two distinct legal vault paths can sanitize to the same string, which would collide
-    // two rows' ids. `nodesByPath`'s iteration order is the exact depth-first order `buildTreeNodeData`
-    // just walked, so this is a second pass over identity, not a re-derivation.
+    // Index-based, not derived from the path's characters — see the module doc. `nodesByPath`'s
+    // iteration order is the exact depth-first order `buildNavNode` just walked.
     const labelIdByPath = new Map<string, string>()
     let labelIndex = 0
     for (const path of nodesByPath.keys()) {
@@ -621,139 +752,106 @@ export function VaultNav({
     () => (activePath === undefined ? [] : ancestorFolderPaths(activePath)),
     [activePath],
   )
-  const [expanded, setExpanded] = useLocalStorage<readonly string[]>({
-    key: storageKey,
-    defaultValue: defaultExpanded,
-    getInitialValueInEffect: false,
-    // No cross-tab sync needed for nav-expand state; disabling it also avoids a same-window
-    // self-triggered update landing outside the event that caused it.
-    sync: false,
-  })
+  const [expanded, updateExpanded] = useStoredPaths(storageKey, defaultExpanded)
 
   // Collapsed-except-active-path: REPLACES the expanded set with the new active note's ancestors
-  // rather than unioning into it. The prior additive behavior let a folder opened while reading one
-  // note (e.g. `Areas/Engineering`) stay expanded forever, even after navigating to an unrelated
-  // note (`wiki/engineering/index`) whose own ancestors share no path with it. A no-op guard keeps
-  // this from writing to localStorage (and re-rendering) when the ancestors haven't actually changed.
+  // rather than unioning into it, so a folder opened while reading one note does not stay expanded
+  // forever after navigating to an unrelated one. A no-op guard keeps this from writing to storage
+  // (and re-rendering) when the ancestors haven't actually changed.
   useEffect(() => {
     if (activePath === undefined) return
     const ancestors = ancestorFolderPaths(activePath)
-    setExpanded((prev) => (sameMembers(prev, ancestors) ? prev : ancestors))
-  }, [activePath, setExpanded])
+    updateExpanded((prev) => (sameMembers(prev, ancestors) ? prev : ancestors))
+  }, [activePath, updateExpanded])
 
   const expandedSet = useMemo(() => new Set(expanded), [expanded])
-  const expandedRecord = useMemo<TreeExpandedRecord>(
-    () => Object.fromEntries(expanded.map((path) => [path, true])),
-    [expanded],
-  )
 
-  // Mantine's own ArrowRight/Space toggle ANY node, leaf notes included (no `hasChildren` guard in
-  // `TreeNode`'s handler) — filtering to folders here keeps that from leaking note paths into the
-  // persisted expanded set. See the module doc.
-  const handleExpandedStateChange = useCallback(
-    (next: TreeExpandedRecord) => {
-      const nextArr = Object.entries(next)
-        .filter(([path, isExpanded]) => isExpanded && nodesByPath.get(path)?.kind === 'folder')
-        .map(([path]) => path)
-      setExpanded((prev) => (sameMembers(prev, nextArr) ? prev : nextArr))
+  // Only a folder with visible children ever enters the persisted set: a leaf path would be
+  // harmless-but-growing cruft.
+  const setExpandedPath = useCallback(
+    (path: string, open: boolean) => {
+      if (hasChildrenByPath.get(path) !== true) return
+      updateExpanded((prev) => {
+        const has = prev.includes(path)
+        if (open === has) return prev
+        return open ? [...prev, path] : prev.filter((p) => p !== path)
+      })
     },
-    [setExpanded, nodesByPath],
+    [hasChildrenByPath, updateExpanded],
+  )
+  const toggleExpanded = useCallback(
+    (path: string) => setExpandedPath(path, !expandedSet.has(path)),
+    [setExpandedPath, expandedSet],
   )
 
-  // Derived, never held — see the module doc. A folder-note's selectable `value` is its FOLDER's
-  // path (`selectableValueByPath`), not the note's own path, since that's the row Mantine renders.
-  const selectedState = useMemo(() => {
-    if (activePath === undefined) return []
-    const value = selectableValueByPath.get(activePath)
-    return value === undefined ? [] : [value]
-  }, [activePath, selectableValueByPath])
-  const selectedValue = selectedState[0]
+  // Derived, never held. A folder-note's selectable `value` is its FOLDER's path
+  // (`selectableValueByPath`), not the note's own path, since that's the row rendered.
+  const selectedValue = activePath === undefined ? undefined : selectableValueByPath.get(activePath)
 
-  const tree = useTree({
-    expandedState: expandedRecord,
-    onExpandedStateChange: handleExpandedStateChange,
-    selectedState,
+  // Exactly one row is tabbable: the one that last had focus, falling back to the active row, then
+  // the first row. Validated against the rows actually in the DOM, so a focused row unmounted by an
+  // ancestor collapsing (no new focus event) cannot take the whole tree out of the Tab order.
+  const visible = useMemo(() => visibleValues(data, expandedSet), [data, expandedSet])
+  const tabbableValue =
+    [focusedPath, selectedValue].find((value) => value !== undefined && visible.includes(value)) ??
+    visible[0]
+
+  const handleKeyDown = useTreeKeyboard({
+    rootRef,
+    namesByPath,
+    hasChildrenByPath,
+    expandedSet,
+    toggleExpanded,
+    setExpandedPath,
   })
-
-  const renderNode = useCallback(
-    (payload: RenderTreeNodePayload) => {
-      const vaultNode = nodesByPath.get(payload.node.value)
-      const labelId = labelIdByPath.get(payload.node.value)
-      if (vaultNode === undefined || labelId === undefined) return null
-      return (
-        <VaultNavRow
-          vaultNode={vaultNode}
-          labelId={labelId}
-          active={payload.selected}
-          expanded={payload.expanded}
-          hasChildren={payload.hasChildren}
-          onToggle={() => tree.toggleExpanded(payload.node.value)}
-          onNavigate={onNavigate}
-          reduceMotion={reduceMotion}
-          showCounts={showCounts}
-          count={folderCountsByPath.get(payload.node.value)}
-        />
-      )
-    },
-    [nodesByPath, labelIdByPath, tree, onNavigate, reduceMotion, showCounts, folderCountsByPath],
-  )
 
   // Single delegated focus tracker — `focusin` bubbles, and with exactly one listener (at the tree
   // root, not one per row) `event.target` is unambiguously the `<li>` that actually received focus.
-  const handleTreeFocus = useCallback((event: FocusEvent<HTMLUListElement>) => {
+  const handleFocus = useCallback((event: FocusEvent<HTMLUListElement>) => {
     const target = event.target
     if (!(target instanceof HTMLElement) || target.getAttribute('role') !== 'treeitem') return
     setFocusedPath(target.dataset['value'])
   }, [])
 
-  // Home/End/Enter/type-ahead — everything else (arrows, Space) is handled by Mantine's own
-  // `TreeNode` and never reaches this handler. See `use-tree-keyboard-extras.ts`.
-  const handleRootKeyDown = useTreeKeyboardExtras({
-    rootRef,
-    namesByPath,
-    hasChildrenByPath,
-    toggleExpanded: tree.toggleExpanded,
-  })
-
-  // The three-in-one a11y/focus patch — see `use-tree-item-a11y-sync.ts`.
-  useTreeItemA11ySync({
-    rootRef,
-    hasChildrenByPath,
-    expandedSet,
-    focusedPath,
-    selectedValue,
-    labelIdByPath,
-  })
+  // Anchors rendered through the consumer's `renderLink` stay out of the tab order — see the
+  // module doc. Re-runs when the rendered rows change.
+  useEffect(() => {
+    for (const anchor of rootRef.current?.querySelectorAll('a') ?? []) anchor.tabIndex = -1
+  }, [data, expandedSet])
 
   // Scroll the active row into view — re-runs once `expanded` actually contains the new active
-  // path's ancestors (the effect above sets that asynchronously via `setExpanded`), so the row
-  // exists in the DOM by the time this queries for it. `scrollIntoView` is unavailable in some test
-  // DOMs, hence the guard.
+  // path's ancestors (the effect above sets that), so the row exists in the DOM by the time this
+  // queries for it. `scrollIntoView` is unavailable in some test DOMs, hence the guard.
   useEffect(() => {
     if (activePath === undefined) return
     const activeRow = rootRef.current?.querySelector<HTMLElement>('[data-active="true"]')
     if (activeRow === null || activeRow === undefined) return
     if (typeof activeRow.scrollIntoView !== 'function') return
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     activeRow.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' })
-  }, [activePath, expanded, reduceMotion])
+  }, [activePath, expanded])
 
   return (
-    <Tree
+    <ul
       ref={rootRef}
-      {...(className !== undefined && { className })}
-      data={treeData}
-      tree={tree}
-      renderNode={renderNode}
+      role="tree"
       aria-label="Vault notes"
-      levelOffset={14}
-      withLines={false}
-      expandOnClick={false}
-      expandOnSpace={false}
-      selectOnClick={false}
-      allowRangeSelection={false}
-      onKeyDown={handleRootKeyDown}
-      onFocus={handleTreeFocus}
-      classNames={{ root: classes.tree, node: classes.item, subtree: classes.group }}
-    />
+      className={className === undefined ? classes.tree : `${classes.tree} ${className}`}
+      onKeyDown={handleKeyDown}
+      onFocus={handleFocus}
+    >
+      <VaultNavBranch
+        nodes={data}
+        nodesByPath={nodesByPath}
+        labelIdByPath={labelIdByPath}
+        folderCountsByPath={folderCountsByPath}
+        expandedSet={expandedSet}
+        selectedValue={selectedValue}
+        tabbableValue={tabbableValue}
+        onToggle={toggleExpanded}
+        onNavigate={onNavigate}
+        showCounts={showCounts}
+      />
+    </ul>
   )
 }

@@ -5,8 +5,7 @@
  */
 import { useEffect } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
-import { Stack } from '@mantine/core'
-import { EmptyState } from 'basalt-ui'
+import { EmptyState, Page } from 'basalt-ui/page'
 import { Backlinks, NoteView, recordNoteView, useVault } from 'basalt-ui-obsidian'
 import type { VaultNote } from 'obsidian-vault-core'
 
@@ -15,6 +14,9 @@ import type { VaultNote } from 'obsidian-vault-core'
 // detector. Diacritics are a strong signal on their own; the stopword count catches German prose
 // that happens to carry none (e.g. a title-only umlaut-free page). Good enough to fix `lang` for
 // the vault's German notes (e.g. `Areas/Health/Ernährungsplan`) without a new dependency.
+const DEFAULT_TITLE = 'Brain — Vault Reader'
+const DEFAULT_LANG = 'en'
+
 const GERMAN_STOPWORD_RE =
   /\b(und|der|die|das|nicht|mit|ist|für|auf|eine|ein|den|des|sich|auch)\b/gi
 
@@ -36,10 +38,8 @@ function detectLang(note: VaultNote): 'de' | 'en' {
   return hits >= GERMAN_MIN_HITS && hits / words >= GERMAN_MIN_RATIO ? 'de' : 'en'
 }
 
-const DEFAULT_TITLE = 'Brain — Vault Reader'
-const DEFAULT_LANG = 'en'
-
 function NotePage() {
+  // oxlint-disable-next-line eslint/no-use-before-define -- TanStack's file-route pattern: `Route` is read at render, after the module has evaluated
   const { _splat: slug } = Route.useParams()
   const { index } = useVault()
   const note = slug !== undefined ? index.bySlug.get(slug) : undefined
@@ -66,17 +66,20 @@ function NotePage() {
   }, [note])
 
   if (!note) {
-    return <EmptyState title="Note not found" description={`No note at "${slug ?? ''}".`} />
+    return (
+      <Page>
+        <EmptyState title="Note not found" cause={`No note at "${slug ?? ''}".`} />
+      </Page>
+    )
   }
 
   return (
-    // `xl` (26px) on desktop, `lg` (20px) in the compact size class — the value lives in
-    // `shell/mobile-density.css` with the rest of the compact density overrides, so it is CSS
-    // (no first-paint flash) and keyed on the same size-class boundary as the shell.
-    <Stack gap="var(--app-note-stack-gap)">
-      <NoteView note={note} />
-      <Backlinks path={note.path} />
-    </Stack>
+    <Page>
+      <div className="flex flex-col gap-8">
+        <NoteView note={note} />
+        <Backlinks path={note.path} />
+      </div>
+    </Page>
   )
 }
 

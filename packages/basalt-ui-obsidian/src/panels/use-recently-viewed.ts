@@ -65,6 +65,7 @@ function readStorage(): RecentView[] {
 function writeStorage(entries: readonly RecentView[]): void {
   if (typeof window === 'undefined') return
   try {
+    // oxlint-disable-next-line basalt/data-primitive -- a raw JSON list under this package's own key, outside basalt's `basalt:` storage envelope; existing readers keep their history
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(entries))
   } catch {
     // quota exceeded / private-mode Safari — the view just doesn't persist this session

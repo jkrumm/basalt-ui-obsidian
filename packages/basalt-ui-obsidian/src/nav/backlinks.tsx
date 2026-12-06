@@ -6,9 +6,9 @@
  * — not the target page's own display text, which is what an earlier version of this component
  * showed (every group's alias line read as this page's own title, printed once per group).
  */
-import { Box, Stack, Text } from '@mantine/core'
 import type { VaultBacklink, VaultLink } from 'obsidian-vault-core'
 import { useVault } from '../context.js'
+import classes from './backlinks.module.css'
 
 export type BacklinksProps = {
   readonly path: string
@@ -125,11 +125,9 @@ export function Backlinks({ path, title = 'Linked mentions', className }: Backli
   const groups = groupBySource(backlinks)
 
   return (
-    <Box {...(className !== undefined && { className })}>
-      <Text size="sm" fw={600} mb="xs">
-        {title}
-      </Text>
-      <Stack gap="sm">
+    <div {...(className !== undefined && { className })}>
+      <p className={classes.heading}>{title}</p>
+      <div className={classes.list}>
         {[...groups].map(([from, links]) => {
           const source = index.byPath.get(from)
           if (source === undefined) return null
@@ -143,15 +141,13 @@ export function Backlinks({ path, title = 'Linked mentions', className }: Backli
               : undefined
 
           return (
-            <Box key={from}>
-              {renderLink(hrefFor(source), <Text size="sm">{source.title}</Text>)}
-              <Text size="xs" c="dimmed" pl="md">
-                {context ?? source.title}
-              </Text>
-            </Box>
+            <div key={from}>
+              {renderLink(hrefFor(source), <span className={classes.source}>{source.title}</span>)}
+              <p className={classes.context}>{context ?? source.title}</p>
+            </div>
           )
         })}
-      </Stack>
-    </Box>
+      </div>
+    </div>
   )
 }

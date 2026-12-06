@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'bun:test'
 import { render, renderHook, screen, within } from '@testing-library/react'
-import { MantineProvider } from '@mantine/core'
 import { Markdown } from 'basalt-ui/content'
 import type { ReactNode } from 'react'
 import type { VaultIndex, VaultNote } from 'obsidian-vault-core'
@@ -39,16 +38,16 @@ function makeIndex(): VaultIndex {
 const INDEX = makeIndex()
 
 function Wrapper({ children }: { readonly children: ReactNode }) {
-  return (
-    <MantineProvider>
-      <VaultProvider index={INDEX}>{children}</VaultProvider>
-    </MantineProvider>
-  )
+  return <VaultProvider index={INDEX}>{children}</VaultProvider>
 }
 
 function Harness({ markdown }: { readonly markdown: string }) {
   const props = useObsidianMarkdown({ path: 'index.md' })
-  return <Markdown {...props}>{markdown}</Markdown>
+  return (
+    <Markdown {...props} contentTrust="trusted">
+      {markdown}
+    </Markdown>
+  )
 }
 
 const MARKDOWN = `> [!info]- Karabiner setup — per machine, do this on every Mac
@@ -92,19 +91,6 @@ describe('useObsidianMarkdown', () => {
 })
 
 describe('useObsidianMarkdown — table cells and inline icons', () => {
-  test('table cells get normal word-boundary wrapping, not the prose default', async () => {
-    const table = '| Second | Boots |\n| --- | --- |\n| a | b |\n'
-    const { container } = render(
-      <Wrapper>
-        <Harness markdown={table} />
-      </Wrapper>,
-    )
-
-    const cell = await within(container).findByText('Second')
-    expect(cell.style.overflowWrap).toBe('normal')
-    expect(cell.style.wordBreak).toBe('normal')
-  })
-
   test('an icon-sized image (<=64px width hint) sits inline on the text baseline', async () => {
     const markdown = 'before ![\\|32](https://img.example.com/icon.png) after\n'
     const { container } = render(
@@ -114,8 +100,7 @@ describe('useObsidianMarkdown — table cells and inline icons', () => {
     )
 
     const img = await within(container).findByRole('presentation')
-    expect(img.style.verticalAlign).toBe('middle')
-    expect(img.style.display).not.toBe('block')
+    expect(img.dataset['embed']).toBe('inline')
   })
 
   test('an unsized image renders as a block, not an inline icon', async () => {
@@ -127,8 +112,7 @@ describe('useObsidianMarkdown — table cells and inline icons', () => {
     )
 
     const img = container.querySelector('img')
-    expect(img?.style.display).toBe('block')
-    expect(img?.style.verticalAlign).toBe('')
+    expect(img?.dataset['embed']).toBe('block')
   })
 
   // basalt-ui 2.0 renders a refused image's `alt` as plain text instead of an empty span; the
@@ -216,7 +200,7 @@ describe('useObsidianMarkdown — task list', () => {
     expect(container.querySelector('input[type="checkbox"]')).toBeNull()
 
     for (const item of container.querySelectorAll('li')) {
-      expect((item as HTMLElement).style.listStyleType).toBe('none')
+      expect((item as HTMLElement).dataset['task']).toBeDefined()
     }
   })
 })

@@ -13,7 +13,6 @@
  */
 import type { ReactNode } from 'react'
 import type { VaultNote } from 'obsidian-vault-core'
-import { VX } from 'basalt-ui/tokens'
 import { useVault } from '../context.js'
 import { folderPath } from '../nav/use-vault-search.js'
 import classes from './panel.module.css'
@@ -29,9 +28,6 @@ export type NoteRowProps = {
 export function NoteRow({ note, active = false, meta, onNavigate }: NoteRowProps) {
   const { hrefFor, renderLink } = useVault()
   const folder = folderPath(note.path)
-  // Resolves the same way `VaultNavRow`'s resting/active/hover color does (`vault-nav.tsx`) —
-  // `--vault-panel-hover-ink` is `panel.module.css`'s own copy of that same trick.
-  const titleColor = active ? VX.ink : `var(--vault-panel-hover-ink, ${VX.ink2})`
 
   return (
     <div
@@ -46,7 +42,6 @@ export function NoteRow({ note, active = false, meta, onNavigate }: NoteRowProps
           <span className={classes.rowLabelLine}>
             <span
               className={folder === '' ? classes.title : `${classes.title} ${classes.titleShrink}`}
-              style={{ color: titleColor, fontWeight: active ? 600 : 400 }}
             >
               {note.title}
             </span>

@@ -27,13 +27,18 @@ export { Backlinks } from './nav/backlinks.js'
 export type { BacklinksProps } from './nav/backlinks.js'
 export { TagIndex } from './nav/tag-index.js'
 export type { TagIndexProps } from './nav/tag-index.js'
-export { folderPath, toVaultSearchActions, useVaultSearch } from './nav/use-vault-search.js'
+export {
+  folderPath,
+  searchVaultIndex,
+  toVaultPaletteResults,
+  useVaultSearch,
+} from './nav/use-vault-search.js'
 export type {
-  ToVaultSearchActionsOptions,
+  ToVaultPaletteResultsOptions,
   UseVaultSearchOptions,
   UseVaultSearchResult,
+  VaultPaletteResult,
   VaultSearchHit,
-  VaultSpotlightAction,
 } from './nav/use-vault-search.js'
 
 // Five reusable vault navigation panels — the shared body of both the desktop sidebar and a
@@ -54,12 +59,6 @@ export type { RecentView } from './panels/use-recently-viewed.js'
 export { VaultSearchPanel } from './panels/search-panel.js'
 export type { VaultSearchPanelProps } from './panels/search-panel.js'
 
-// The sanitize schema is public because basalt-ui's `Markdown` runs `rehype-sanitize` LAST and
-// unconditionally: without these additions the `data-callout*` / `data-wikilink` / `width` /
-// `height` attributes this package emits are stripped before they reach a component override.
-// `useObsidianMarkdown` already supplies it — this export is for consumers driving `<Markdown>`
-// themselves.
-export { OBSIDIAN_SANITIZE_SCHEMA } from './render/sanitize-schema.js'
 export {
   createObsidianLinkComponent,
   ObsidianBlockquote,

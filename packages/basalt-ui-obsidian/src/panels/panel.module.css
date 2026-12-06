@@ -5,7 +5,7 @@
  * there is no `<li role="treeitem">`/roving-tabindex layer to hang a `.item:focus-visible > .row`
  * rule off. A panel row's OWN interactive child — a rendered `<a>` for a navigable row, a real
  * `<button>` for a toggle/filter row — is what actually receives keyboard focus, so the focus ring
- * lives directly on `.anchorReset a` / `.rowButton` instead.
+ * lives directly on `.anchorReset a` / `[data-row='button']` instead.
  *
  * `--vault-panel-hover-ink` mirrors `vault-nav.module.css`'s `--vault-nav-hover-ink` trick: `.row`
  * sets it on `:hover`, and `note-list.tsx`'s title color reads it via `var(--vault-panel-hover-ink,
@@ -25,33 +25,33 @@
 }
 
 .anchorReset a:focus-visible {
-  outline: 2px solid var(--vx-accent);
+  outline: 2px solid var(--basalt-ink-muted);
   outline-offset: -2px;
-  border-radius: var(--vx-radius-fine);
+  border-radius: var(--basalt-radius-chip);
 }
 
 .row {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: calc(var(--basalt-space) * 1.5);
   min-height: 28px;
-  padding: 3px var(--mantine-spacing-xs);
-  border-radius: var(--vx-radius-fine);
+  padding: calc(var(--basalt-space) * 1) calc(var(--basalt-space) * 2);
+  border-radius: var(--basalt-radius-chip);
   cursor: pointer;
   background-color: transparent;
-  transition: background-color 120ms ease;
+  transition: background-color var(--basalt-dur-fast) var(--basalt-ease);
 }
 
 .row:hover {
-  background-color: color-mix(in srgb, var(--vx-ink) 6%, transparent);
-  --vault-panel-hover-ink: var(--vx-ink);
+  background-color: var(--basalt-hover);
+  --vault-panel-hover-ink: var(--basalt-ink);
 }
 
 /* Same neutral-fill treatment as `vault-nav.module.css`'s `.row[data-active='true']` — a position
  * marker, not a call to action. See that file's own doc for why an accent tint is deliberately
  * avoided here. */
 .row[data-active='true'] {
-  background-color: color-mix(in srgb, var(--vx-ink) 11%, transparent);
+  background-color: var(--basalt-selected);
 }
 
 @media (pointer: coarse) {
@@ -62,34 +62,34 @@
 
 /* Reset a native `<button>` down to `.row`'s own look — used for rows that toggle/filter/select
  * rather than navigate (a tag, a bookmark group header, a saved search). */
-.rowButton {
+[data-row='button'] {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: calc(var(--basalt-space) * 1.5);
   width: 100%;
   min-height: 28px;
-  padding: 3px var(--mantine-spacing-xs);
+  padding: calc(var(--basalt-space) * 1) calc(var(--basalt-space) * 2);
   border: none;
-  border-radius: var(--vx-radius-fine);
+  border-radius: var(--basalt-radius-chip);
   background-color: transparent;
   color: inherit;
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: background-color 120ms ease;
+  transition: background-color var(--basalt-dur-fast) var(--basalt-ease);
 }
 
-.rowButton:hover {
-  background-color: color-mix(in srgb, var(--vx-ink) 6%, transparent);
+[data-row='button']:hover {
+  background-color: var(--basalt-hover);
 }
 
-.rowButton:focus-visible {
-  outline: 2px solid var(--vx-accent);
+[data-row='button']:focus-visible {
+  outline: 2px solid var(--basalt-ink-muted);
   outline-offset: -2px;
 }
 
 @media (pointer: coarse) {
-  .rowButton {
+  [data-row='button'] {
     min-height: 32px;
   }
 }
@@ -97,12 +97,12 @@
 .title {
   min-width: 0;
   flex: 1;
-  font-size: var(--vx-text-sm);
-  line-height: 1.3;
+  font-size: var(--basalt-text-sm);
+  line-height: var(--basalt-text-sm-lh);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--vx-ink);
+  color: var(--basalt-ink);
 }
 
 /* Only for a title that shares its row with a `.folderPath` (a note row, `note-list.tsx`). `.title`
@@ -141,21 +141,21 @@
   direction: rtl;
   text-align: left;
   unicode-bidi: plaintext;
-  font-size: var(--vx-text-micro);
-  color: var(--vx-muted);
+  font-size: var(--basalt-text-micro);
+  color: var(--basalt-ink-muted);
 }
 
 .meta {
   flex-shrink: 0;
-  font-size: var(--vx-text-micro);
+  font-size: var(--basalt-text-micro);
   font-variant-numeric: tabular-nums;
-  color: var(--vx-muted);
+  color: var(--basalt-ink-muted);
 }
 
 /*
  * Sticky to whatever scroll container the CONSUMER wraps this panel in — see the module docs across
  * this folder: panels own no scroll container of their own. `background-color` is opaque so rows
- * scrolling underneath don't show through; `color` is `--vx-ink` blended toward transparent (not a
+ * scrolling underneath don't show through; `color` is `--basalt-ink` blended toward transparent (not a
  * raw `opacity`, which would also fade that background and defeat the point) — the same
  * `color-mix` idiom `vault-nav.module.css` already uses for its own dimmed/active treatments.
  */
@@ -163,27 +163,25 @@
   position: sticky;
   top: 0;
   z-index: 1;
-  padding: var(--mantine-spacing-sm) var(--mantine-spacing-xs) 4px;
-  font-size: var(--vx-text-micro);
+  padding: calc(var(--basalt-space) * 3) calc(var(--basalt-space) * 2) calc(var(--basalt-space) * 1);
+  font-size: var(--basalt-text-micro);
   text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: color-mix(in srgb, var(--vx-ink) 60%, transparent);
-  background-color: var(--vx-surface-bg);
+  letter-spacing: var(--basalt-tracking-label);
+  color: color-mix(in srgb, var(--basalt-ink) 60%, transparent);
+  background-color: var(--basalt-canvas);
 }
 
 .emptyLabel {
-  padding: var(--mantine-spacing-md) 8px;
+  padding: calc(var(--basalt-space) * 4) calc(var(--basalt-space) * 2);
   text-align: center;
-  font-size: var(--vx-text-sm);
-  color: var(--vx-muted);
+  font-size: var(--basalt-text-sm);
+  color: var(--basalt-ink-muted);
 }
 
 /*
- * Layout classes below exist because `basalt-ui check-theme` treats a raw element carrying an
- * inline layout style as a finding (`raw-html-layout` / `inline-display` / `inline-spacing`) and
- * steers to a Mantine layout primitive. A panel row is rendered per note in a list that can run to
- * hundreds of rows, and this package's whole point is to stay a thin layer over `basalt-ui` — so
- * the styling moves into this CSS Module rather than into `<Box>`/`<Group>` component instances.
+ * Layout classes below live in this CSS Module rather than in inline styles or component instances:
+ * a panel row is rendered per note in a list that can run to hundreds of rows, and this package's
+ * whole point is to stay a thin layer over `basalt-ui`.
  */
 
 /* The link cell inside `.row` — takes the free width and lets its text ellipsise. */
@@ -197,28 +195,28 @@
 .rowLabelLine {
   display: flex;
   align-items: baseline;
-  gap: 6px;
+  gap: calc(var(--basalt-space) * 1.5);
   min-width: 0;
 }
 
 /* A panel's fixed header strip — the filter input / segmented control above the scrolling list. */
 .toolbar {
-  padding: 4px var(--mantine-spacing-xs);
+  padding: calc(var(--basalt-space) * 1) calc(var(--basalt-space) * 2);
 }
 
 /* `tree-panel.tsx`'s one-line vault summary above the tree. */
 .summary {
-  padding: 6px var(--mantine-spacing-xs) var(--mantine-spacing-xs);
-  font-size: var(--vx-text-micro);
-  color: var(--vx-muted);
+  padding: calc(var(--basalt-space) * 1.5) calc(var(--basalt-space) * 2)
+    calc(var(--basalt-space) * 2);
+  font-size: var(--basalt-text-micro);
+  color: var(--basalt-ink-muted);
 }
 
-/* Search-query highlight inside a result title/snippet. `color-mix` is what `alpha(VX.accent, .35)`
- * expands to — same value, expressed where CSS can carry it. */
+/* Search-query highlight inside a result title/snippet: the accent at 35%. */
 .mark {
-  background: color-mix(in srgb, var(--vx-accent) 35%, transparent);
-  color: var(--vx-ink);
-  border-radius: var(--vx-radius-fine);
+  background: var(--basalt-selected);
+  color: var(--basalt-ink);
+  border-radius: var(--basalt-radius-chip);
 }
 
 /* A search result is a two-line row (title over snippet), unlike every other single-line panel row,
@@ -226,8 +224,8 @@
 .resultRow {
   align-items: flex-start;
   flex-direction: column;
-  gap: 2px;
-  padding: 6px var(--mantine-spacing-xs);
+  gap: calc(var(--basalt-space) * 0.5);
+  padding: calc(var(--basalt-space) * 1.5) calc(var(--basalt-space) * 2);
 }
 
 .resultLink {
@@ -237,26 +235,42 @@
 .resultBody {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: calc(var(--basalt-space) * 0.5);
   width: 100%;
 }
 
-/* The two lines of a search result. Both were inline `style` objects until `hidden-inline-style`
- * (basalt-ui 1.20.0) reported the multi-line one: the same per-row cost argument as the layout
- * classes above applies, so they moved here rather than into `<Text lineClamp>` component
- * instances — which is what `apps/demo/src/lib/vault-search-spotlight.tsx` uses, since a spotlight
- * renders far fewer rows. */
+/* The two lines of a search result. */
 .resultTitle {
-  font-size: var(--vx-text-sm);
+  font-size: var(--basalt-text-sm);
   font-weight: 600;
-  color: var(--vx-ink);
+  color: var(--basalt-ink);
 }
 
 .resultSnippet {
   display: -webkit-box;
   overflow: hidden;
-  font-size: var(--vx-text-xs);
-  color: var(--vx-ink2);
+  font-size: var(--basalt-text-xs);
+  color: var(--basalt-ink);
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
+}
+
+/* A bookmark group's children sit one step in from the group header. */
+.nested {
+  margin-left: 0;
+  padding-left: calc(var(--basalt-space) * 2);
+}
+
+/* A row that names something with no destination (a missing bookmark, a folder without a note). */
+.inert {
+  cursor: default;
+}
+
+.groupTitle {
+  text-transform: uppercase;
+  font-size: var(--basalt-text-micro);
+}
+
+.titleMuted {
+  color: var(--basalt-ink-muted);
 }

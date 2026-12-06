@@ -10,7 +10,8 @@
  * `selectedTag`'s, so that footgun can't happen.
  */
 import { useMemo, useState } from 'react'
-import { TextInput } from '@mantine/core'
+import { Pressable } from 'basalt-ui/ui/button'
+import { Input } from 'basalt-ui/ui/input'
 import type { VaultNote } from 'obsidian-vault-core'
 import { useVault } from '../context.js'
 import { NoteList } from './note-list.js'
@@ -70,9 +71,9 @@ export function VaultTagsPanel({
     const notes = notesForTag(index.byPath, index.tags.get(tag) ?? [])
     return (
       <div>
-        <button type="button" className={classes.rowButton} onClick={() => selectTag(undefined)}>
+        <Pressable size="none" data-row="button" onClick={() => selectTag(undefined)}>
           <span className={classes.title}>← All tags</span>
-        </button>
+        </Pressable>
         <div className={classes.sectionHeader}>
           #{tag} · {notes.length} note{notes.length === 1 ? '' : 's'}
         </div>
@@ -89,8 +90,10 @@ export function VaultTagsPanel({
   return (
     <div>
       <div className={classes.toolbar}>
-        <TextInput
-          size="xs"
+        {/* oxlint-disable-next-line basalt/control-home -- a panel-local filter box over an in-memory list; no field store owns it */}
+        <Input
+          size="sm"
+          aria-label="Filter tags"
           placeholder="Filter tags…"
           value={filter}
           onChange={(event) => setFilter(event.currentTarget.value)}
@@ -102,10 +105,10 @@ export function VaultTagsPanel({
         </div>
       ) : (
         filtered.map(([t, paths]) => (
-          <button key={t} type="button" className={classes.rowButton} onClick={() => selectTag(t)}>
+          <Pressable key={t} size="none" data-row="button" onClick={() => selectTag(t)}>
             <span className={classes.title}>#{t}</span>
             <span className={classes.meta}>{paths.length}</span>
-          </button>
+          </Pressable>
         ))
       )}
     </div>

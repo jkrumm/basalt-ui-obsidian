@@ -7,8 +7,8 @@
  * has no consumer here.
  *
  * 1. `GlobalRegistrator.register()` installs `window`/`document` as globals.
- * 2. happy-dom ships no `ResizeObserver`, `matchMedia`, or `document.fonts`, all of which Mantine
- *    v9 touches on mount. Shimmed, guarded on `typeof` so a future happy-dom wins over the shim.
+ * 2. happy-dom ships no `ResizeObserver`, `matchMedia`, or `document.fonts`, all of which basalt-ui's
+ *    shell and Base UI touch on mount. Shimmed, guarded on `typeof` so a future happy-dom wins over the shim.
  * 3. Testing Library's auto-cleanup silently NO-OPS under `bun test` — RTL checks for a GLOBAL
  *    `afterEach`, which Bun exposes only as a `bun:test` export. Wired by hand below; without it
  *    every test's DOM leaks into the next. See oven-sh/bun#7044.

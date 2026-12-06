@@ -1,31 +1,30 @@
 /**
  * `NoteView` — renders one `VaultNote`: basalt-ui's `<ArticleLayout>` (title/description/date meta,
- * TOC on by default) wrapping `<Markdown>` fed by `useObsidianMarkdown`. Pure composition — no new
- * visual vocabulary, everything visual stays basalt-ui's.
+ * TOC on by default) wrapping `<Markdown contentTrust="trusted">` fed by `useObsidianMarkdown`. Pure
+ * composition — no new visual vocabulary, everything visual stays basalt-ui's.
+ *
+ * `trusted` is deliberate and the only trusted site in this package: the body is the reader's own
+ * vault (text the owner authored), and the custom `data-*` markers the Obsidian remark plugins write
+ * have to survive the sanitizer, which only the trusted arm lets the caller extend (`sanitize`).
  */
-import type { CSSProperties } from 'react'
-import { ArticleLayout, Markdown } from 'basalt-ui/content'
-import type { ArticleLayoutMeta } from 'basalt-ui/content'
+import type { ComponentProps, CSSProperties } from 'react'
+import { Markdown } from 'basalt-ui/content'
+import { ArticleLayout } from 'basalt-ui/page'
 import type { VaultNote } from 'obsidian-vault-core'
 
 import classes from './obsidian-components.module.css'
 import { useObsidianMarkdown } from './use-obsidian-markdown.js'
 
-/** Widens `--vx-text-md`'s param position, purely so the object literal below type-checks — csstype
- * has no generic `--${string}` index signature on `CSSProperties`, only its named properties. */
-type CustomCSSProperties = Record<`--${string}`, string>
-
 /**
- * Narrows basalt's 72ch default measure (`ArticleLayout`/`Prose` both key off this ONE token —
- * `article-layout.module.css`'s grid column AND `prose.module.css`'s own max-width). Canvas-measured
- * on three vault paragraphs at 16px/27.2px: 72ch actually renders 82–86 characters per line (`ch`
- * tracks the `0` glyph's advance width, not the font's real average character width), well past the
- * 60–75ch comfortable range. 68ch brings it back into range and — since the grid column shrinks with
- * it — frees the horizontal room the layout otherwise wasted.
+ * Narrows basalt's 72ch default measure (`ArticleLayout`/`Prose` both read the ONE
+ * `--basalt-measure` token). Canvas-measured on three vault paragraphs at 16px: 72ch renders 82–86
+ * characters per line (`ch` tracks the `0` glyph's advance width, not the font's real average
+ * character width), past the 60–75ch comfortable range. 68ch brings it back and — since the
+ * grid column shrinks with it — frees the horizontal room the layout otherwise wasted.
  */
-const PROSE_MEASURE_STYLE: CSSProperties & CustomCSSProperties = {
-  '--vx-prose-measure': '68ch',
-}
+const PROSE_MEASURE_STYLE = { '--basalt-measure': '68ch' } as CSSProperties
+
+type ArticleLayoutMeta = NonNullable<ComponentProps<typeof ArticleLayout>['meta']>
 
 export type NoteViewProps = {
   readonly note: VaultNote
@@ -91,15 +90,19 @@ export function NoteView({ note, toc, readingProgress }: NoteViewProps) {
   const body = stripDuplicateLeadingHeading(note.body, note.title)
 
   return (
-    <ArticleLayout
-      meta={noteMeta(note)}
-      style={PROSE_MEASURE_STYLE}
-      {...(toc !== undefined && { toc })}
-      {...(readingProgress !== undefined && { readingProgress })}
-    >
-      <Markdown {...markdownProps} className={classes.body}>
-        {body}
-      </Markdown>
-    </ArticleLayout>
+    <div style={PROSE_MEASURE_STYLE}>
+      <ArticleLayout
+        meta={noteMeta(note)}
+        {...(toc !== undefined && { toc })}
+        {...(readingProgress !== undefined && { readingProgress })}
+      >
+        <div className={classes.body}>
+          {/* oxlint-disable-next-line basalt/untrusted-markdown -- the body is the owner's own vault text, not model output; the Obsidian markers must survive the sanitizer (trusted tier) */}
+          <Markdown {...markdownProps} contentTrust="trusted">
+            {body}
+          </Markdown>
+        </div>
+      </ArticleLayout>
+    </div>
   )
 }

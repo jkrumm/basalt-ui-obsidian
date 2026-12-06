@@ -6,7 +6,6 @@
 declare const classes: {
   readonly anchorReset: string
   readonly row: string
-  readonly rowButton: string
   readonly title: string
   readonly titleShrink: string
   readonly folderPath: string
@@ -23,5 +22,9 @@ declare const classes: {
   readonly resultBody: string
   readonly resultTitle: string
   readonly resultSnippet: string
+  readonly groupTitle: string
+  readonly titleMuted: string
+  readonly nested: string
+  readonly inert: string
 }
 export default classes

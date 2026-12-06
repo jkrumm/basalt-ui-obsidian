@@ -4,7 +4,6 @@
  * crashing), and the empty-vault-bookmarks explanatory line.
  */
 import { describe, expect, test } from 'bun:test'
-import { MantineProvider } from '@mantine/core'
 import { fireEvent, render, screen } from '@testing-library/react'
 import type { VaultBookmark, VaultIndex, VaultNote } from 'obsidian-vault-core'
 import { VaultProvider } from '../src/context.js'
@@ -41,11 +40,9 @@ function buildIndex(notes: readonly VaultNote[], bookmarks: readonly VaultBookma
 
 function renderPanel(index: VaultIndex) {
   return render(
-    <MantineProvider>
-      <VaultProvider index={index}>
-        <VaultBookmarksPanel />
-      </VaultProvider>
-    </MantineProvider>,
+    <VaultProvider index={index}>
+      <VaultBookmarksPanel />
+    </VaultProvider>,
   )
 }
 

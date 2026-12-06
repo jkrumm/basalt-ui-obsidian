@@ -1,3 +1,6 @@
 dist/
 dev-dist/
 src/routeTree.gen.ts
+.basalt/sources.css
+shots-*/
+.basalt/last-shot.json

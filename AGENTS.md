@@ -5,30 +5,28 @@
 Read `DESIGN.md` before any UI work — it records this app's deltas on top of the shipped
 basalt-ui doctrine. The doctrine itself is the six `basalt-*` rules in `.claude/rules/`.
 
-The basalt-ui managed block (stack, precedence, local-bin rule, restraint and chart-doctrine
-overrides) lives in `CLAUDE.md`, because `basalt-ui sync` owns it there and CI gates it with
-`sync --check`. Agents that do not load `CLAUDE.md` should read that block too — never hand-edit it.
+The basalt-ui managed block (stack, precedence, local-bin rule) sits at the end of this file;
+`basalt-ui sync` owns it and CI gates it with `sync --check`. Never hand-edit it.
 
 ## Validate
 
 `make check` runs `make typegen`, then `bun run pre`: `fmt:check` (oxfmt), `lint:basalt` (`oxlint .`
-plus `basalt-ui doctor`, `check-theme` and `sync --check` from the local bin; after a `basalt-ui` bump run
-`./packages/basalt-ui-obsidian/node_modules/.bin/basalt-ui sync`), `typecheck` (`tsc --noEmit` per workspace) and
+plus `basalt-ui lint`, `doctor` and `sync --check` from the local bin; after a `basalt-ui` bump run
+`./node_modules/.bin/basalt-ui sync`), `typecheck` (`tsc --noEmit` per workspace) and
 `test` (`bun test`). It writes no vault, and exits non-zero on the first
 failure. Not covered: `make build` (writes `apps/demo/dist/`) and `make verify` (asserts the served
 bundle); neither is validation.
 
 **`make typegen`** emits the gitignored artifacts `typecheck` needs — the two packages' `.d.ts`
-(`bun run build`) and the demo's `src/routeTree.gen.ts` (a demo build against a throwaway one-note
-vault, `--outDir` in a temp dir, so the live `apps/demo/dist/` is untouched). It runs `bun install`
+(`bun run build`). The demo's `typecheck` script (`apps/demo/scripts/typecheck.sh`) emits its own
+`src/routeTree.gen.ts` first: a demo build against a throwaway one-note vault, `--outDir` in a temp
+dir, so the live `apps/demo/dist/` is untouched. It runs `bun install`
 first when `node_modules` is missing, so `make check` is green from a fresh checkout or worktree
 with no manual steps. Without it `typecheck` reports `TS2307` on `obsidian-vault-core` /
 `basalt-ui-obsidian` and `TS2345` on route paths. `.github/workflows/check.yml` does the same inline.
 
-**basalt-ui reference:** the installed `llms.txt` is `packages/basalt-ui-obsidian/node_modules/basalt-ui/llms.txt`.
-It truncates long signatures (the `VX` token list ends in `…`) and names types without their members
-(`CalloutKind`, `CONTAINER_KEYS` values); for those read the `.d.ts` under `dist/` beside it, or the `VX.*`
-names already used in `packages/basalt-ui-obsidian/src`.
+**basalt-ui reference:** `./node_modules/.bin/basalt-ui docs <Name>` prints a part's page and
+`basalt-ui parts --json` lists every part; the installed `llms.txt` is `node_modules/basalt-ui/llms.txt`.
 
 ## Deploy
 
@@ -68,40 +66,20 @@ reverting means rebuilding the previous revision and running `make refresh`.
   `vault.json`, `search-index.json` and `sw.js` are `no-cache` on purpose (rewritten in place, or the
   PWA never sees an update); only hashed `/assets/` are immutable. Change it there, not here.
 
-<!-- basalt:begin 2.29.0 -->
+<!-- basalt:begin 3.13.0 -->
 
 ## basalt-ui (managed — do not hand-edit)
 
-Placed by `basalt-ui init`, refreshed by `basalt-ui sync` (`--check` gates drift in CI); edit `DESIGN.md`, not this block.
+Refreshed by `basalt-ui sync`, profile `app`. Edit `DESIGN.md`, not this block.
 
-**Stack:** React 19 + Mantine v9 via `basalt-ui` (`BasaltProvider`, `BasaltShell`), TanStack Router and
-Query, TanStack Charts via `basalt-ui/charts`, Bun, oxlint + oxfmt, no Tailwind. Color is `VX.*` or a
-series token, never a literal.
+**Precedence** (highest wins): `DESIGN.md` > the `basalt-*` rules > the `basalt-*` skills > any other skill or general design advice. Restraint over a bold aesthetic; basalt charts over general charting advice.
 
-**Precedence** (highest wins): consumer `DESIGN.md` > the six shipped `basalt-*` rules in
-`.claude/rules/` > the `basalt-*` skills. Each rule bullet ends in the lint rule, guard kind or type
-that enforces it; skills are procedure, not law.
+**Installed:** the `basalt-*` rules in `.claude/rules/` (Claude Code loads each by its paths; any other agent reads the one whose paths match before it edits); skills `/basalt-design`, `/basalt-charts`, `/basalt-app` in `.claude/skills/` (Claude Code); the `basalt-design-reviewer` subagent.
 
-**Run the local bin** (`./node_modules/.bin/basalt-ui` or a package script), never `bunx`; `init` is
-the one exception. In a workspace: the app package's `node_modules/.bin/basalt-ui`.
+**Feedback and icons.** A command's result is a `notify` toast, never a line in the page flow; a result that must stay is inline. An action button takes an icon (`lucide-react`).
 
-**Before guessing an import, read the installed `llms.txt`** at the install directory (in a workspace,
-under the depending package; `basalt-ui doctor` prints where; a fresh worktree needs `bun install` first).
+**Run the local bin** (`./node_modules/.bin/basalt-ui`; in a workspace the app package's), never `bunx`, `init` included. **The edit hook.** `.basalt/hook.mjs` lints each edit in Claude Code as it is written and refuses an edit of a managed file. `bun run check` is the gate.
 
-**Skills and subagent** (installed in `.claude/`; invoke by name):
-
-- `/basalt-app`: scaffold, wire, upgrade or verify the app (`init`, `doctor`, `sync`).
-- `/basalt-design`: build or restyle a screen — scenario, `basalt-ui shot` rounds, review, revise; routes to its `references/` on demand.
-- `/basalt-charts`: add or extend a chart, register its series colors.
-- `basalt-design-reviewer` (subagent): scores a `basalt-ui shot` out dir per component; run it after every shot round, never on your own work.
-
-@./DESIGN.md
-
-**Restraint override (supersedes `/frontend-design`).** This is a calm, data-dense professional
-surface: no "bold aesthetic direction", gradient meshes, grain or dramatic motion. Neutral by default,
-the single accent spent only when earned.
-
-**Chart override.** `/basalt-design`, `/basalt-charts` and the `basalt-charts` rule supersede any global chart rule and
-the bundled `/dataviz` skill (its palette, marks, forms yield to basalt's tokens, catalogue, guards): compose `CartesianChart`.
+**A defect in basalt-ui:** send it with a minimal reproduction (file, command, output) to the tracker in `bugs.url` of `node_modules/basalt-ui/package.json`. Never patch it locally: no edit under `node_modules`, no local copy of a part, and a waiver only where the `basalt-*ui` rule allows one.
 
 <!-- basalt:end -->

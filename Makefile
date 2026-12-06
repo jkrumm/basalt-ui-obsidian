@@ -32,12 +32,9 @@ build: ## Build the workspace packages + the demo static site against VAULT_DIR 
 	echo "  search-index.json $${SEARCH_SIZE} bytes"; \
 	echo "  notes              $${NOTES}"
 
-typegen: ## Emit the gitignored artifacts typecheck needs: the two packages' .d.ts and the demo's routeTree.gen.ts. Scratch vault + scratch outDir, so the live apps/demo/dist is untouched.
+typegen: ## Emit the gitignored artifacts typecheck needs: the two packages' .d.ts. (The demo's routeTree.gen.ts comes from its own typecheck script, a build against a scratch vault and outDir, so the live apps/demo/dist is untouched.)
 	@[ -d node_modules ] || bun install --frozen-lockfile
 	bun run build
-	@tmp=$$(mktemp -d) && trap 'rm -rf "$$tmp"' EXIT && \
-	mkdir "$$tmp/vault" && printf '# Typegen\n\nA note.\n' > "$$tmp/vault/note.md" && \
-	cd $(DEMO_DIR) && VAULT_DIR="$$tmp/vault" bun run build --outDir "$$tmp/dist" --emptyOutDir
 
 check: typegen ## Run all local validation — typegen, then fmt check + lint + typecheck + tests (bun run pre). Non-zero on failure; writes only gitignored build artifacts (no vault writes, live dist untouched).
 	bun run pre

@@ -10,13 +10,18 @@
  * for the build count.
  */
 import { describe, expect, test } from 'bun:test'
-import { MantineProvider } from '@mantine/core'
 import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react'
 import type { VaultIndex, VaultNote } from 'obsidian-vault-core'
+import { buildSearchIndex } from 'obsidian-vault-core/search'
 import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { VaultProvider } from '../src/context.js'
-import { folderPath, toVaultSearchActions, useVaultSearch } from '../src/nav/use-vault-search.js'
+import {
+  folderPath,
+  searchVaultIndex,
+  toVaultPaletteResults,
+  useVaultSearch,
+} from '../src/nav/use-vault-search.js'
 import type { VaultSearchHit } from '../src/nav/use-vault-search.js'
 
 function note(path: string, title: string, body = ''): VaultNote {
@@ -78,11 +83,7 @@ function buildCountingIndex(notes: readonly VaultNote[]): {
 
 function wrapper(index: VaultIndex) {
   return function Wrapper({ children }: { children: ReactNode }) {
-    return (
-      <MantineProvider>
-        <VaultProvider index={index}>{children}</VaultProvider>
-      </MantineProvider>
-    )
+    return <VaultProvider index={index}>{children}</VaultProvider>
   }
 }
 
@@ -198,35 +199,32 @@ describe('useVaultSearch', () => {
     expect(readCount()).toBe(1)
   })
 
-  test('toVaultSearchActions projects hits into id/label/keywords/onClick', () => {
+  test('toVaultPaletteResults projects hits into id/title/detail/to', () => {
     const hits: VaultSearchHit[] = [
       { path: 'a.md', slug: 'a', title: 'Alpha', score: 1, snippet: 'about alpha things' },
     ]
-    const navigated: string[] = []
-    const actions = toVaultSearchActions(hits, {
-      onNavigate: (href) => navigated.push(href),
-      href: (hit) => `/${hit.slug}`,
-      group: 'Notes',
-    })
+    const rows = toVaultPaletteResults(hits, { href: (hit) => `/${hit.slug}` })
 
-    expect(actions[0]?.id).toBe('vault:/a')
-    expect(actions[0]?.label).toBe('Alpha')
-    expect(actions[0]?.description).toBe('about alpha things')
-    expect(actions[0]?.group).toBe('Notes')
-    actions[0]?.onClick()
-    expect(navigated).toEqual(['/a'])
+    expect(rows).toEqual([{ id: 'a.md', title: 'Alpha', to: '/a', detail: 'about alpha things' }])
   })
 
-  test('toVaultSearchActions omits description/group when absent', () => {
-    const hits: VaultSearchHit[] = [{ path: 'a.md', slug: 'a', title: 'Alpha', score: 1 }]
-    const actions = toVaultSearchActions(hits, {
-      onNavigate: () => {},
-      href: (hit) => `/${hit.slug}`,
-    })
+  test('toVaultPaletteResults falls back to the folder, and omits detail for a root note', () => {
+    const hits: VaultSearchHit[] = [
+      { path: 'wiki/a.md', slug: 'wiki/a', title: 'Alpha', score: 1 },
+      { path: 'b.md', slug: 'b', title: 'Beta', score: 1 },
+    ]
+    const rows = toVaultPaletteResults(hits, { href: (hit) => `/${hit.slug}` })
 
-    expect(actions[0]).not.toHaveProperty('description')
-    expect(actions[0]).not.toHaveProperty('group')
-    expect(actions[0]?.id).toBe('vault:/a')
+    expect(rows[0]?.detail).toBe('wiki')
+    expect(rows[1]).not.toHaveProperty('detail')
+  })
+
+  test('searchVaultIndex ranks without React state and returns nothing for a blank query', () => {
+    const index = buildIndex(NOTES)
+    const miniSearch = buildSearchIndex(index)
+
+    expect(searchVaultIndex(miniSearch, index, '   ')).toEqual([])
+    expect(searchVaultIndex(miniSearch, index, 'peptides').length).toBeGreaterThan(0)
   })
 })
 

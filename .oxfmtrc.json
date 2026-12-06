@@ -4,5 +4,16 @@
   "useTabs": false,
   "singleQuote": true,
   "trailingComma": "all",
-  "semi": false
+  "semi": false,
+  "ignorePatterns": [
+    ".basalt/**",
+    ".claude/**",
+    "packages/basalt-ui-obsidian/src/tokens.css",
+    "packages/basalt-ui-obsidian/src/basalt.tokens.css",
+    ".oxlintrc.basalt.json",
+    ".stylelintrc.basalt.json",
+    "apps/demo/src/tokens.css",
+    "apps/demo/src/basalt.tokens.css",
+    "apps/demo/src/routeTree.gen.ts"
+  ]
 }

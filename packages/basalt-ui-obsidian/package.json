@@ -22,27 +22,31 @@
     "test": "bun test"
   },
   "dependencies": {
-    "obsidian-vault-core": "workspace:*"
+    "obsidian-vault-core": "workspace:*",
+    "tailwindcss": "^4.3.5"
   },
   "devDependencies": {
-    "@mantine/core": "9.8.3",
-    "@mantine/hooks": "9.8.3",
+    "@shadcn/lint": "0.2.5",
+    "@tailwindcss/vite": "^4.3.5",
     "@types/bun": "1.4.5",
     "@types/hast": "3.0.5",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
-    "basalt-ui": "2.29.0",
+    "basalt-config": "^1.1.1",
+    "basalt-ui": "3.13.0",
     "hast-util-sanitize": "5.0.2",
+    "oxfmt": "0.80.0",
+    "oxlint": "1.95.0",
+    "postcss-html": "^2.0.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-markdown": "10.1.0",
     "rehype-sanitize": "6.0.0",
-    "remark-gfm": "4.0.1"
+    "remark-gfm": "4.0.1",
+    "stylelint": "^18.0.0"
   },
   "peerDependencies": {
-    "@mantine/core": "^9.7.0",
-    "@mantine/hooks": "^9.7.0",
-    "basalt-ui": "^2.7.3",
+    "basalt-ui": "^3.0.0",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "react-markdown": "^10.1.0",

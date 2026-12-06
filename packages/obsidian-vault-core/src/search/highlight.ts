@@ -1,7 +1,7 @@
 /**
  * `highlightSegments` — splits a display string (a hit's title or snippet) into matched/unmatched
  * runs against a search query, for a caller to render `<mark>` around. Framework-free: returns
- * plain data, no JSX, so the presentation layer (`vault-search-spotlight.tsx`) owns how a matched
+ * plain data, no JSX, so the presentation layer (`VaultSearchPanel`) owns how a matched
  * segment actually renders.
  *
  * Matching is a plain diacritic-folded, case-insensitive `indexOf` per query term — never a

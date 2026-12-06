@@ -1,5 +1,5 @@
 /**
- * `VaultRecentPanel` — two sources of "recent" behind one `SegmentedControl`: `Updated` (file
+ * `VaultRecentPanel` — two sources of "recent" behind one `Segmented`: `Updated` (file
  * `mtime`, vault-wide) and `Viewed` (`useRecentlyViewed()`, this browser's own history). Both group
  * under the same sticky-header day buckets and share the same relative/absolute meta formatting —
  * `groupByBucket`/`metaFor` below don't know or care which source produced their input.
@@ -10,12 +10,13 @@
  *
  * The compact `2h`/`3d`/`5w` relative form is hand-rolled arithmetic, not `Intl.RelativeTimeFormat`
  * — that API's shortest (`style: 'narrow'`) output is still a localized phrase (`'2 hr. ago'` in
- * `en`), never a bare unit letter, so it can't produce the format asked for here. `Intl.DateTimeFormat`
- * DOES earn its keep for the `d MMM yyyy` fallback past one year, where locale-correct month
- * abbreviation is exactly what it's for. Either way, no date library is added.
+ * `en`), never a bare unit letter, so it can't produce the format asked for here. The absolute-date
+ * fallback past one year goes through basalt-ui's `useFormat().date`, which follows the provider
+ * locale. No date library is added.
  */
 import { useMemo, useState } from 'react'
-import { SegmentedControl } from '@mantine/core'
+import { useFormat } from 'basalt-ui'
+import { Segmented } from 'basalt-ui/ui/segmented'
 import type { VaultNote } from 'obsidian-vault-core'
 import { useVault } from '../context.js'
 import { NoteRow } from './note-list.js'
@@ -30,6 +31,10 @@ export type VaultRecentPanelProps = {
 }
 
 type Mode = 'updated' | 'viewed'
+const MODES = [
+  { label: 'Updated', value: 'updated' },
+  { label: 'Viewed', value: 'viewed' },
+] as const
 type Bucket = 'Today' | 'Yesterday' | 'Previous 7 days' | 'Previous 30 days' | 'Older'
 type BucketedItem = { readonly note: VaultNote; readonly at: number }
 type BucketedGroup = { readonly bucket: Bucket; readonly items: readonly BucketedItem[] }
@@ -85,21 +90,16 @@ export function shortRelative(deltaMs: number): string {
   return `${Math.round(clamped / WEEK)}w`
 }
 
-const absoluteDateFormat = new Intl.DateTimeFormat(undefined, {
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-})
-
 /** Exported for `panels-recent-panel.test.tsx` — the past-one-year absolute-date fallback has no UI
  * proof otherwise. */
-export function metaFor(at: number, now: number): string {
+export function metaFor(at: number, now: number, formatDate: (at: number) => string): string {
   const delta = now - at
-  return delta < YEAR ? shortRelative(delta) : absoluteDateFormat.format(new Date(at))
+  return delta < YEAR ? shortRelative(delta) : formatDate(at)
 }
 
 export function VaultRecentPanel({ activePath, onNavigate, limit = 50 }: VaultRecentPanelProps) {
   const { index } = useVault()
+  const f = useFormat()
   const recentlyViewed = useRecentlyViewed()
   const [mode, setMode] = useState<Mode>('updated')
 
@@ -129,15 +129,14 @@ export function VaultRecentPanel({ activePath, onNavigate, limit = 50 }: VaultRe
   return (
     <div>
       <div className={classes.toolbar}>
-        <SegmentedControl
-          size="xs"
-          fullWidth
+        {/* oxlint-disable-next-line basalt/control-home -- a panel-local two-way view switch; no field store owns it */}
+        <Segmented<Mode>
+          size="sm"
+          fill
+          aria-label="Recent notes"
           value={mode}
-          onChange={(value) => setMode(value as Mode)}
-          data={[
-            { label: 'Updated', value: 'updated' },
-            { label: 'Viewed', value: 'viewed' },
-          ]}
+          onValueChange={setMode}
+          options={MODES}
         />
       </div>
       {groups.length === 0 ? (
@@ -154,7 +153,7 @@ export function VaultRecentPanel({ activePath, onNavigate, limit = 50 }: VaultRe
                   key={note.path}
                   note={note}
                   active={note.path === activePath}
-                  meta={metaFor(at, Date.now())}
+                  meta={metaFor(at, Date.now(), (ms) => f.date(new Date(ms)))}
                   {...(onNavigate !== undefined && { onNavigate })}
                 />
               ))}

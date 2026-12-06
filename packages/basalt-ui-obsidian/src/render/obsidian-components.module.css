@@ -5,11 +5,10 @@
  * CSS Module isn't the right owner of (the mobile table-cell font bump).
  */
 
-/* Folded callout — `<details>` wraps `Callout`'s own root `div`, which takes it OUT of Prose's
- * `.root.article > div` block-gap selector (prose.module.css); the same token is reapplied here so
- * a folded callout carries the same vertical rhythm as every other block. */
+/* Folded callout — `<details>` wraps `Callout`'s own root `div`, which takes it OUT of Prose's block-gap selector (`.basalt-prose :is(...)`);
+ * the same rhythm token is reapplied here so a folded callout spaces like every other block. */
 .foldRoot {
-  margin: var(--vx-space-prose-article-block-gap) 0;
+  margin: var(--basalt-rhythm-2) 0;
 }
 
 .foldSummary {
@@ -17,45 +16,62 @@
   font-family: var(--basalt-font-head);
   font-stretch: 88%;
   font-weight: 550;
-  font-size: var(--vx-text-lg);
-  padding-bottom: var(--vx-space-stack-xs);
+  font-size: var(--basalt-text-base);
+  padding-bottom: var(--basalt-space);
 }
 
 .foldSummary::marker {
-  color: var(--vx-muted);
+  color: var(--basalt-ink-muted);
+}
+
+/* The summary sits OUTSIDE `Callout`'s own root, so it takes the tone's ink itself (`data-tone`). */
+.foldSummary[data-tone='info'] {
+  color: var(--basalt-info);
+}
+
+.foldSummary[data-tone='good'] {
+  color: var(--basalt-good);
+}
+
+.foldSummary[data-tone='warn'] {
+  color: var(--basalt-warn);
+}
+
+.foldSummary[data-tone='bad'] {
+  color: var(--basalt-bad);
 }
 
 .foldSummary:focus-visible {
-  outline: 2px solid var(--vx-accent);
+  outline: 2px solid var(--basalt-ink-muted);
   outline-offset: 2px;
-  border-radius: var(--vx-radius-ctrl);
+  border-radius: var(--basalt-radius-ctrl);
 }
 
 /* Dataview fence — a labelled, inert panel (not `CodeBlock`: no copy button offering to copy a
  * query nothing here can run, no language tab). Mirrors `CodeBlock`'s bordered-panel look via the
  * same tokens so it doesn't read as a foreign element on the page. */
 .dataview {
-  border: 1px solid var(--vx-surface-border);
-  border-radius: var(--vx-radius-card);
-  padding: var(--vx-space-callout-inset-y) var(--vx-space-callout-inset-x);
-  background: var(--vx-surface-panel);
+  border: 1px solid var(--basalt-hairline);
+  border-radius: var(--basalt-radius-card);
+  padding: calc(var(--basalt-space) * 3) calc(var(--basalt-space) * 4);
+  background: var(--basalt-card);
 }
 
 .dataviewCaption {
-  margin: 0 0 var(--vx-space-stack-xs);
+  margin: 0 0 var(--basalt-space);
   font-family: var(--basalt-font-mono);
-  font-size: var(--vx-text-micro);
+  font-size: var(--basalt-text-micro);
   font-weight: 500;
-  letter-spacing: 0.06em;
+  letter-spacing: var(--basalt-tracking-label);
   text-transform: uppercase;
-  color: var(--vx-faint);
+  color: var(--basalt-ink-faint);
 }
 
 .dataviewCode {
   margin: 0;
   font-family: var(--basalt-font-mono);
-  font-size: var(--vx-text-sm);
-  color: var(--vx-ink2);
+  font-size: var(--basalt-text-sm);
+  color: var(--basalt-ink);
   white-space: pre-wrap;
   word-break: break-word;
 }
@@ -67,26 +83,74 @@
   container-type: inline-size;
 }
 
+/* basalt's `Prose` styles h2 to h4 only (a page is named once), but a vault note's own first line is
+ * often an `h1`. It takes the h2 treatment so it reads as a heading rather than body text. */
+.body h1 {
+  margin-block: var(--basalt-rhythm-3) var(--basalt-rhythm-1);
+  font-family: var(--basalt-font-head);
+  font-stretch: var(--basalt-font-head-stretch);
+  font-weight: var(--basalt-weight-strong);
+  font-size: var(--basalt-text-display);
+  line-height: var(--basalt-text-display-lh);
+  letter-spacing: var(--basalt-tracking-head);
+  text-wrap: balance;
+}
+
 /* Table cells — basalt's own `prose.module.css` sizes these for desktop density (13.5px/11px,
- * `--vx-text-sm`/`--vx-text-micro`). Measured on a 393px viewport that pair reads too small to be
+ * `--basalt-text-sm`/`--basalt-text-micro`). Measured on a 393px viewport that pair reads too small to be
  * the READING size, not too large — so a narrow-column override steps both UP a rung, never below
  * what desktop already ships. 479.9px = under `CONTAINER_CLASSES.regular`. */
+/* Cells restore normal word-boundary wrapping, which `Prose`'s root overrides for body text. */
+.cell,
+.headerCell {
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
 @container (max-width: 479.9px) {
   .cell {
-    font-size: var(--vx-text-md);
+    font-size: var(--basalt-text-md);
   }
 
   .headerCell {
-    font-size: var(--vx-text-sm);
+    font-size: var(--basalt-text-sm);
   }
 }
 
 /* Task-list checkbox glyph — an inline-level marker that sits on the text baseline of its list
- * item. In this CSS Module rather than an inline style so `check-theme`'s `inline-display` /
- * `inline-spacing` kinds stay satisfied without wrapping a per-list-item glyph in a Mantine
- * primitive; only the state color stays inline, since it is derived per node. */
+ * item. The state color is a data attribute, so it stays out of inline style. */
 .taskCheckbox {
   display: inline-flex;
   vertical-align: text-bottom;
-  margin-right: 6px;
+  margin-right: calc(var(--basalt-space) * 1.5);
+}
+
+.taskCheckbox {
+  color: var(--basalt-ink-muted);
+}
+
+.taskCheckbox[data-checked] {
+  color: var(--basalt-brand);
+}
+
+/* Images: an inline icon sits on the text line; any other embed is a block. A width-only embed is
+ * square in practice, so a 1:1 box reserves its layout space (`object-fit: contain` letterboxes one
+ * that is not). */
+.imgInline {
+  vertical-align: middle;
+  margin-right: var(--basalt-space);
+}
+
+.imgBlock {
+  display: block;
+}
+
+.imgSquare {
+  aspect-ratio: 1 / 1;
+  object-fit: contain;
+}
+
+/* A GFM task-list item drops its bullet; the checkbox glyph is its marker. */
+.taskItem {
+  list-style-type: none;
 }

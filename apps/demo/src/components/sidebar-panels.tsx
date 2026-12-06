@@ -1,22 +1,21 @@
 /**
- * `SidebarPanels` — the `kind: 'custom'` entry in `BasaltShell`'s `sidebarBlocks`, desktop-only: a
- * sticky strip of five icon tabs (Tree/Search/Tags/Bookmarks/Recent) above whichever of the five
- * panels is currently selected.
+ * `SidebarPanels` — the `kind: 'custom'` block in `AppShell`'s `blocks`, desktop-only: a sticky strip
+ * of five icon tabs (Tree/Search/Tags/Bookmarks/Recent) above whichever of the five panels is
+ * currently selected.
  *
- * Selection is local state persisted to `localStorage` under `brain:sidebar-panel` — deliberately
- * NOT URL-driven. The desktop sidebar sits BESIDE a note: switching to Tags while reading a note must
- * not navigate away from it, and a single pathname can't encode "show note X" and "show panel Y" at
- * once. The five NAV destinations (`../lib/nav.tsx`, rendered by basalt-ui's own shell as the sidebar
- * section above this strip and as the mobile bottom bar) are URL-driven for exactly the opposite
- * reason — there the panel IS the whole page, so the URL is the natural, shareable,
+ * Selection is local state persisted to this device (`persisted`, key `brain:sidebar-panel`) —
+ * deliberately NOT URL-driven. The desktop sidebar sits BESIDE a note: switching to Tags while reading
+ * a note must not navigate away from it, and a single pathname can't encode "show note X" and "show
+ * panel Y" at once. The five NAV destinations (`../lib/nav.tsx`, rendered by basalt-ui's own shell as
+ * the rail section above this strip and as the phone's bottom bar) are URL-driven for exactly the
+ * opposite reason — there the panel IS the whole page, so the URL is the natural, shareable,
  * back-button-friendly source of truth for it.
  *
  * `TABS` reads from `../lib/browse-surfaces.ts` — the single source of truth for the five browse
- * surfaces' labels/icons/order for THIS strip; `../lib/nav.tsx` is the routed counterpart. This strip
- * renders icons at 16px (the shell's bar uses 18px), deliberately.
+ * surfaces' labels/icons/order for THIS strip; `../lib/nav.tsx` is the routed counterpart.
  */
-import { useState } from 'react'
-import { UnstyledButton } from '@mantine/core'
+import { persisted, useControl } from 'basalt-ui'
+import { Pressable } from 'basalt-ui/ui/button'
 import {
   VaultBookmarksPanel,
   VaultRecentPanel,
@@ -32,13 +31,12 @@ import classes from './sidebar-panels.module.css'
 
 type PanelKey = BrowseSurfaceKey
 
-const STORAGE_KEY = 'brain:sidebar-panel'
 const DEFAULT_PANEL: PanelKey = 'tree'
 
 const TABS = BROWSE_SURFACES
 
 /** Exported for `sidebar-panels.test.ts` — no consumer outside this module needs the guard. */
-export function isPanelKey(value: string | null): value is PanelKey {
+export function isPanelKey(value: unknown): value is PanelKey {
   return (
     value === 'tree' ||
     value === 'search' ||
@@ -48,43 +46,24 @@ export function isPanelKey(value: string | null): value is PanelKey {
   )
 }
 
-/** Guarded for SSR (`typeof window`) and private-mode Safari / quota-exceeded (`try`/`catch`) — same
- * two guards this package's own panels apply to their `localStorage` reads (`bookmarks-panel.tsx`,
- * `use-recently-viewed.ts`). Exported for `sidebar-panels.test.ts`. */
-export function loadPanel(): PanelKey {
-  if (typeof window === 'undefined') return DEFAULT_PANEL
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY)
-    return isPanelKey(raw) ? raw : DEFAULT_PANEL
-  } catch {
-    return DEFAULT_PANEL
-  }
-}
-
-/** Exported for `sidebar-panels.test.ts`. */
-export function savePanel(panel: PanelKey): void {
-  if (typeof window === 'undefined') return
-  try {
-    window.localStorage.setItem(STORAGE_KEY, panel)
-  } catch {
-    // quota exceeded / private-mode Safari — the selection just doesn't persist this session
-  }
-}
+/** Exported for `sidebar-panels.test.ts`. `persisted` guards its storage access (a blocked or
+ * throwing one keeps the choice in memory for the session); a stored value that is no panel key
+ * reads as the default. */
+export const sidebarPanel = persisted<PanelKey>('brain:sidebar-panel', {
+  version: 1,
+  initial: DEFAULT_PANEL,
+})
 
 export type SidebarPanelsProps = {
   readonly activePath: string | undefined
 }
 
 export function SidebarPanels({ activePath }: SidebarPanelsProps) {
-  const [panel, setPanel] = useState<PanelKey>(loadPanel)
+  const [stored, setPanel] = useControl(sidebarPanel)
+  const panel = isPanelKey(stored) ? stored : DEFAULT_PANEL
   // The build-time MiniSearch index, same reasoning as `../routes/search.tsx` — passed only once
   // loaded, since `VaultSearchPanel` builds its own fallback from the vault index in the meantime.
   const { data: searchIndex } = useSearchIndexQuery()
-
-  const select = (next: PanelKey): void => {
-    setPanel(next)
-    savePanel(next)
-  }
 
   // A `search`-type bookmark (`VaultBookmarksPanel`'s `onOpenSearch`) navigates to the full `/search`
   // page rather than switching this strip to its own `search` tab — the query needs a shareable,
@@ -94,22 +73,16 @@ export function SidebarPanels({ activePath }: SidebarPanelsProps) {
   return (
     <div>
       <div role="group" aria-label="Browse vault" className={classes.strip}>
-        {TABS.map(({ key, label, Icon }) => {
-          const selected = panel === key
-          return (
-            <UnstyledButton
-              key={key}
-              type="button"
-              aria-label={label}
-              aria-pressed={selected}
-              data-selected={selected}
-              onClick={() => select(key)}
-              className={classes.tab}
-            >
-              <Icon size={16} aria-hidden="true" />
-            </UnstyledButton>
-          )
-        })}
+        {TABS.map(({ key, label, Icon }) => (
+          <Pressable
+            key={key}
+            aria-label={label}
+            aria-pressed={panel === key}
+            onClick={() => setPanel(key)}
+          >
+            <Icon size={16} aria-hidden="true" />
+          </Pressable>
+        ))}
       </div>
       {panel === 'tree' && <VaultTreePanel {...(activePath !== undefined && { activePath })} />}
       {panel === 'search' && (

@@ -1,31 +1,30 @@
 /**
  * Root route — loads the build-time vault bundle via react-query, then wraps the page tree in
- * `<VaultProvider>` (the one seam every basalt-ui-obsidian component reads from) and `<BasaltShell>`
+ * `<VaultProvider>` (the one seam every basalt-ui-obsidian component reads from) and `<AppShell>`
  * (app chrome).
  *
  * Navigation is ONE typed definition — `VAULT_NAV` (`../lib/nav.tsx`) — passed to the shell as
- * `nav={VAULT_NAV}`, which renders it as both the desktop sidebar section and the mobile bottom
- * bar. Against basalt-ui 1.14 this app hand-rolled that bar (a `<nav>` of router `Link`s plus ~50
- * lines of CSS) because the shell's own mobile tabs raised a full-viewport `Drawer` rather than
- * navigating; 1.19's bar IS a set of destinations, so the hand-rolled one and its stylesheet are
- * gone.
+ * `nav={VAULT_NAV}`, which renders it as the desktop rail, the phone's bottom bar and the
+ * breadcrumb.
  *
  * The five browse destinations appear TWICE on desktop by design, and the two are different things:
- * the sidebar section navigates (each tab is a full page with a shareable URL), while the
- * `sidebarBlocks` strip (`../components/sidebar-panels.tsx`) switches a LOCAL panel beside the note
- * you are reading without leaving it. Before this migration the five routes had no desktop entry
+ * the rail section navigates (each destination is a full page with a shareable URL), while the
+ * rail's custom block (`../components/sidebar-panels.tsx`) switches a LOCAL panel beside the note
+ * you are reading without leaving it. Before the five routes existed they had no desktop entry
  * point at all.
  */
-import { Box, Group, Loader } from '@mantine/core'
-import { createRootRoute, Link, Outlet } from '@tanstack/react-router'
-import { BasaltShell, EmptyState, useBasaltNav } from 'basalt-ui'
+import { useState } from 'react'
+import { createRootRoute, Link, Outlet, useRouterState } from '@tanstack/react-router'
+import { EmptyState } from 'basalt-ui/page'
+import { AppShell } from 'basalt-ui/shell'
+import { Spinner } from 'basalt-ui/ui/skeleton'
 import { VaultProvider, encodeSlugPath } from 'basalt-ui-obsidian'
 import type { VaultHrefResolver, VaultLinkRenderer } from 'basalt-ui-obsidian'
 import { SidebarPanels } from '../components/sidebar-panels'
 import { VAULT_NAV } from '../lib/nav'
 import { useVaultIndexQuery } from '../lib/vault-data'
 import { renderVaultChevron, renderVaultIcon } from '../lib/vault-icons'
-import { openVaultSearch, VaultSearchSpotlight } from '../lib/vault-search-spotlight'
+import { VaultPalette } from '../lib/vault-palette'
 
 // Mirrors VaultProvider's own default (context.tsx) explicitly, so the URL shape stays a documented
 // contract of this app's routing rather than an implicit package default.
@@ -57,30 +56,31 @@ const renderLink: VaultLinkRenderer = (href, children) => <Link to={href as neve
 
 function RootLayout() {
   const { data: index, isLoading, isError, error } = useVaultIndexQuery()
-  const { currentPath } = useBasaltNav()
+  const pathname = useRouterState({ select: (state) => state.location.pathname })
+  const [paletteOpen, setPaletteOpen] = useState(false)
 
   if (isLoading) {
     return (
-      <Group h="100dvh" justify="center" align="center">
-        <Loader />
-      </Group>
+      <div className="grid h-dvh place-items-center">
+        <Spinner />
+      </div>
     )
   }
 
   if (isError || index === undefined) {
     return (
-      <Group h="100dvh" justify="center" align="center">
+      <div className="grid h-dvh place-items-center">
         <EmptyState
           title="Vault failed to load"
-          description={error instanceof Error ? error.message : 'Unknown error loading vault.json'}
+          cause={error instanceof Error ? error.message : 'Unknown error loading vault.json'}
         />
-      </Group>
+      </div>
     )
   }
 
-  // `currentPath` is the raw pathname, so it carries whatever `hrefFor` encoded — decode it back
-  // before looking the note up, or every slug with a space or umlaut misses `bySlug`.
-  const activeSlug = currentPath === '/' ? undefined : decodeSlugPath(currentPath.slice(1))
+  // `pathname` is the raw path, so it carries whatever `hrefFor` encoded — decode it back before
+  // looking the note up, or every slug with a space or umlaut misses `bySlug`.
+  const activeSlug = pathname === '/' ? undefined : decodeSlugPath(pathname.slice(1))
   const activePath = activeSlug !== undefined ? index.bySlug.get(activeSlug)?.path : undefined
 
   return (
@@ -91,36 +91,23 @@ function RootLayout() {
       renderIcon={renderVaultIcon}
       renderChevron={renderVaultChevron}
     >
-      <VaultSearchSpotlight />
-      <BasaltShell
+      <AppShell
         brand={{ name: 'Brain' }}
         nav={VAULT_NAV}
-        search={{ onOpen: openVaultSearch }}
-        // basalt-ui 1.26.0 removed `sidebarNavExtra` outright; a `kind: 'custom'` block is its
-        // documented replacement and keeps every property this strip relied on — same DOM position
-        // (last child of the sidebar's own nav scroll region), same CSS-only hiding in the collapsed
-        // rail, still desktop-only (a custom block is deliberately NOT projected into the mobile
-        // More sheet, `sidebar-block-model.ts`). `key` is basalt's list key, not a React one.
-        sidebarBlocks={[
-          { kind: 'custom', key: 'vault-panels', node: <SidebarPanels activePath={activePath} /> },
+        search={{ onOpen: () => setPaletteOpen(true) }}
+        // A note page sets its own `document.title` (`routes/$.tsx`); the shell leaves it alone.
+        documentTitle={false}
+        blocks={[
+          {
+            kind: 'custom',
+            id: 'vault-panels',
+            render: () => <SidebarPanels activePath={activePath} />,
+          },
         ]}
       >
-        {/* The note tree used to render as a second, content-level nav column (its own `<aside>`,
-            beside `<Outlet />`) — now it's a `sidebarBlocks` entry on `BasaltShell` instead
-            (`../components/sidebar-panels.tsx`), appended after `sections` inside the SHELL's own nav
-            `ScrollArea` (see `SidebarBlock`'s JSDoc in `basalt-ui`). That scroll region is entirely
-            the sidebar's: bounded to the sidebar's own height, independent of this content column. It
-            was never involved in the page-level scrolling below, so removing the old aside changes
-            nothing about it. `<Outlet />` was always in normal page flow with no height/overflow of
-            its own — that's what lets `position: sticky` on `ArticleLayout`'s TOC rail, several
-            ancestors down, pick up scroll range against the viewport. Still true with the aside gone;
-            verified against `article-layout.module.css`, whose `.tocRail` sticks off the same
-            document scroll this `<Box>` has always deferred to. `BrowsePage` (the five browse routes'
-            own wrapper) relies on that same contract — see its module doc. */}
-        <Box p="md">
-          <Outlet />
-        </Box>
-      </BasaltShell>
+        <Outlet />
+        <VaultPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
+      </AppShell>
     </VaultProvider>
   )
 }

@@ -1,29 +1,51 @@
 ---
 name: basalt-design
-description: Build or restyle dashboards and metric UIs in a basalt-ui app — concept first, then encoding, build, then rounds of screenshots scored by a reviewer subagent.
-when_to_use: User is building or restyling dashboards, charts or metric UIs; tuning a palette; or says a UI looks inconsistent, over-colored or "AI default". Entry point for "make this look professional".
+description: Design and build a page in a basalt-ui app: a dashboard, list, detail, settings or analysis page, or any card, table or chart on one. Gives the order of work, which reference to read before each kind of part, and the checks that decide when the page is done.
+when_to_use: Any edit to a .tsx, .astro or .css file under this app's basalt root, fixes and migrations too, or a generic UI. Charts take basalt-charts. Not for other apps or reports (/dataviz).
 ---
 
-Method only; the law is `.claude/rules/basalt-*.md` and `./DESIGN.md`. Each step loads its reference on demand.
+This file is the order of work and a map. The law is the `basalt-*` rules and `./DESIGN.md`; props live in `node_modules/basalt-ui/docs/<name>.md` and the shipped `.d.ts`. Each reference below holds the rules of one kind of part: read it before you write that part, as the reviewer scores against it. A whole page starts from the block of its archetype, built from shipped parts with no waiver and no `c.cell`: `basalt-ui add list-page`, `notes-list` (documents that open as a panel, a window or a page), `record-page`, `settings-page`, `create-flow` (a wizard dialog), `assistant` (a model thread) or `mailbox` (`basalt-ui add --list` names every block). The block lands in `src/blocks/<name>/` as your code: wire the ports `add` prints, edit freely; `sync` merges upstream changes. Every other shipped part (a record panel, a dock, a schedule, a workflow canvas, a wizard) is one line in [parts](references/parts.md), grouped by the question it answers. A page an earlier change built grows by hand: `add` refuses any file that exists.
 
-## Steps
+## Order of work
 
-1. **Concept — mandatory, gating.** Nothing is built before the concept exists: write `docs/design/<screen>.md` (the user's question, the decision, datasets and chosen encodings, layout at 1440 and 390, copy, pass criteria) before any component code. Template: `references/concept.md`. Also read `./DESIGN.md` and the rules `basalt-tokens.md`, `basalt-mantine.md`, `basalt-controls.md`, `basalt-charts.md`; no `DESIGN.md`: run `/basalt-app` first.
-2. **Scenario.** Realistic fixture data. Decide which metrics earn a hue (trend, status, separation; the rest neutral), the one primary action per view, each control's home (a `SettingsRow` preference via `createLocalStore`, never `useState`).
-3. **Encoding: is it even a chart?** Run the router, then pick each encoding from the data's shape, then the shipped composite. A gap is reported, not routed around; no row fits the data → say so, never default to a number in a box. `references/catalogue.md`. A metric tile follows the slot contract in `references/stat-tile.md`; a record page, decision card, entity card, list row or page summary follows `references/recipes.md`.
-4. **Build** with Mantine primitives and the composites; every color from `VX.*` or a series token. Chart kinds and `ChartCard` import from `basalt-ui/charts`, `BasaltDataTable` from `basalt-ui/table`, `FilterSet` and the other filters from `basalt-ui/controls`, the rest from `basalt-ui`. Hold the encoding law (`references/encoding-rules.md`: axes, color, tooltips, refetch, filters, number typography) and avoid the dashboard tells (`references/anti-defaults.md`: fact-only copy, uniform cards, one radius). Empty, loading and error copy follows `references/states.md`. Tune by eye in the theme lab (`dev.theme` Spotlight command, dev only) in both schemes, then bake values into the `derive` knobs of `createBasaltTheme` and series colors into `src/lib/series.ts`.
-5. **Mark up for the board.** Tag each scored component `data-shot="<name>"`; hover and tooltip targets inside it get `data-shot-hover` / `data-shot-tooltip`; when the target's centre paints no readout (a donut's hole), add `data-shot-at="x,y"` (fractions of its box, e.g. `0.25,0.2`) and the shot hovers there. Declare supported states with `data-shot-states="empty loading error"` and render them when the `shot-state` URL param asks; a route declaring none is a P2 (`craft-7/no-declared-states`), raised only when an anchor renders a state surface. An anchor legitimately absent in some states declares them with `data-shot-absent="empty error"`.
-6. **Before round 1, check the five defects earlier builds shipped with:**
-   - every anchor with a state surface declares `data-shot-states` (step 5), not just one: one declaring anchor leaves every other state crop identical to rest;
-   - no fixed-height feed or list: one beside a taller column takes its natural height (or scrolls with a visible cue), never a height that clips its last row;
-   - the page title names the subject and its scope ("Roastery · October"), never a generic "Overview" or "Dashboard";
-   - a qualifier never runs into the next sentence: a period or scope ("7 days", "to date") is its own caption or joined with `·`; read the 390 crops for it.
-   - each figure appears once per surface: a strip, a meter and a chart never restate the same number, and a target is answered by one encoding, not two.
-7. **Rounds, at least three.** Playwright is the app's dev dependency: `bun add -d playwright && bunx playwright install chromium`. Then:
-   - `basalt-ui shot <routes> --dist <built app> --out .basalt/shots/r<n>` (or `--base <url>` for a running server). Every invocation takes a fresh `--out` per round: `shot` empties its out dir, so reusing one wipes the board the reviewer is still reading. A real, signed-in app (live data, no `data-shot` yet): `basalt-ui shot /overview --dist dist --out .basalt/shots/r<n> --api /api=https://app.example.com --local-storage auth-token=@env:APP_TOKEN --auto-anchors` seeds the token (app origin only; `@env:`/`@file:`, never inline), proxies GET/HEAD under `/api` (writes get 405 unless `--api-allow-writes`) and crops every large Card, Paper and table. One `--header authorization=@env:NAME` goes to EVERY `--api` origin (https required for any secret), never on a navigation. A redirect, 401/403/404, 5xx or dead API fails every shot of that page; a key the app already holds is never overwritten. These shots reach the reviewer subagent's model provider, the session's own: an app holding third parties' data should point `--api` at staging or synthetic data;
-   - review with TWO isolated passes: (A) hand this round's out dir to the `basalt-design-reviewer` subagent by name; it reads each component's contact sheet (`png/*__sheet.png`) and every page shot; (B) run the deterministic detector `basalt-ui shot detect` on the same out dir (exit 0 clean / 2 findings / 1 scan failure). A review the builder runs inline instead of the subagent starts with a `DEGRADED` banner and does not count as done;
-   - judge content first, then layout, then style; rank findings P0–P3;
-   - revise every failing item at its source, rebuild, and shoot again.
-     Boards stay local (gitignored); the scored verdict and notes are worth committing.
-8. **Done** only when both passes are clean (the reviewer passes every component, `basalt-ui shot detect` exits 0), and never before round three: a pass earlier does not end the loop. After five failed rounds stop and show the owner the boards and the failing items.
-9. Run the repo's own gate (e.g. `make check`); fix every finding at its source. `shot` captures desktop (1440) and mobile (390) in both schemes; check both.
+1. **Question.** Before code, write three lines in the page plan `docs/design/<screen>.md`: who opens this page, the one question it answers, the figures that answer it. The answer at rest is one hero figure that is the answer, not a count of things ([concept](references/concept.md)).
+2. **Surface.** List the parts the answer needs, where each sits and what they share. Parts that show the same items share one focus, and parts that answer one question sit beside each other ([concept](references/concept.md) § Plan the surface).
+3. **Form.** First write the six data lines ([encoding](references/encoding.md) § Name the data first: row, measures and whether they add, dimensions, time step, reference, relationship), then take the form from [the form table](references/encoding.md#the-form-table) and any other part from [parts](references/parts.md). Where no part fits, climb [the ladder](references/ladder.md). A gap the package already knows has its fallback in [gaps](references/gaps.md). Run `basalt-ui docs <Name>` for every part before you write its props.
+4. **Parts.** Write each part from its reference in the next section. Compose the shipped parts with theme tokens; the rules guard color, spacing and imports.
+5. **States and copy.** Every part takes its phase from the query and keeps every slot in every phase ([states](references/states.md)). Then cut the words until each fact sits in one slot ([copy](references/copy.md)).
+6. **Look.** Build, run `basalt-ui shot <route>` (needs `playwright`), open every frame, fix at the source and shoot again, within the rounds Done allows. A grid crops six plain cards; `data-shot="<name>"` on a wrapper crops a block as one.
+
+## Read before you write
+
+- **A chart, a sparkline, a heat grid or any drawn mark:** load the `basalt-charts` skill for the code, and read the branch of [charts](references/charts.md) the chart needs: form, color, labels, view or honest marks.
+- **A detail, a decision or an edit that opens over or beside the page:** [which surface](references/concept.md#which-surface).
+- **A list, a table or a second chart of the same items:** [linked-parts](../basalt-charts/references/linked-parts.md).
+- **A card, a figure or a strip of figures:** [cards](references/cards.md): the console anatomy, a base for every figure, what a footer holds.
+- **A table or a list of records:** [table](references/table.md): the mode, column kinds and priority, the phone layout.
+- **Loading, empty, error and stale:** [states](references/states.md).
+- **Any string a viewer reads:** [copy](references/copy.md).
+- **A filter, a tab or a range:** [controls](references/controls.md); where its value lives is [state](references/state.md).
+- **A button that runs work, or the result of one:** a command's result is `notify` ([parts](references/parts.md) `ToastHost`, `Toast`) unless it must stay, then inline; and an action button takes an icon ([parts](references/parts.md) `Tooltip` names an icon-only one).
+- **A form, a wizard or a settings page:** [forms](references/forms.md).
+- **Anything that enters, leaves or moves:** [motion](references/motion.md), never a number; **model output** (chat parts, generated text): [ai](references/ai.md).
+
+## The rules pages break most
+
+1. Every figure stands against a base the data holds, and its delta names that base ("-8 pts vs 33 %"), tinted by its polarity or `polarity: 'neutral'` ([cards](references/cards.md) § Every figure has a baseline).
+2. One fact, one slot: what the figure says is not said again by a subtitle, a pill, an axis title, a legend or a footer ([copy](references/copy.md) § Say each thing once).
+3. One focus per page: every chart, table and list of the same items takes the one `useChartFocus`, and the focused item's numbers go to the figure's period or status ([linked-parts](../basalt-charts/references/linked-parts.md)).
+4. The answer is on the mark: label the line, bar or zone that answers; a threshold is a drawn zone or reference line, never only a footer ([chart-labels](references/chart-labels.md)).
+5. One accent with one meaning, and one status hue per fact, spent on the state that needs action ([chart-color](references/chart-color.md)).
+6. A part is sized to what it holds: no empty lower half, no card large for six bars, no table that repeats its chart ([chart-view](references/chart-view.md)).
+7. At 390 the answering column stays in view and no text is cut; touch: [phone](references/phone.md) ([table](references/table.md) § Phone and the 390 px check, [chart-view](references/chart-view.md) § At 390).
+8. An empty page has one reading: the first part states the cause and the next step, the others hold their height with a dash or a short caption ([states](references/states.md) § One reading for an empty page).
+9. `mono` is for an id or a timestamp, never a sentence. An age or a duration is a meter, and progress against a target is a [Meter](node_modules/basalt-ui/docs/meter.md) with zones ([table](references/table.md) § Measures in a column).
+
+## Done
+
+A page is done when each of these holds, run and not recalled. A small change runs the gates and the frames it touches; a new or restyled page runs all.
+
+- **Gates.** The typecheck, `basalt-ui lint` and `bun run check` pass, every figure the ask names is on the page, and every control has a name.
+- **Words.** `basalt-ui shot detect --facts <page dir>` reports no `communication-5` finding, and reading the 1800 rest shot aloud finds no fact in two slots ([copy](references/copy.md) § The fact count).
+- **Every frame opened.** Rest, loading, empty and error, in light and dark, at 1800 and 390, plus one keyboard frame (`basalt-ui shot <route> --states keys`). Run the self-check and device checklist of [anti-defaults](references/anti-defaults.md) on them, and `basalt-ui shot detect` on the out dir.
+- **Review.** The `basalt-design-reviewer` subagent, given the out dir and the plan's path, scores them; fix every P1 it reports and shoot again, at most three shot-and-review rounds. After the third, ship the best round and name what is left. Without it, hand `node_modules/basalt-ui/agent/reviewer/basalt-design-reviewer.md` to a general agent that did not write the page, or say "reviewer not run".

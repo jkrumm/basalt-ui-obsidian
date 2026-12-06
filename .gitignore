@@ -6,3 +6,5 @@ dist/
 coverage/
 .design-parity/
 .basalt/shots/
+shots-*/
+.basalt/last-shot.json

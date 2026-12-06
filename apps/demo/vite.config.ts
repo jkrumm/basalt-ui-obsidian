@@ -1,9 +1,10 @@
 // oxlint-disable import/no-default-export -- vite config requires a default export
+import tailwindcss from '@tailwindcss/vite'
 import { tanstackRouter } from '@tanstack/router-plugin/vite'
 import react from '@vitejs/plugin-react'
-import { basaltAppPlugin, basaltViteConfig } from 'basalt-ui/vite'
+import { basalt } from 'basalt-ui/vite'
 import { fileURLToPath } from 'node:url'
-import { mergeConfig } from 'vite'
+import { defineConfig } from 'vite'
 import { imageRuntimeCaching } from './vite-plugins/image-runtime-cache'
 import { iosStatusBarFix } from './vite-plugins/ios-status-bar'
 import { vaultData } from './vite-plugins/vault-data'
@@ -19,33 +20,51 @@ const basaltObsidianSrc = fileURLToPath(
   new URL('../../packages/basalt-ui-obsidian/src', import.meta.url),
 )
 
-export default mergeConfig(
-  basaltViteConfig({
-    port: 7733,
-    version: '0.0.0',
-    allowedHosts: ['brain.test', 'brain.mini.jkrumm.com'],
-  }),
-  {
-    resolve: {
-      alias: {
-        'basalt-ui-obsidian': basaltObsidianSrc,
-        'obsidian-vault-core': obsidianCoreSrc,
-      },
+const ALLOWED_HOSTS = ['brain.test', 'brain.mini.jkrumm.com']
+
+export default defineConfig({
+  server: { port: 7733, allowedHosts: ALLOWED_HOSTS },
+  preview: { port: 7733, allowedHosts: ALLOWED_HOSTS },
+  resolve: {
+    alias: {
+      'basalt-ui-obsidian': basaltObsidianSrc,
+      'obsidian-vault-core': obsidianCoreSrc,
     },
-    plugins: [
-      vaultData(),
-      // tanstackRouter must precede the React plugin — it generates `src/routeTree.gen.ts` from the
-      // `src/routes/` tree and rewrites route files for code-splitting before React's transform runs.
-      tanstackRouter({ target: 'react', autoCodeSplitting: true }),
-      react(),
-      ...basaltAppPlugin({
+  },
+  plugins: [
+    vaultData(),
+    // tanstackRouter must precede the React plugin — it generates `src/routeTree.gen.ts` from the
+    // `src/routes/` tree and rewrites route files for code-splitting before React's transform runs.
+    tanstackRouter({ target: 'react', autoCodeSplitting: true }),
+    react(),
+    tailwindcss(),
+    ...basalt({
+      themeColor: 'auto',
+      app: {
         name: 'Brain — Vault Reader',
         shortName: 'Brain',
         description: 'A read-only, offline-capable reader for an Obsidian vault.',
-        themeColor: 'auto',
         display: 'standalone',
+        icons: [
+          { src: '/favicon.svg', type: 'image/svg+xml', rel: 'icon' },
+          { src: '/favicon.ico', rel: 'shortcut icon' },
+          { src: '/favicon-96x96.png', sizes: '96x96', type: 'image/png', rel: 'icon' },
+          { src: '/apple-touch-icon.png', sizes: '180x180', rel: 'apple-touch-icon' },
+          {
+            src: '/web-app-manifest-192x192.png',
+            sizes: '192x192',
+            type: 'image/png',
+            purpose: 'maskable',
+          },
+          {
+            src: '/web-app-manifest-512x512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'maskable',
+          },
+        ],
         serviceWorker: {
-          // Overrides `basaltAppPlugin`'s `injectRegister: 'auto'`. That default emits a
+          // Overrides `basalt()`'s default `injectRegister: 'auto'`. That default emits a
           // `registerSW.js` that only calls `navigator.serviceWorker.register` — no update polling
           // and no reaction when a new worker claims the page, which is why a deploy did not reach
           // an already-open tab. `src/lib/sw-update.ts` registers through `virtual:pwa-register`
@@ -79,10 +98,10 @@ export default mergeConfig(
             navigateFallbackDenylist: [/^\/api/, /^\/auth/],
           },
         },
-      }),
-      // Runs after basaltAppPlugin regardless of array position (order: 'post') — see
-      // vite-plugins/ios-status-bar.ts for why this can't instead be a basaltAppPlugin option.
-      iosStatusBarFix(),
-    ],
-  },
-)
+      },
+    }),
+    // Runs after `basalt()` regardless of array position (order: 'post') — see
+    // vite-plugins/ios-status-bar.ts for why this can't instead be an `app` option.
+    iosStatusBarFix(),
+  ],
+})
