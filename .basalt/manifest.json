@@ -1,7 +1,7 @@
 {
   "format": 1,
   "profile": "app",
-  "version": "3.13.0",
+  "version": "3.14.0",
   "roots": {
     "apps/demo/src": "app",
     "packages/basalt-ui-obsidian/src": "parts"
@@ -13,7 +13,7 @@
     ".claude/rules/basalt-page.md": "029e4b01aba06c48ead953fea71e3a341dbef14985010221ad39e8ed169386b1",
     ".claude/rules/basalt-state.md": "681ba68a736fe6c931cbeb0b4ef7d379974877c3be88231a6839b72812de219f",
     ".claude/rules/basalt-tokens.md": "d693042d90a3058a491cf37f6548d366b9e4580ca7974171601ca1345a419a01",
-    ".claude/rules/basalt-ui.md": "fbdeeb8c2fe3a2ad3d90be16926c0028087917d0d2f86dd043732fc96ca60f6c",
+    ".claude/rules/basalt-ui.md": "5222f4b69f855ab3f06835035c9c704a82d6c7c2f3cac4859687e91419df0407",
     ".claude/skills/basalt-app/references/gate.md": "fe35d7dae40f6a86d7e558cf838388f98f95d1ffcd450a2dfbc2dfc8b8336269",
     ".claude/skills/basalt-app/references/live.md": "7aa4d7aba9434332c83e54fb383263e4772814a89941f7e19e9838249e1cb84d",
     ".claude/skills/basalt-app/references/migrate.md": "a9b55895c6527ad0a53b019639bed102015a0869323d4a628d4f935563612700",
