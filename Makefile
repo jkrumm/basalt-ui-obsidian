@@ -9,7 +9,7 @@ help: ## Show targets
 	@awk 'BEGIN{FS=":.*##"; printf "Targets:\n"} /^[a-zA-Z_-]+:.*##/ {printf "  \033[36m%-10s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 build: ## Build the workspace packages + the demo static site against VAULT_DIR (default ~/SourceRoot/brain; override with VAULT_DIR=<path> make build). Writes dist/build-id.txt, the fingerprint `verify` asserts against.
-	@[ -d node_modules ] || bun install --frozen-lockfile
+	bun install --frozen-lockfile
 	bun run build
 	cd $(DEMO_DIR) && VAULT_DIR="$(VAULT_DIR)" bun run build
 	@# The build-id: a hash of vault.json (the vault's content) plus every
@@ -33,7 +33,7 @@ build: ## Build the workspace packages + the demo static site against VAULT_DIR 
 	echo "  notes              $${NOTES}"
 
 typegen: ## Emit the gitignored artifacts typecheck needs: the two packages' .d.ts. (The demo's routeTree.gen.ts comes from its own typecheck script, a build against a scratch vault and outDir, so the live apps/demo/dist is untouched.)
-	@[ -d node_modules ] || bun install --frozen-lockfile
+	bun install --frozen-lockfile
 	bun run build
 
 check: typegen ## Run all local validation — typegen, then fmt check + lint + typecheck + tests (bun run pre). Non-zero on failure; writes only gitignored build artifacts (no vault writes, live dist untouched).
