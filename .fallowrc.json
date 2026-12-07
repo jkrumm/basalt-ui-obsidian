@@ -1,5 +1,6 @@
 {
   "entry": [
-    "tests/setup/dom.ts"
+    "tests/setup/dom.ts",
+    "apps/demo/src/basalt.tokens.ts"
   ]
 }
