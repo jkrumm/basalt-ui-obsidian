@@ -46,10 +46,9 @@ export function isPanelKey(value: unknown): value is PanelKey {
   )
 }
 
-/** Exported for `sidebar-panels.test.ts`. `persisted` guards its storage access (a blocked or
- * throwing one keeps the choice in memory for the session); a stored value that is no panel key
- * reads as the default. */
-export const sidebarPanel = persisted<PanelKey>('brain:sidebar-panel', {
+/** `persisted` guards its storage access (a blocked or throwing one keeps the choice in memory
+ * for the session); a stored value that is no panel key reads as the default. */
+const sidebarPanel = persisted<PanelKey>('brain:sidebar-panel', {
   version: 1,
   initial: DEFAULT_PANEL,
 })
