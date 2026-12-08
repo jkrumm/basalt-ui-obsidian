@@ -28,7 +28,7 @@
     "basalt-config": "^1.1.1",
     "basalt-ui": "3.16.1",
     "happy-dom": "21.0.4",
-    "oxfmt": "0.80.0",
+    "oxfmt": "0.81.0",
     "oxlint": "1.95.0",
     "publint": "0.3.25",
     "react": "19.3.1",
