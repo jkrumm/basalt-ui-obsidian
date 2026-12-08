@@ -12,7 +12,7 @@
   "dependencies": {
     "@tanstack/react-query": "^5.108.4",
     "@tanstack/react-router": "1.170.46",
-    "basalt-ui": "3.19.0",
+    "basalt-ui": "3.20.0",
     "basalt-ui-obsidian": "workspace:*",
     "lucide-react": "1.47.0",
     "motion": "14.14.0",

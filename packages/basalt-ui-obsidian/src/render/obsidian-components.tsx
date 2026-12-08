@@ -9,7 +9,7 @@
  * applies, so an ordinary blockquote/link/image/list in the same note renders exactly as basalt
  * would render it unstyled.
  */
-import type { JSX, ReactNode } from 'react'
+import type { JSX } from 'react'
 import type { ExtraProps, FenceRenderers } from 'basalt-ui/content'
 import { Callout } from 'basalt-ui/page'
 
@@ -44,51 +44,19 @@ function isCalloutFold(value: unknown): value is CalloutFold {
   return value === 'open' || value === 'closed'
 }
 
-/** `[!type]` with no same-line title leaves nothing for a folded callout's `<summary>` to show —
- * title-cases the raw Obsidian type keyword (`info`, `warning`, …) as the fallback. */
+/** `[!type]` with no same-line title: a folded callout shows the title-cased Obsidian type keyword
+ * (`tip`, `warning`, …), which names the callout better than `Callout`'s own tone word. */
 function fallbackFoldTitle(rawType: unknown): string {
   const text = typeof rawType === 'string' && rawType !== '' ? rawType : 'note'
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
 /**
- * A folded callout (`[!info]-`/`[!info]+`) — basalt-ui's `Callout` has no collapse support of its
- * own, so the `<details>`/`<summary>` wrapper lives here, AROUND `Callout` rather than inside it:
- * nesting `<details>` inside `Callout`'s body would still need a title somewhere, and passing
- * `title` to `Callout` here (in addition to the `<summary>` text) would render it twice. Native
- * `<details>` needs no open/closed state of its own — `open={fold === 'open'}` sets the initial
- * DOM state and the browser owns every toggle after that.
- */
-function ObsidianFoldedCallout({
-  kind,
-  title,
-  rawType,
-  fold,
-  children,
-}: {
-  readonly kind: CalloutKind
-  readonly title: string | undefined
-  readonly rawType: unknown
-  readonly fold: CalloutFold
-  readonly children: ReactNode
-}) {
-  return (
-    // oxlint-disable-next-line basalt/primitive-bypass -- native `details` keeps the fold state in the DOM and works in find-in-page; Collapsible would add state and animation a read-only reader does not need; Callout has no fold of its own, upstream:5765
-    <details className={classes.foldRoot} open={fold === 'open'}>
-      <summary className={classes.foldSummary} data-tone={kind}>
-        {title ?? fallbackFoldTitle(rawType)}
-      </summary>
-      <Callout tone={kind}>{children}</Callout>
-    </details>
-  )
-}
-
-/**
  * `blockquote` — `remarkObsidianCallout` marks a callout blockquote's hast node with
  * `dataCalloutKind` (plus optional `dataCalloutTitle`/`dataCalloutFold`). Anything else is a
  * plain quote and falls through to a bare `<blockquote>`, matching basalt's own default for the
- * non-alert case. A fold marker (`dataCalloutFold`) routes to `ObsidianFoldedCallout`; its
- * absence keeps the plain, always-expanded `Callout` this override already rendered.
+ * non-alert case. A fold marker (`dataCalloutFold`) sets `Callout`'s `fold`; without one the
+ * callout is always expanded.
  */
 export function ObsidianBlockquote({ node, children }: BlockquoteProps) {
   const kind = node?.properties?.['dataCalloutKind']
@@ -100,14 +68,13 @@ export function ObsidianBlockquote({ node, children }: BlockquoteProps) {
 
   if (isCalloutFold(fold)) {
     return (
-      <ObsidianFoldedCallout
-        kind={kind}
-        title={title}
-        rawType={node?.properties?.['dataCallout']}
+      <Callout
+        tone={kind}
+        title={title ?? fallbackFoldTitle(node?.properties?.['dataCallout'])}
         fold={fold}
       >
         {children}
-      </ObsidianFoldedCallout>
+      </Callout>
     )
   }
 

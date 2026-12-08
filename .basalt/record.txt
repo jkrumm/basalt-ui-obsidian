@@ -10,7 +10,6 @@ waiver basalt/primitive-bypass packages/basalt-ui-obsidian/src/nav/vault-nav.tsx
 waiver basalt/primitive-bypass packages/basalt-ui-obsidian/src/nav/vault-nav.tsx -- the row is the content of a `treeitem` `li`; keyboard toggling lives on the tree, and this click is the pointer shortcut
 waiver basalt/primitive-bypass packages/basalt-ui-obsidian/src/nav/vault-nav.tsx -- the row is the content of a `treeitem` `li`; the link inside is the real control and this click only reports navigation
 waiver basalt/primitive-bypass packages/basalt-ui-obsidian/src/nav/vault-nav.tsx -- wraps the real link; this click only reports navigation
-waiver basalt/primitive-bypass packages/basalt-ui-obsidian/src/render/obsidian-components.tsx -- native `details` keeps the fold state in the DOM and works in find-in-page; Collapsible would add state and animation a read-only reader does not need; Callout has no fold of its own, upstream:5765
 waiver basalt/primitive-bypass packages/basalt-ui-obsidian/src/render/obsidian-components.tsx -- unreachable fallback for markdown-authored HTML; see the comment above
 waiver basalt/router-search apps/demo/src/lib/navigate-to-search.ts -- the route's only search key is `q`; no field handle owns it
 waiver basalt/untrusted-markdown packages/basalt-ui-obsidian/src/render/note-view.tsx -- the body is the owner's own vault text, not model output; the Obsidian markers must survive the sanitizer (trusted tier)

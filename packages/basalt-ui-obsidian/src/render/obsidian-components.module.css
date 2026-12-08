@@ -1,51 +1,9 @@
 /*
  * Extra visual rules `obsidian-components.tsx` needs that basalt-ui's own component CSS can't
- * give it — either because the element shape is new (a folded callout's `<details>`, a Dataview
+ * give it — either because the element shape is new (a Dataview
  * fence's inert panel) or because the fix is a narrow, vault-specific override basalt-ui's own
  * CSS Module isn't the right owner of (the mobile table-cell font bump).
  */
-
-/* Folded callout — `<details>` wraps `Callout`'s own root `div`, which takes it OUT of Prose's block-gap selector (`.basalt-prose :is(...)`);
- * the same rhythm token is reapplied here so a folded callout spaces like every other block. */
-.foldRoot {
-  margin: var(--basalt-rhythm-2) 0;
-}
-
-.foldSummary {
-  cursor: pointer;
-  font-family: var(--basalt-font-head);
-  font-stretch: 88%;
-  font-weight: 550;
-  font-size: var(--basalt-text-base);
-  padding-bottom: var(--basalt-space);
-}
-
-.foldSummary::marker {
-  color: var(--basalt-ink-muted);
-}
-
-/* The summary sits OUTSIDE `Callout`'s own root, so it takes the tone's ink itself (`data-tone`). */
-.foldSummary[data-tone='info'] {
-  color: var(--basalt-info);
-}
-
-.foldSummary[data-tone='good'] {
-  color: var(--basalt-good);
-}
-
-.foldSummary[data-tone='warn'] {
-  color: var(--basalt-warn);
-}
-
-.foldSummary[data-tone='bad'] {
-  color: var(--basalt-bad);
-}
-
-.foldSummary:focus-visible {
-  outline: 2px solid var(--basalt-ink-muted);
-  outline-offset: 2px;
-  border-radius: var(--basalt-radius-ctrl);
-}
 
 /* Dataview fence — a labelled, inert panel (not `CodeBlock`: no copy button offering to copy a
  * query nothing here can run, no language tab). Mirrors `CodeBlock`'s bordered-panel look via the

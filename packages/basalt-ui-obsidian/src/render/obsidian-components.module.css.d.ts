@@ -9,8 +9,6 @@ declare const classes: {
   readonly taskItem: string
   readonly imgBlock: string
   readonly imgSquare: string
-  readonly foldRoot: string
-  readonly foldSummary: string
   readonly dataview: string
   readonly dataviewCaption: string
   readonly dataviewCode: string
