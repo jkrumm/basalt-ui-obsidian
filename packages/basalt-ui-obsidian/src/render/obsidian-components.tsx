@@ -10,9 +10,7 @@
  * would render it unstyled.
  */
 import type { JSX, ReactNode } from 'react'
-// oxlint-disable-next-line basalt/import-boundary -- type-only: `ExtraProps` types the hast `node` prop of a `Markdown` component override; basalt-ui/content exports no equivalent
-import type { ExtraProps } from 'react-markdown'
-import type { FenceRenderers } from 'basalt-ui/content'
+import type { ExtraProps, FenceRenderers } from 'basalt-ui/content'
 import { Callout } from 'basalt-ui/page'
 
 import type { VaultLinkRenderer } from '../context.js'
@@ -75,7 +73,7 @@ function ObsidianFoldedCallout({
   readonly children: ReactNode
 }) {
   return (
-    // oxlint-disable-next-line basalt/primitive-bypass -- native `details` keeps the fold state in the DOM and works in find-in-page; Collapsible would add state and animation a read-only reader does not need
+    // oxlint-disable-next-line basalt/primitive-bypass -- native `details` keeps the fold state in the DOM and works in find-in-page; Collapsible would add state and animation a read-only reader does not need; Callout has no fold of its own, upstream:5765
     <details className={classes.foldRoot} open={fold === 'open'}>
       <summary className={classes.foldSummary} data-tone={kind}>
         {title ?? fallbackFoldTitle(rawType)}

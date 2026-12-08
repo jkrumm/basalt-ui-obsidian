@@ -2,8 +2,3 @@
 @import './tokens.css';
 @import './basalt.tokens.css';
 @import '../.basalt/sources.css';
-
-/* The reader renders notes through basalt-ui-obsidian's `Markdown`, which `basalt()` does not see:
- * it scans the imports of the Vite root (this app) only. Without this line the heading anchors,
- * code blocks and other content utilities are never generated. */
-@source "../node_modules/basalt-ui/dist/content";
