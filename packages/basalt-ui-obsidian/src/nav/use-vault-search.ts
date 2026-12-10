@@ -1,11 +1,11 @@
 /**
- * useVaultSearch — a MiniSearch index over the vault's notes (via `obsidian-vault-core/search`),
+ * useVaultSearch — a MiniSearch index over the vault's notes (via `basalt-ui-obsidian/core/search`),
  * built lazily and ONCE per `index`/`searchIndex` identity through `useMemo`, never rebuilt per
  * keystroke. Typing is debounced so `search()` only runs once input settles.
  *
  * `VaultMiniSearch` is deliberately spelled as `ReturnType<typeof buildSearchIndex>` rather than
  * `import type { MiniSearch } from 'minisearch'` — `minisearch` is a dependency of
- * `obsidian-vault-core`, not of this package, so naming its type directly here would not resolve.
+ * `basalt-ui-obsidian/core`, not of this package, so naming its type directly here would not resolve.
  * `ReturnType` lets TypeScript carry the type through without this file ever needing to resolve
  * the module itself.
  *
@@ -13,14 +13,14 @@
  * hook on (a command-palette `PaletteSource.search` is one). `toVaultPaletteResults` projects hits into
  * the `{ id, title, detail, to }` rows basalt-ui's `CommandPalette` draws for a record source.
  *
- * Snippet building (`buildSnippet`) lives in `obsidian-vault-core/search`, not here — it used to be
+ * Snippet building (`buildSnippet`) lives in `basalt-ui-obsidian/core/search`, not here — it used to be
  * a second, weaker duplicate of that package's markdown-to-text flattening, which is exactly why
  * snippets leaked raw callout/table syntax the index itself had already learned to strip. One
  * implementation now backs both.
  */
 import { useEffect, useMemo, useState } from 'react'
-import { buildSearchIndex, buildSnippet } from 'obsidian-vault-core/search'
-import type { VaultIndex } from 'obsidian-vault-core'
+import { buildSearchIndex, buildSnippet } from '../core/search/index.js'
+import type { VaultIndex } from '../core/index.js'
 import { useVault } from '../context.js'
 
 type VaultMiniSearch = ReturnType<typeof buildSearchIndex>

@@ -15,7 +15,7 @@ import { CommandPalette, defineCommands } from 'basalt-ui/shell'
 import { navTarget } from 'basalt-ui/router'
 import type { PaletteSource } from 'basalt-ui/shell'
 import { searchVaultIndex, toVaultPaletteResults, useVault } from 'basalt-ui-obsidian'
-import { buildSearchIndex } from 'obsidian-vault-core/search'
+import { buildSearchIndex } from 'basalt-ui-obsidian/core/search'
 import { useSearchIndexQuery } from './vault-data'
 
 /** This app registers no commands of its own: the palette lists the nav destinations and the notes. */

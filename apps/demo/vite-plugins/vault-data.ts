@@ -19,8 +19,12 @@
  */
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
-import { readVault } from 'obsidian-vault-core'
-import { buildSearchIndex, serializeSearchIndex, toVaultBundle } from 'obsidian-vault-core/search'
+import { readVault } from 'basalt-ui-obsidian/core'
+import {
+  buildSearchIndex,
+  serializeSearchIndex,
+  toVaultBundle,
+} from 'basalt-ui-obsidian/core/search'
 import type { Plugin } from 'vite'
 
 const execFileAsync = promisify(execFile)

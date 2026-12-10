@@ -15,9 +15,9 @@ import { unified } from 'unified'
 import { visit } from 'unist-util-visit'
 import type { Blockquote, Image, Root } from 'mdast'
 
-import { remarkObsidianCallout } from '../src/remark/callout.js'
-import { remarkObsidianImageSize } from '../src/remark/image-size.js'
-import { readVault } from '../src/vault-reader.js'
+import { remarkObsidianCallout } from '../../src/core/remark/callout.js'
+import { remarkObsidianImageSize } from '../../src/core/remark/image-size.js'
+import { readVault } from '../../src/core/vault-reader.js'
 
 const VAULT = process.env['OBSIDIAN_VAULT_FIXTURE']
 const run = VAULT !== undefined && VAULT.trim() !== '' ? describe : describe.skip

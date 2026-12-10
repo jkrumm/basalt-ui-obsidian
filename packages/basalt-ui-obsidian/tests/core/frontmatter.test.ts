@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
-import { normalizeTags, parseFrontmatter } from '../src/frontmatter.js'
+import { normalizeTags, parseFrontmatter } from '../../src/core/frontmatter.js'
 
 describe('parseFrontmatter', () => {
   test('splits a well-formed block and parses it', () => {

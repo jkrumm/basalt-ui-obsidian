@@ -2,9 +2,9 @@
  * VaultNav — WAI-ARIA tree structure (`role="treeitem"`/`role="group"`, `aria-expanded`,
  * `aria-selected`), roving tabindex that follows keyboard focus, keyboard navigation, type-ahead,
  * the folder-note convention, and expand/collapse persistence. `VaultNav` owns the whole tree
- * (state, keyboard handling, ARIA) — see `vault-nav.tsx`'s module doc. The fixture rebuilds a MINIMAL version of `obsidian-vault-core`'s own `buildTree` (not
+ * (state, keyboard handling, ARIA) — see `vault-nav.tsx`'s module doc. The fixture rebuilds a MINIMAL version of `basalt-ui-obsidian/core`'s own `buildTree` (not
  * exported from its public barrel) purely to shape a hand-built `VaultIndex.tree` — same idiom as
- * `obsidian-vault-core`'s own `tests/tree.test.ts`.
+ * `basalt-ui-obsidian/core`'s own `tests/tree.test.ts`.
  *
  * Two DOM-level quirks this file works around, both specific to the `bun test` environment, not to
  * `VaultNav` itself:
@@ -25,7 +25,7 @@
  */
 import { beforeEach, describe, expect, test } from 'bun:test'
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
-import type { VaultIndex, VaultNote, VaultTreeNode } from 'obsidian-vault-core'
+import type { VaultIndex, VaultNote, VaultTreeNode } from '../src/core/index.js'
 import { VaultProvider } from '../src/context.js'
 import { VaultNav } from '../src/nav/vault-nav.js'
 

@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 
-import { fromVaultBundle, toVaultBundle } from '../src/search/bundle.js'
-import type { VaultBundle } from '../src/search/bundle.js'
-import type { VaultIndex, VaultNote } from '../src/types.js'
+import { fromVaultBundle, toVaultBundle } from '../../src/core/search/bundle.js'
+import type { VaultBundle } from '../../src/core/search/bundle.js'
+import type { VaultIndex, VaultNote } from '../../src/core/types.js'
 
 function note(overrides: Partial<VaultNote> = {}): VaultNote {
   return {

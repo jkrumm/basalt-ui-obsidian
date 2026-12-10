@@ -7,7 +7,7 @@ import { useEffect } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { EmptyState, Page } from 'basalt-ui/page'
 import { Backlinks, NoteView, recordNoteView, useVault } from 'basalt-ui-obsidian'
-import type { VaultNote } from 'obsidian-vault-core'
+import type { VaultNote } from 'basalt-ui-obsidian/core'
 
 // The vault carries no language field, so `document.documentElement.lang` is inferred rather than
 // read from data: a cheap German/English heuristic over the title + body, not a real language

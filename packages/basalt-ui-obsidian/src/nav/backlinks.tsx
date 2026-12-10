@@ -6,7 +6,7 @@
  * — not the target page's own display text, which is what an earlier version of this component
  * showed (every group's alias line read as this page's own title, printed once per group).
  */
-import type { VaultBacklink, VaultLink } from 'obsidian-vault-core'
+import type { VaultBacklink, VaultLink } from '../core/index.js'
 import { useVault } from '../context.js'
 import classes from './backlinks.module.css'
 
@@ -38,7 +38,7 @@ const CONTEXT_RADIUS = 120
 const SENTENCE_END_RE = /[.!?](?=\s|$)/g
 
 /**
- * `obsidian-vault-core`'s own wikilink bracket pattern (`links.ts`'s `WIKILINK_RE`) is
+ * `basalt-ui-obsidian/core`'s own wikilink bracket pattern (`links.ts`'s `WIKILINK_RE`) is
  * package-internal — not exported past `.`/`./remark`/`./search` — so a context snippet flattens
  * `[[...]]` syntax with a local copy of the same bracket shape rather than reaching past the
  * package's public surface for it. This only needs to match, not resolve — display text alone.

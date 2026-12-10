@@ -9,13 +9,8 @@ import { imageRuntimeCaching } from './vite-plugins/image-runtime-cache'
 import { iosStatusBarFix } from './vite-plugins/ios-status-bar'
 import { vaultData } from './vite-plugins/vault-data'
 
-// Alias the two workspace packages to their `src/`, same mechanism as the basalt-ui playground's
-// `basaltSrc` (a single bare-specifier -> directory mapping resolves every subpath import too,
-// e.g. `obsidian-vault-core/search` -> `<src>/search`) — the demo exercises real source with HMR
-// instead of a `dist/` that doesn't exist yet, since both packages are being written alongside it.
-const obsidianCoreSrc = fileURLToPath(
-  new URL('../../packages/obsidian-vault-core/src', import.meta.url),
-)
+// The demo aliases the workspace package to its src/, one mapping resolving every subpath
+// (e.g. basalt-ui-obsidian/core/search -> <src>/core/search).
 const basaltObsidianSrc = fileURLToPath(
   new URL('../../packages/basalt-ui-obsidian/src', import.meta.url),
 )
@@ -28,7 +23,6 @@ export default defineConfig({
   resolve: {
     alias: {
       'basalt-ui-obsidian': basaltObsidianSrc,
-      'obsidian-vault-core': obsidianCoreSrc,
     },
   },
   plugins: [

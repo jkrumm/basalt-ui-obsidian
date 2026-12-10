@@ -16,7 +16,6 @@
     "basalt-ui-obsidian": "workspace:*",
     "lucide-react": "1.47.0",
     "motion": "14.14.0",
-    "obsidian-vault-core": "workspace:*",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "react-markdown": "^10.1.0",

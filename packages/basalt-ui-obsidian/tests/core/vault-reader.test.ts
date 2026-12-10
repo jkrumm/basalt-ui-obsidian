@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { readVault } from '../src/vault-reader.js'
+import { readVault } from '../../src/core/vault-reader.js'
 
 async function writeNote(root: string, relPath: string, content: string): Promise<void> {
   const absPath = join(root, relPath)

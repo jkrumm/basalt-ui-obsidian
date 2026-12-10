@@ -3,7 +3,7 @@ import remarkParse from 'remark-parse'
 import { unified } from 'unified'
 import type { Link, Paragraph, Root, Text } from 'mdast'
 
-import { remarkObsidianWikilink } from '../src/remark/wikilink.js'
+import { remarkObsidianWikilink } from '../../src/core/remark/wikilink.js'
 
 function run(
   markdown: string,

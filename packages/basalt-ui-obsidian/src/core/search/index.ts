@@ -1,5 +1,5 @@
 /**
- * `obsidian-vault-core/search` — a MiniSearch index over a `VaultIndex`'s notes (build/serialize/
+ * `basalt-ui-obsidian/core/search` — a MiniSearch index over a `VaultIndex`'s notes (build/serialize/
  * load), plus the JSON-serializable `VaultBundle` a browser can fetch and rehydrate without
  * re-reading the vault from disk. Also the framework-free half of the search UI: diacritic folding,
  * markdown-to-text flattening, snippet building, and match highlighting — one implementation shared

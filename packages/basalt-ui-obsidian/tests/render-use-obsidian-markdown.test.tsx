@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { render, renderHook, screen, within } from '@testing-library/react'
 import { Markdown } from 'basalt-ui/content'
 import type { ReactNode } from 'react'
-import type { VaultIndex, VaultNote } from 'obsidian-vault-core'
+import type { VaultIndex, VaultNote } from '../src/core/index.js'
 
 import { VaultProvider } from '../src/context.js'
 import { useObsidianMarkdown } from '../src/render/use-obsidian-markdown.js'

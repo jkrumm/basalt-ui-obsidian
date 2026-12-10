@@ -1,5 +1,5 @@
 /**
- * `obsidian-vault-core/remark` — three unified/remark plugins for the Obsidian-flavored markdown
+ * `basalt-ui-obsidian/core/remark` — three unified/remark plugins for the Obsidian-flavored markdown
  * syntax `readVault` doesn't otherwise touch: wikilinks, the pipe-encoded image size hint, and
  * callouts. Framework-free — operate on mdast only, no assumptions about the eventual renderer.
  */

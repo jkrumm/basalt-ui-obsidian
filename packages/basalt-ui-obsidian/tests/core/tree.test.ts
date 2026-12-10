@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 
-import { parseSortingSpec } from '../src/nav-config.js'
-import { buildTree } from '../src/tree.js'
-import type { VaultNote } from '../src/types.js'
+import { parseSortingSpec } from '../../src/core/nav-config.js'
+import { buildTree } from '../../src/core/tree.js'
+import type { VaultNote } from '../../src/core/types.js'
 
 function note(path: string, title?: string): VaultNote {
   const basename = path.slice(path.lastIndexOf('/') + 1, -3)

@@ -17,9 +17,19 @@ export type ObsidianCalloutData = {
   readonly title?: string
 }
 
+/**
+ * `hProperties` is inherited, not declared on `Data` itself: `mdast-util-to-hast` (loaded by
+ * `react-markdown`) declares it there with hast's `Properties`, and two direct declarations of one
+ * property must be identical. An own member only has to fit the inherited one, which `Properties`
+ * does. So `./core` compiles alone, without `@types/hast`, and beside the React parts.
+ */
+interface ObsidianData {
+  hProperties?:
+    | { [name: string]: boolean | number | string | null | undefined | Array<string | number> }
+    | undefined
+  callout?: ObsidianCalloutData
+}
+
 declare module 'mdast' {
-  interface Data {
-    hProperties?: Record<string, string | number>
-    callout?: ObsidianCalloutData
-  }
+  interface Data extends ObsidianData {}
 }

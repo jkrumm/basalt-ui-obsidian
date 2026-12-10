@@ -14,7 +14,7 @@
     "lint:basalt": "oxlint . && basalt-ui lint && basalt-ui doctor && basalt-ui sync --check",
     "typecheck": "bun --filter '*' typecheck",
     "test": "bun test",
-    "build": "bun --filter obsidian-vault-core build && bun --filter basalt-ui-obsidian build",
+    "build": "bun --filter basalt-ui-obsidian build",
     "pre": "bun run fmt:check && bun run lint:basalt && bun run typecheck && bun run test",
     "dev": "bun --filter @basalt-ui-obsidian/demo dev",
     "check": "bun run pre"

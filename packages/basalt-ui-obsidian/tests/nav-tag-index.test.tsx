@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { fireEvent, render, screen } from '@testing-library/react'
-import type { VaultIndex } from 'obsidian-vault-core'
+import type { VaultIndex } from '../src/core/index.js'
 import { VaultProvider } from '../src/context.js'
 import { TagIndex } from '../src/nav/tag-index.js'
 

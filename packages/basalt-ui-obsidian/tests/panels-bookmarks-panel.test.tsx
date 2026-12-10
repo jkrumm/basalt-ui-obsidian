@@ -5,7 +5,7 @@
  */
 import { describe, expect, test } from 'bun:test'
 import { fireEvent, render, screen } from '@testing-library/react'
-import type { VaultBookmark, VaultIndex, VaultNote } from 'obsidian-vault-core'
+import type { VaultBookmark, VaultIndex, VaultNote } from '../src/core/index.js'
 import { VaultProvider } from '../src/context.js'
 import { VaultBookmarksPanel } from '../src/panels/bookmarks-panel.js'
 

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { render, screen } from '@testing-library/react'
-import type { VaultIndex, VaultLink, VaultNote } from 'obsidian-vault-core'
+import type { VaultIndex, VaultLink, VaultNote } from '../src/core/index.js'
 import { VaultProvider } from '../src/context.js'
 import { Backlinks, extractBacklinkContext } from '../src/nav/backlinks.js'
 

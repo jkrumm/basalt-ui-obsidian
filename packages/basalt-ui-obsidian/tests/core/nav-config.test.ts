@@ -3,8 +3,12 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { collectSortingSpecs, parseSortingSpec, readFolderIcons } from '../src/nav-config.js'
-import type { VaultNote } from '../src/types.js'
+import {
+  collectSortingSpecs,
+  parseSortingSpec,
+  readFolderIcons,
+} from '../../src/core/nav-config.js'
+import type { VaultNote } from '../../src/core/types.js'
 
 function note(overrides: Partial<VaultNote> = {}): VaultNote {
   return {

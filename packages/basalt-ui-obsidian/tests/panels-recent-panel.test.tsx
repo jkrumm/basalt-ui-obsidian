@@ -6,7 +6,7 @@
  */
 import { afterEach, beforeEach, describe, expect, setSystemTime, test } from 'bun:test'
 import { render, screen, within } from '@testing-library/react'
-import type { VaultIndex, VaultNote } from 'obsidian-vault-core'
+import type { VaultIndex, VaultNote } from '../src/core/index.js'
 import { VaultProvider } from '../src/context.js'
 import { metaFor, shortRelative, VaultRecentPanel } from '../src/panels/recent-panel.js'
 

@@ -11,7 +11,7 @@
  * folder's count in the strip always matches its own row's count in the tree below it.
  */
 import { useMemo } from 'react'
-import type { VaultIndex } from 'obsidian-vault-core'
+import type { VaultIndex } from '../core/index.js'
 import { useVault } from '../context.js'
 import { countNotes, VaultNav } from '../nav/vault-nav.js'
 import classes from './panel.module.css'

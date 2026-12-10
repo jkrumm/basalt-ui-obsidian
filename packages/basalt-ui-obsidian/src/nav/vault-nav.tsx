@@ -54,8 +54,8 @@
  */
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { FocusEvent, KeyboardEvent } from 'react'
-import type { VaultNote, VaultTreeNode } from 'obsidian-vault-core'
-import { foldDiacritics } from 'obsidian-vault-core/search'
+import type { VaultNote, VaultTreeNode } from '../core/index.js'
+import { foldDiacritics } from '../core/search/index.js'
 import type { VaultChevronRenderer, VaultIconRenderer } from '../context.js'
 import { useVault } from '../context.js'
 import classes from './vault-nav.module.css'

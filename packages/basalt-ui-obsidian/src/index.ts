@@ -1,5 +1,5 @@
 /**
- * `basalt-ui-obsidian` — React components that render an `obsidian-vault-core` index through
+ * `basalt-ui-obsidian` — React components that render an `basalt-ui-obsidian/core` index through
  * basalt-ui's content and shell primitives.
  *
  * The package deliberately adds NO markdown renderer of its own: `NoteView` drives basalt-ui's

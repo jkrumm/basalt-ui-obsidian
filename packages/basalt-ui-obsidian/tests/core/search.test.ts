@@ -4,12 +4,12 @@ import {
   buildSearchIndex,
   loadSearchIndex,
   serializeSearchIndex,
-} from '../src/search/build-index.js'
-import { foldDiacritics } from '../src/search/fold-diacritics.js'
-import { highlightSegments } from '../src/search/highlight.js'
-import { buildSnippet } from '../src/search/snippet.js'
-import { stripMarkdownToText } from '../src/search/strip-markdown.js'
-import type { VaultIndex, VaultNote } from '../src/types.js'
+} from '../../src/core/search/build-index.js'
+import { foldDiacritics } from '../../src/core/search/fold-diacritics.js'
+import { highlightSegments } from '../../src/core/search/highlight.js'
+import { buildSnippet } from '../../src/core/search/snippet.js'
+import { stripMarkdownToText } from '../../src/core/search/strip-markdown.js'
+import type { VaultIndex, VaultNote } from '../../src/core/types.js'
 
 function note(overrides: Partial<VaultNote> = {}): VaultNote {
   return {

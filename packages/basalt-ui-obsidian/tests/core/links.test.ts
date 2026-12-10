@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
-import { extractLinks, resolveLinkPath } from '../src/links.js'
+import { extractLinks, resolveLinkPath } from '../../src/core/links.js'
 
 describe('extractLinks', () => {
   test('extracts target, anchor, and alias', () => {

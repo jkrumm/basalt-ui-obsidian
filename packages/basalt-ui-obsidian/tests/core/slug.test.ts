@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
-import { slugify, SlugTracker } from '../src/slug.js'
+import { slugify, SlugTracker } from '../../src/core/slug.js'
 
 describe('slugify', () => {
   test('lowercases and hyphenates', () => {

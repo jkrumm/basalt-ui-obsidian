@@ -17,7 +17,7 @@
  */
 import { createContext, use, useMemo } from 'react'
 import type { ReactNode } from 'react'
-import type { VaultIndex, VaultNote } from 'obsidian-vault-core'
+import type { VaultIndex, VaultNote } from './core/index.js'
 
 /** Turns a resolved note (plus an optional heading anchor) into an href. */
 export type VaultHrefResolver = (note: VaultNote, anchor?: string) => string

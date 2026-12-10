@@ -32,7 +32,6 @@
         "basalt-ui-obsidian": "workspace:*",
         "lucide-react": "1.47.0",
         "motion": "14.14.0",
-        "obsidian-vault-core": "workspace:*",
         "react": "^19.3.0",
         "react-dom": "^19.3.0",
         "react-markdown": "^10.1.0",
@@ -60,13 +59,16 @@
       "name": "basalt-ui-obsidian",
       "version": "0.0.0",
       "dependencies": {
-        "obsidian-vault-core": "workspace:*",
-        "tailwindcss": "^4.3.5",
+        "mdast-util-find-and-replace": "3.0.5",
+        "minisearch": "7.2.0",
+        "unist-util-visit": "5.2.0",
+        "yaml": "2.9.1",
       },
       "devDependencies": {
         "@shadcn/lint": "0.2.5",
         "@tailwindcss/vite": "^4.3.5",
         "@types/bun": "1.4.5",
+        "@types/mdast": "4.0.4",
         "@types/react": "19.3.3",
         "@types/react-dom": "19.3.0",
         "basalt-config": "^1.1.2",
@@ -78,7 +80,10 @@
         "react-dom": "19.3.1",
         "react-markdown": "10.1.0",
         "remark-gfm": "4.0.1",
+        "remark-parse": "11.0.0",
         "stylelint": "^18.0.0",
+        "tailwindcss": "^4.3.5",
+        "unified": "11.0.5",
       },
       "peerDependencies": {
         "basalt-ui": "^3.0.0",
@@ -86,24 +91,16 @@
         "react-dom": "^19.3.0",
         "react-markdown": "^10.1.0",
         "remark-gfm": "^4.0.1",
+        "tailwindcss": "^4.3.5",
       },
-    },
-    "packages/obsidian-vault-core": {
-      "name": "obsidian-vault-core",
-      "version": "0.0.0",
-      "dependencies": {
-        "mdast-util-find-and-replace": "3.0.5",
-        "minisearch": "7.2.0",
-        "unist-util-visit": "5.2.0",
-        "yaml": "2.9.1",
-      },
-      "devDependencies": {
-        "@types/bun": "1.4.5",
-        "@types/mdast": "4.0.4",
-        "remark-gfm": "4.0.1",
-        "remark-parse": "11.0.0",
-        "unified": "11.0.5",
-      },
+      "optionalPeers": [
+        "basalt-ui",
+        "react",
+        "react-dom",
+        "react-markdown",
+        "remark-gfm",
+        "tailwindcss",
+      ],
     },
   },
   "packages": {
@@ -1446,8 +1443,6 @@
     "object-keys": ["object-keys@1.1.1", "", {}, "sha512-NuAESUOUMrlIXOfHKzD6bpPu3tYt3xvjNdRIQ+FeT0lNb4K8WR70CaDxhuNguS2XG+GjkyMwOzsN5ZktImfhLA=="],
 
     "object.assign": ["object.assign@4.1.7", "", { "dependencies": { "call-bind": "^1.0.8", "call-bound": "^1.0.3", "define-properties": "^1.2.1", "es-object-atoms": "^1.0.0", "has-symbols": "^1.1.0", "object-keys": "^1.1.1" } }, "sha512-nK28WOo+QIjBkDduTINE4JkF/UJJKyf2EJxvJKfblDpyg0Q+pkOHNTL0Qwy6NP6FhE/EnzV73BxxqcJaXY9anw=="],
-
-    "obsidian-vault-core": ["obsidian-vault-core@workspace:packages/obsidian-vault-core"],
 
     "obug": ["obug@3.0.0", "", {}, "sha512-5vvB5+W7ePv+p3uqxi+RcW1XAzLW0/hxt3/4X4Lc4qHudzOhmBiBwOY6DRob4WnanAEGvNcLjF+KNOufrUoEQw=="],
 

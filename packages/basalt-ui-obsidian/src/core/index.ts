@@ -1,5 +1,5 @@
 /**
- * `obsidian-vault-core` — framework-free (no React, no DOM) parsing of an Obsidian vault
+ * `basalt-ui-obsidian/core` — framework-free (no React, no DOM) parsing of an Obsidian vault
  * directory into a `VaultIndex`: every note, Obsidian's wikilink resolution semantics, backlinks,
  * tags, and a folder/file nav tree. See `./remark` for the Obsidian-flavored remark plugins and
  * `./search` for the MiniSearch index builder — both are separate subpath exports so a consumer

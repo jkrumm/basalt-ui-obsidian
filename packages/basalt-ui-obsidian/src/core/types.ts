@@ -1,5 +1,5 @@
 /**
- * Public data model for `obsidian-vault-core` — an Obsidian vault reduced to a set of parsed
+ * Public data model for `basalt-ui-obsidian/core` — an Obsidian vault reduced to a set of parsed
  * notes plus the indexes (`byPath`, `bySlug`, `backlinks`, `tags`, `tree`) and the wikilink
  * resolver (`resolve`) built on top of them. Everything here is plain, readonly, JSON-friendly
  * data — no class instances, no methods besides `VaultIndex.resolve`, which is a plain closure

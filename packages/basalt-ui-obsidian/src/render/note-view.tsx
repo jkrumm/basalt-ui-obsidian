@@ -10,7 +10,7 @@
 import type { ComponentProps, CSSProperties } from 'react'
 import { Markdown } from 'basalt-ui/content'
 import { ArticleLayout } from 'basalt-ui/page'
-import type { VaultNote } from 'obsidian-vault-core'
+import type { VaultNote } from '../core/index.js'
 
 import classes from './obsidian-components.module.css'
 import { useObsidianMarkdown } from './use-obsidian-markdown.js'

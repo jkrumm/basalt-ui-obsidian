@@ -11,7 +11,7 @@
  * harmless no-op (an unknown key in the set just never matches a `nodeKey` again).
  */
 import { useState } from 'react'
-import type { VaultBookmark, VaultTreeNode } from 'obsidian-vault-core'
+import type { VaultBookmark, VaultTreeNode } from '../core/index.js'
 import { Pressable } from 'basalt-ui/ui/button'
 import { useVault } from '../context.js'
 import { countNotes, folderNoteOf } from '../nav/vault-nav.js'

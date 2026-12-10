@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
-import { extractHeadings } from '../src/headings.js'
+import { extractHeadings } from '../../src/core/headings.js'
 
 describe('extractHeadings', () => {
   test('extracts depth, text, and slug', () => {

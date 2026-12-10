@@ -11,7 +11,7 @@
 import { Fragment, useEffect } from 'react'
 import { Button } from 'basalt-ui/ui/button'
 import { Input } from 'basalt-ui/ui/input'
-import { highlightSegments } from 'obsidian-vault-core/search'
+import { highlightSegments } from '../core/search/index.js'
 import { useVault } from '../context.js'
 import { folderPath, useVaultSearch } from '../nav/use-vault-search.js'
 import type { UseVaultSearchOptions, VaultSearchHit } from '../nav/use-vault-search.js'

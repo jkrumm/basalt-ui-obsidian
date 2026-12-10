@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { render, screen } from '@testing-library/react'
-import type { VaultIndex, VaultNote } from 'obsidian-vault-core'
+import type { VaultIndex, VaultNote } from '../src/core/index.js'
 
 import { VaultProvider } from '../src/context.js'
 import { NoteView } from '../src/render/note-view.js'

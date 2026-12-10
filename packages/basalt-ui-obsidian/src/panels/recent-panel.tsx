@@ -17,7 +17,7 @@
 import { useMemo, useState } from 'react'
 import { useFormat } from 'basalt-ui'
 import { Segmented } from 'basalt-ui/ui/segmented'
-import type { VaultNote } from 'obsidian-vault-core'
+import type { VaultNote } from '../core/index.js'
 import { useVault } from '../context.js'
 import { NoteRow } from './note-list.js'
 import { useRecentlyViewed } from './use-recently-viewed.js'

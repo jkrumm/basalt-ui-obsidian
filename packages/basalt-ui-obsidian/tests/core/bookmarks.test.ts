@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { readBookmarks } from '../src/bookmarks.js'
+import { readBookmarks } from '../../src/core/bookmarks.js'
 
 describe('readBookmarks', () => {
   let root: string

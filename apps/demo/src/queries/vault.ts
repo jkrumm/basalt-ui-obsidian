@@ -5,9 +5,9 @@
  * precaches them independently of the JS bundle.
  */
 import { queryOptions } from '@tanstack/react-query'
-import type { VaultIndex } from 'obsidian-vault-core'
-import { fromVaultBundle, loadSearchIndex } from 'obsidian-vault-core/search'
-import type { VaultBundle } from 'obsidian-vault-core/search'
+import type { VaultIndex } from 'basalt-ui-obsidian/core'
+import { fromVaultBundle, loadSearchIndex } from 'basalt-ui-obsidian/core/search'
+import type { VaultBundle } from 'basalt-ui-obsidian/core/search'
 
 async function fetchVaultIndex(): Promise<VaultIndex> {
   const res = await fetch(`${import.meta.env.BASE_URL}vault.json`)

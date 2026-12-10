@@ -12,7 +12,7 @@
  * rather than on a second line, and how the two share the row's width.
  */
 import type { ReactNode } from 'react'
-import type { VaultNote } from 'obsidian-vault-core'
+import type { VaultNote } from '../core/index.js'
 import { useVault } from '../context.js'
 import { folderPath } from '../nav/use-vault-search.js'
 import classes from './panel.module.css'

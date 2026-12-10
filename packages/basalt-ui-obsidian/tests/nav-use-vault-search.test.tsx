@@ -2,17 +2,17 @@
  * useVaultSearch — a query resolves to the expected note, and the MiniSearch index is built ONCE
  * per `VaultIndex` identity via `useMemo`, never per keystroke or unrelated re-render.
  *
- * "Built once" is proven without mocking `obsidian-vault-core/search` (ESM named-import bindings
+ * "Built once" is proven without mocking `basalt-ui-obsidian/core/search` (ESM named-import bindings
  * aren't reassignable, and `mock.module` would need to run before this file's own static import of
  * the hook resolves it — too fragile to be worth it here). Instead the fixture's `notes` is a
  * GETTER that counts reads: `buildSearchIndex` reads `index.notes` exactly once per call
- * (`obsidian-vault-core/src/search/build-index.ts`), so the read count is a direct, honest proxy
+ * (`src/core/search/build-index.ts`), so the read count is a direct, honest proxy
  * for the build count.
  */
 import { describe, expect, test } from 'bun:test'
 import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react'
-import type { VaultIndex, VaultNote } from 'obsidian-vault-core'
-import { buildSearchIndex } from 'obsidian-vault-core/search'
+import type { VaultIndex, VaultNote } from '../src/core/index.js'
+import { buildSearchIndex } from '../src/core/search/index.js'
 import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { VaultProvider } from '../src/context.js'

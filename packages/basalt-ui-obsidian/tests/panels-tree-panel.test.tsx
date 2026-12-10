@@ -7,7 +7,7 @@
  */
 import { describe, expect, test } from 'bun:test'
 import { render, screen } from '@testing-library/react'
-import type { VaultIndex, VaultNote, VaultTreeNode } from 'obsidian-vault-core'
+import type { VaultIndex, VaultNote, VaultTreeNode } from '../src/core/index.js'
 import { VaultProvider } from '../src/context.js'
 import { countNotes } from '../src/nav/vault-nav.js'
 import { VaultTreePanel } from '../src/panels/tree-panel.js'

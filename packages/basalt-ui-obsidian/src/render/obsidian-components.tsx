@@ -2,7 +2,7 @@
  * `basalt-ui` `<Markdown>` component overrides for the Obsidian-flavored element shapes
  * `useObsidianMarkdown` feeds it: a (possibly folded) callout blockquote, an internal wikilink, a
  * sized image, table cells, GFM task-list items/checkboxes, and a Dataview fence. Each override
- * reads the hast attributes `obsidian-vault-core`'s remark plugins wrote (via `ExtraProps.node` for
+ * reads the hast attributes `basalt-ui-obsidian/core`'s remark plugins wrote (via `ExtraProps.node` for
  * the custom `data-*` markers — react-markdown does not otherwise surface them as props) — or, for
  * the plain GFM shapes (task lists, table cells), the standard hast properties react-markdown
  * already exposes — and falls through to basalt's own default element behaviour when no marker

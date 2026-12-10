@@ -5,7 +5,7 @@ import { unified } from 'unified'
 import { visit } from 'unist-util-visit'
 import type { Image, Root } from 'mdast'
 
-import { remarkObsidianImageSize } from '../src/remark/image-size.js'
+import { remarkObsidianImageSize } from '../../src/core/remark/image-size.js'
 
 function run(markdown: string): Root {
   const processor = unified().use(remarkParse).use(remarkGfm).use(remarkObsidianImageSize)

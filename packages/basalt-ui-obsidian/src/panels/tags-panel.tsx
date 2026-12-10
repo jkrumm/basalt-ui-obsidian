@@ -12,7 +12,7 @@
 import { useMemo, useState } from 'react'
 import { Pressable } from 'basalt-ui/ui/button'
 import { Input } from 'basalt-ui/ui/input'
-import type { VaultNote } from 'obsidian-vault-core'
+import type { VaultNote } from '../core/index.js'
 import { useVault } from '../context.js'
 import { NoteList } from './note-list.js'
 import classes from './panel.module.css'

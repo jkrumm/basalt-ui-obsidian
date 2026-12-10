@@ -4,7 +4,7 @@ import { unified } from 'unified'
 import { visit } from 'unist-util-visit'
 import type { Blockquote, Root } from 'mdast'
 
-import { OBSIDIAN_CALLOUT_KIND, remarkObsidianCallout } from '../src/remark/callout.js'
+import { OBSIDIAN_CALLOUT_KIND, remarkObsidianCallout } from '../../src/core/remark/callout.js'
 
 function run(markdown: string): Root {
   const processor = unified().use(remarkParse).use(remarkObsidianCallout)
