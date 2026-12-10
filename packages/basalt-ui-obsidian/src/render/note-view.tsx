@@ -16,8 +16,9 @@ import classes from './obsidian-components.module.css'
 import { useObsidianMarkdown } from './use-obsidian-markdown.js'
 
 /**
- * Narrows basalt's 72ch default measure (`ArticleLayout`/`Prose` both read the ONE
- * `--basalt-measure` token). Canvas-measured on three vault paragraphs at 16px: 72ch renders 82–86
+ * Pins this reader's measure (`ArticleLayout`/`Prose` both read the ONE `--basalt-measure` token).
+ * Chosen against basalt's former 72ch default; since basalt-ui 3.21.0 (default 54ch) it widens
+ * the column instead of narrowing it. Canvas-measured on three vault paragraphs at 16px: 72ch renders 82–86
  * characters per line (`ch` tracks the `0` glyph's advance width, not the font's real average
  * character width), past the 60–75ch comfortable range. 68ch brings it back and — since the
  * grid column shrinks with it — frees the horizontal room the layout otherwise wasted.

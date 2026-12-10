@@ -33,7 +33,9 @@
   "overrides": [
     {
       "files": ["scripts/**"],
-      "rules": { "no-console": "off" }
+      "rules": {
+        "no-console": "off"
+      }
     },
     {
       "files": ["**/tests/**"],
@@ -187,7 +189,8 @@
         "ToolbarSeparator": "div",
         "Tooltip": "div",
         "Tree": "div",
-        "VirtualList": "div"
+        "VirtualList": "div",
+        "RichTooltip": "div"
       }
     }
   }

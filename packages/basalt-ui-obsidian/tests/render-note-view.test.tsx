@@ -42,7 +42,7 @@ describe('NoteView', () => {
     expect(await screen.findByText('Some body text.')).toBeDefined()
   })
 
-  test('narrows the article measure to 68ch', async () => {
+  test('pins the article measure to 68ch', async () => {
     render(
       <VaultProvider index={makeIndex([NOTE])}>
         <NoteView note={NOTE} />
