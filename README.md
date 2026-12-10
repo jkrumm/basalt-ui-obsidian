@@ -44,7 +44,12 @@ the app (both bundle functions are in `basalt-ui-obsidian/core/search`).
 ```tsx
 <VaultProvider
   index={index} // the VaultIndex
-  hrefFor={(note, anchor) => `/notes/${encodeSlugPath(note.slug)}${anchor ? `#${anchor}` : ''}`}
+  hrefFor={(note, anchor) => {
+    // `anchor` is the heading's text; the rendered heading's id is its slug
+    const id =
+      note.headings.find((h) => h.text.toLowerCase() === anchor?.toLowerCase())?.slug ?? anchor
+    return `/notes/${encodeSlugPath(note.slug)}${id ? `#${id}` : ''}`
+  }}
   renderLink={(href, children) => <Link to={href}>{children}</Link>} // your router
   renderIcon={(name) => icons[name]} // a folder or note's Iconize name
   resolveEmbed={(target, fromPath) => attachmentUrl(target, fromPath)} // ![[image]]

@@ -116,6 +116,8 @@ export function plan(repo: string, name: string, ref = 'HEAD'): Plan {
     found.dir,
     // What no user receives, as the fragment gate reads it.
     `:(exclude,glob)${found.dir}/**/*.test.ts`,
+    `:(exclude,glob)${found.dir}/**/*.test.tsx`,
+    `:(exclude)${found.dir}/tests`,
   ])
   const commits: string[] = []
   let level: Level | null = null
