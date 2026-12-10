@@ -62,7 +62,7 @@ const GIT_TIMESTAMP_LINE = /^\d{9,}$/
  * matters: the default escapes non-ASCII bytes (`Ernährungsplan.md` comes back as
  * `"Ern\303\244hrungsplan.md"`), which would silently miss every umlaut note in this vault.
  *
- * Not a vault-core concern — nothing in that package assumes a vault is a git repo, and this app's
+ * Not a concern of `basalt-ui-obsidian/core` — nothing there assumes a vault is a git repo, and this app's
  * one is. A non-repo (or no `git`) yields an empty map and every note keeps its filesystem mtime.
  */
 async function gitEditTimes(vaultDir: string): Promise<ReadonlyMap<string, number>> {

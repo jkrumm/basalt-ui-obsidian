@@ -1,4 +1,4 @@
-# The gate, as CI runs it: frozen install, the two packages' build (their .d.ts are what the demo's
+# The gate, as CI runs it: frozen install, the package's build (its .d.ts are what the demo's
 # typecheck resolves), then the same steps `bun run pre` chains locally. `basalt-ui lint`, `doctor`
 # and `sync --check` run from the local bin (`lint:basalt`): lint findings, install parity and the
 # managed-file drift gate.
