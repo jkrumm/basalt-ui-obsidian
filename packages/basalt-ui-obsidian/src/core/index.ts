@@ -4,6 +4,9 @@
  * tags, and a folder/file nav tree. See `./remark` for the Obsidian-flavored remark plugins and
  * `./search` for the MiniSearch index builder — both are separate subpath exports so a consumer
  * that only needs vault reading doesn't pull in unified/MiniSearch types.
+ *
+ * Nothing under src/core imports React, basalt-ui or a file outside src/core;
+ * `tests/core/boundary.test.ts` fails when one does.
  */
 export { readVault } from './vault-reader.js'
 export { readBookmarks } from './bookmarks.js'

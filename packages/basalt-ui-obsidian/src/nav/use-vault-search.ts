@@ -4,17 +4,15 @@
  * keystroke. Typing is debounced so `search()` only runs once input settles.
  *
  * `VaultMiniSearch` is deliberately spelled as `ReturnType<typeof buildSearchIndex>` rather than
- * `import type { MiniSearch } from 'minisearch'` — `minisearch` is a dependency of
- * `basalt-ui-obsidian/core`, not of this package, so naming its type directly here would not resolve.
- * `ReturnType` lets TypeScript carry the type through without this file ever needing to resolve
- * the module itself.
+ * `import type { MiniSearch } from 'minisearch'`, so that this file never names the `minisearch`
+ * module and the type follows the core's own export.
  *
  * `searchVaultIndex` is the same ranking as a plain function, for a caller with no React state to hang a
  * hook on (a command-palette `PaletteSource.search` is one). `toVaultPaletteResults` projects hits into
  * the `{ id, title, detail, to }` rows basalt-ui's `CommandPalette` draws for a record source.
  *
  * Snippet building (`buildSnippet`) lives in `basalt-ui-obsidian/core/search`, not here — it used to be
- * a second, weaker duplicate of that package's markdown-to-text flattening, which is exactly why
+ * a second, weaker duplicate of the core's markdown-to-text flattening, which is exactly why
  * snippets leaked raw callout/table syntax the index itself had already learned to strip. One
  * implementation now backs both.
  */

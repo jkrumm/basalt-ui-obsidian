@@ -1,6 +1,7 @@
 /**
- * `basalt-ui-obsidian` — React components that render an `basalt-ui-obsidian/core` index through
- * basalt-ui's content and shell primitives.
+ * `basalt-ui-obsidian` — React components that render a vault index through basalt-ui's content and
+ * shell primitives. The framework-free reader is the same package's `./core` entry; this entry point
+ * never re-exports it.
  *
  * The package deliberately adds NO markdown renderer of its own: `NoteView` drives basalt-ui's
  * `<Markdown>` and supplies Obsidian-specific behaviour through the two seams that component

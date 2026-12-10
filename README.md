@@ -1,21 +1,24 @@
 # basalt-ui-obsidian
 
-Read an Obsidian vault on the web. A framework-free parser plus (later) a React
+Read an Obsidian vault on the web. A framework-free parser plus a React
 reader built on [basalt-ui](https://github.com/jkrumm/basalt-ui).
 
-Status: **v0, unreleased.** Only `obsidian-vault-core` exists so far. `basalt-ui-obsidian` peers on `basalt-ui` `^3.0.0` (Base UI and Tailwind 4, no Mantine); nothing outside this repo consumes it, so there is no version bump.
+Status: **v0, unreleased.** One package, `basalt-ui-obsidian`: the React parts at
+`.` (peers on `basalt-ui` `^3.0.0`, Base UI and Tailwind 4, no Mantine) and a
+framework-free core at `./core`, `./core/remark` and `./core/search` (the parser,
+the remark plugins, the MiniSearch index; zero React, zero DOM). Nothing outside
+this repo consumes it yet.
 
 ## Packages
 
-- **[`obsidian-vault-core`](packages/obsidian-vault-core)** — parses a vault
-  directory into an index (notes, frontmatter, resolved wikilinks, backlinks,
-  tags, folder tree), plus remark plugins for Obsidian-flavored syntax and a
-  MiniSearch index. Zero React, zero DOM.
-- **[`basalt-ui-obsidian`](packages/basalt-ui-obsidian)** — React components
-  that render that index through [basalt-ui](https://github.com/jkrumm/basalt-ui):
-  note view, recursive nav tree, backlinks, tags, search. It ships no markdown
-  renderer of its own — it drives basalt-ui's `<Markdown>` through the two seams
-  that component already has, `remarkPlugins` and per-element `components`.
+- **[`basalt-ui-obsidian`](packages/basalt-ui-obsidian)** — both halves of the
+  reader. The core parses a vault directory into an index (notes, frontmatter,
+  resolved wikilinks, backlinks, tags, folder tree), plus remark plugins for
+  Obsidian-flavored syntax and a MiniSearch index. The React components render
+  that index through [basalt-ui](https://github.com/jkrumm/basalt-ui): note view,
+  recursive nav tree, backlinks, tags, search; they ship no markdown renderer of
+  their own and drive basalt-ui's `<Markdown>` through the two seams that
+  component already has, `remarkPlugins` and per-element `components`.
 - **[`apps/demo`](apps/demo)** — an offline-first PWA that reads a vault at
   build time and serves it. Point it at your own:
 

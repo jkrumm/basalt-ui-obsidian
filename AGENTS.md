@@ -17,13 +17,13 @@ plus `basalt-ui lint`, `doctor` and `sync --check` from the local bin; after a `
 failure. Not covered: `make build` (writes `apps/demo/dist/`) and `make verify` (asserts the served
 bundle); neither is validation.
 
-**`make typegen`** emits the gitignored artifacts `typecheck` needs — the two packages' `.d.ts`
+**`make typegen`** emits the gitignored artifacts `typecheck` needs — the package's `.d.ts`
 (`bun run build`). The demo's `typecheck` script (`apps/demo/scripts/typecheck.sh`) emits its own
 `src/routeTree.gen.ts` first: a demo build against a throwaway one-note vault, `--outDir` in a temp
 dir, so the live `apps/demo/dist/` is untouched. It runs `bun install`
 first when `node_modules` is missing, so `make check` is green from a fresh checkout or worktree
-with no manual steps. Without it `typecheck` reports `TS2307` on `obsidian-vault-core` /
-`basalt-ui-obsidian` and `TS2345` on route paths. `.github/workflows/check.yml` does the same inline.
+with no manual steps. Without it `typecheck` reports `TS2307` on `basalt-ui-obsidian` /
+`basalt-ui-obsidian/core` and `TS2345` on route paths. `.github/workflows/check.yml` does the same inline.
 
 **basalt-ui reference:** `./node_modules/.bin/basalt-ui docs <Name>` prints a part's page and
 `basalt-ui parts --json` lists every part; the installed `llms.txt` is `node_modules/basalt-ui/llms.txt`.
@@ -59,6 +59,9 @@ reverting means rebuilding the previous revision and running `make refresh`.
 - **No container, no `docker-compose.yml`, no `nginx.conf`** — retired 2026-11-14 when Caddy took
   over `:7733`. Don't reintroduce one: it would fight Caddy for the port. Door logs are Caddy's,
   not this repo's.
+- `src/core` is the UI-free half of the package: it imports no React, no basalt-ui and nothing outside
+  `src/core`, and `tests/core/boundary.test.ts` enforces it. A new dependency the core needs goes in
+  `dependencies` (it is the list the test allows), never in `peerDependencies`.
 - `make verify`'s `MISMATCH` means the door is serving a different `dist/` than this tree's (wrong
   cwd or checkout), not staleness to rebuild past. `SKIPPED` means one side could not be read (e.g. no
   `build-id.txt` yet) — it is not a pass; don't treat it as one.

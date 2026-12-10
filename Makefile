@@ -32,7 +32,7 @@ build: ## Build the workspace packages + the demo static site against VAULT_DIR 
 	echo "  search-index.json $${SEARCH_SIZE} bytes"; \
 	echo "  notes              $${NOTES}"
 
-typegen: ## Emit the gitignored artifacts typecheck needs: the two packages' .d.ts. (The demo's routeTree.gen.ts comes from its own typecheck script, a build against a scratch vault and outDir, so the live apps/demo/dist is untouched.)
+typegen: ## Emit the gitignored artifacts typecheck needs: the package's .d.ts. (The demo's routeTree.gen.ts comes from its own typecheck script, a build against a scratch vault and outDir, so the live apps/demo/dist is untouched.)
 	bun install --frozen-lockfile
 	bun run build
 

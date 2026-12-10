@@ -38,10 +38,9 @@ const CONTEXT_RADIUS = 120
 const SENTENCE_END_RE = /[.!?](?=\s|$)/g
 
 /**
- * `basalt-ui-obsidian/core`'s own wikilink bracket pattern (`links.ts`'s `WIKILINK_RE`) is
- * package-internal — not exported past `.`/`./remark`/`./search` — so a context snippet flattens
- * `[[...]]` syntax with a local copy of the same bracket shape rather than reaching past the
- * package's public surface for it. This only needs to match, not resolve — display text alone.
+ * `WIKILINK_RE` of `src/core/links.ts` is not exported from `basalt-ui-obsidian/core`, so a context
+ * snippet flattens `[[...]]` with a local copy of the same bracket shape. This only needs to match,
+ * not resolve — display text alone.
  */
 const CONTEXT_WIKILINK_RE = /!?\[\[([^[\]|#]+)?(#[^[\]|#]+)?(\|[^[\]|#]*)?\]\]/g
 
