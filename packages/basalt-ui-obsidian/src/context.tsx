@@ -51,6 +51,8 @@ export type VaultContextValue = {
     fromPath: string,
     anchor?: string,
   ) => string | undefined
+  /** `undefined` when the consumer supplied none — image embeds then stay text. */
+  readonly resolveEmbed: ((target: string, fromPath: string) => string | undefined) | undefined
 }
 
 const VaultContext = createContext<VaultContextValue | undefined>(undefined)
@@ -69,6 +71,11 @@ export type VaultProviderProps = {
   readonly renderIcon?: VaultIconRenderer
   /** Default: `VaultNav`'s own built-in inline-SVG chevron — see the module doc. */
   readonly renderChevron?: VaultChevronRenderer
+  /**
+   * Maps an image embed (`![[file.svg]]`) in the note at `fromPath` to the URL serving the file.
+   * Default: none, and the embed renders as text — this package serves no vault files.
+   */
+  readonly resolveEmbed?: (target: string, fromPath: string) => string | undefined
   readonly children: ReactNode
 }
 
@@ -105,6 +112,7 @@ export function VaultProvider({
   renderLink,
   renderIcon,
   renderChevron,
+  resolveEmbed,
   children,
 }: VaultProviderProps) {
   const value = useMemo<VaultContextValue>(() => {
@@ -115,12 +123,13 @@ export function VaultProvider({
       renderLink: renderLink ?? defaultRenderLink,
       renderIcon,
       renderChevron,
+      resolveEmbed,
       resolveWikilink: (target, fromPath, anchor) => {
         const note = index.resolve(target, fromPath)
         return note === undefined ? undefined : href(note, anchor)
       },
     }
-  }, [index, hrefFor, renderLink, renderIcon, renderChevron])
+  }, [index, hrefFor, renderLink, renderIcon, renderChevron, resolveEmbed])
 
   return <VaultContext value={value}>{children}</VaultContext>
 }

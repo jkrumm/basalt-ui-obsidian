@@ -7,7 +7,7 @@
  * plugins write, so no sanitize extension is needed.
  *
  * Every returned value is `useMemo`'d on the inputs that can change it: `remarkPlugins` and the `a`
- * override on `[resolveWikilink, path]`/`[renderLink]`, `components` on the link override,
+ * override on `[resolveWikilink, resolveEmbed, path]`/`[renderLink]`, `components` on the link override,
  * `fenceRenderers` is a module-level constant. `<Markdown>` feeds
  * `components`/`remarkPlugins` straight into `React.memo`-gated streaming block renderers (see the
  * module JSDoc + the `fenceRenderers` prop doc in basalt's `markdown.tsx`), so an inline
@@ -46,7 +46,7 @@ export type ObsidianMarkdownProps = Pick<
 >
 
 export function useObsidianMarkdown({ path }: ObsidianMarkdownConfig): ObsidianMarkdownProps {
-  const { resolveWikilink, renderLink } = useVault()
+  const { resolveWikilink, resolveEmbed, renderLink } = useVault()
 
   // unified's `PluggableList` expects the ATTACHER itself (a bare plugin function it calls to
   // produce the transformer, or a `[plugin, options]` tuple) — NOT an already-invoked transformer.
@@ -58,12 +58,15 @@ export function useObsidianMarkdown({ path }: ObsidianMarkdownConfig): ObsidianM
     () => [
       [
         remarkObsidianWikilink,
-        { resolve: (target: string, anchor?: string) => resolveWikilink(target, path, anchor) },
+        {
+          resolve: (target: string, anchor?: string) => resolveWikilink(target, path, anchor),
+          resolveEmbed: (target: string) => resolveEmbed?.(target, path),
+        },
       ],
       remarkObsidianImageSize,
       remarkObsidianCallout,
     ],
-    [resolveWikilink, path],
+    [resolveWikilink, resolveEmbed, path],
   )
 
   const linkComponent = useMemo(() => createObsidianLinkComponent(renderLink), [renderLink])

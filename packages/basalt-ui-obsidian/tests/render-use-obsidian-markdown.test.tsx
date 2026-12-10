@@ -131,6 +131,23 @@ describe('useObsidianMarkdown — table cells and inline icons', () => {
   })
 })
 
+describe('useObsidianMarkdown — image embeds', () => {
+  test('an embed is drawn from the url the provider resolves for this note', async () => {
+    const { container } = render(
+      <VaultProvider
+        index={INDEX}
+        resolveEmbed={(target, fromPath) => `https://img.example.com/${fromPath}/${target}`}
+      >
+        <Harness markdown={'![[diagram.svg|300]]\n'} />
+      </VaultProvider>,
+    )
+
+    const img = await within(container).findByRole('presentation')
+    expect(img.getAttribute('src')).toBe('https://img.example.com/index.md/diagram.svg')
+    expect(img.getAttribute('width')).toBe('300')
+  })
+})
+
 describe('useObsidianMarkdown — folded callout', () => {
   test('a fold marker renders a collapsible <details>, closed by default, with a single title', async () => {
     const markdown = '> [!warning]- Careful here\n> body text\n'

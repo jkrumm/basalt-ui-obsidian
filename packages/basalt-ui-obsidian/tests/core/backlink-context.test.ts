@@ -1,0 +1,38 @@
+import { describe, expect, test } from 'bun:test'
+
+import { extractBacklinkContext } from '../../src/core/backlink-context.js'
+import type { VaultLink } from '../../src/core/types.js'
+
+describe('extractBacklinkContext', () => {
+  test('extracts the sentence containing the link, trimmed to a sentence boundary and stripped of markdown', () => {
+    // Both paddings run well past the extractor's ±120-char window, so their marker words can
+    // only show up in the result if the window (or its sentence-boundary trim) reaches too far.
+    const farPrefix =
+      'PREFIX_MARKER ' + 'padding '.repeat(20) + 'that ends this opening paragraph right here. '
+    const farSuffix =
+      ' This trailing paragraph exists purely to push the SUFFIX_MARKER well outside the window: ' +
+      'padding '.repeat(20) +
+      'so it never appears in the extracted context.'
+    const body = `${farPrefix}The **bold** claim links to [[note|Note]] for proof.${farSuffix}`
+    const testLink: VaultLink = {
+      raw: '[[note|Note]]',
+      target: 'note',
+      alias: 'Note',
+      embed: false,
+    }
+
+    const result = extractBacklinkContext(body, testLink)
+
+    expect(result).toContain('The bold claim links to Note for proof.')
+    expect(result).not.toContain('PREFIX_MARKER')
+    expect(result).not.toContain('SUFFIX_MARKER')
+    expect(result).not.toContain('**')
+  })
+
+  test('returns undefined when the raw link text cannot be located in the body', () => {
+    const testLink: VaultLink = { raw: '[[missing]]', target: 'missing', embed: false }
+    expect(
+      extractBacklinkContext('This body never mentions that link at all.', testLink),
+    ).toBeUndefined()
+  })
+})

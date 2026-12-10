@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import remarkParse from 'remark-parse'
 import { unified } from 'unified'
-import type { Link, Paragraph, Root, Text } from 'mdast'
+import type { Image, Link, Paragraph, Root, Text } from 'mdast'
 
 import { remarkObsidianWikilink } from '../../src/core/remark/wikilink.js'
 
@@ -12,6 +12,14 @@ function run(
   const processor = unified().use(remarkParse).use(remarkObsidianWikilink, { resolve })
   const tree = processor.parse(markdown)
   return processor.runSync(tree) as Root
+}
+
+/** Dead for every link, so only `resolveEmbed` can produce a url. */
+function embed(markdown: string, resolveEmbed: (target: string) => string | undefined): Root {
+  const processor = unified()
+    .use(remarkParse)
+    .use(remarkObsidianWikilink, { resolve: () => undefined, resolveEmbed })
+  return processor.runSync(processor.parse(markdown)) as Root
 }
 
 function firstParagraphChildren(tree: Root) {
@@ -68,6 +76,35 @@ describe('remarkObsidianWikilink', () => {
     const [node] = firstParagraphChildren(tree)
     expect(node?.type).toBe('text')
     expect((node as Text).value).toBe('Dead Note')
+  })
+
+  test('an image embed with a resolver becomes an image', () => {
+    const [image] = firstParagraphChildren(embed('![[assets/diagram.svg]]', (t) => `/files/${t}`))
+    expect(image).toMatchObject({
+      type: 'image',
+      url: '/files/assets/diagram.svg',
+      alt: 'diagram.svg',
+    })
+  })
+
+  test('an image embed without a resolver stays text', () => {
+    const [node] = firstParagraphChildren(run('![[diagram.svg]]', () => undefined))
+    expect(node).toMatchObject({ type: 'text', value: 'diagram.svg' })
+  })
+
+  test('a numeric or WxH alias becomes a size alt, any other alias stays the alt', () => {
+    const alt = (markdown: string) =>
+      (firstParagraphChildren(embed(markdown, () => '/f'))[0] as Image).alt
+    expect(alt('![[a.png|300]]')).toBe('|300')
+    expect(alt('![[a.png|300x200]]')).toBe('|300x200')
+    expect(alt('![[a.png|A chart]]')).toBe('A chart')
+  })
+
+  test('a note embed and a plain link to an image are not turned into images', () => {
+    const resolveEmbed = () => '/f'
+    for (const markdown of ['![[Some Note]]', '[[diagram.svg]]']) {
+      expect(firstParagraphChildren(embed(markdown, resolveEmbed))[0]?.type).toBe('text')
+    }
   })
 
   test('resolve receives the target and anchor separately', () => {

@@ -30,6 +30,26 @@ describe('renderVaultIcon', () => {
     })
   })
 
+  test('draws every Iconize name the brain vault uses', () => {
+    const names = [
+      'LiInbox',
+      'LiHammer',
+      'LiLightbulb',
+      'LiBrain',
+      'LiHeart',
+      'LiCamera',
+      'LiBook',
+      'LiGamepad',
+      'LiLuggage',
+      'LiBadgeDollarSign',
+      'LiBriefcase',
+      'LiPodcast',
+      'LiShoppingBag',
+      'LiCloudSun',
+    ]
+    for (const name of names) expect(isValidElement(renderVaultIcon(name))).toBe(true)
+  })
+
   test('an unknown name returns null rather than throwing', () => {
     expect(() => renderVaultIcon('LiGamepad2')).not.toThrow()
     expect(renderVaultIcon('LiGamepad2')).toBeNull()

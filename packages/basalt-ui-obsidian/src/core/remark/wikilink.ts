@@ -1,8 +1,8 @@
 /**
  * `remarkObsidianWikilink` — replaces `[[target]]` / `[[target|alias]]` / `[[target#heading]]`
- * text (`![[embed]]` too, embeds are not otherwise treated specially — see the package README's
- * scope note) with mdast `link` nodes, using a consumer-supplied `resolve` callback to turn the
- * link target into a URL.
+ * text with mdast `link` nodes, using a consumer-supplied `resolve` callback to turn the link
+ * target into a URL. An `![[image.svg]]` embed becomes an `image` node when `resolveEmbed` returns
+ * a URL for it; every other embed (a note, or no resolver) is treated like a plain link.
  *
  * An unresolved link (the callback returns `undefined`) is replaced with a plain `text` node —
  * the simpler of the two options this library considered (the other being a `link`-shaped node
@@ -11,7 +11,7 @@
  * re-run the same `resolve` callback itself.
  */
 import { findAndReplace } from 'mdast-util-find-and-replace'
-import type { Link, PhrasingContent, Root } from 'mdast'
+import type { Image, Link, PhrasingContent, Root } from 'mdast'
 
 import { WIKILINK_RE as WIKILINK_SOURCE } from '../links.js'
 import './mdast-data.js'
@@ -30,16 +30,28 @@ export type RemarkObsidianWikilinkOptions = {
    * uses. Return `undefined` for a dead link.
    */
   readonly resolve: (target: string, anchor?: string) => string | undefined
+  /** Maps an embedded image file's target to the URL serving it, or `undefined` to leave it be. */
+  readonly resolveEmbed?: (target: string) => string | undefined
 }
+
+const IMAGE_TARGET_RE = /\.(png|jpe?g|gif|svg|webp|avif)$/i
+/** An embed alias that is a display size (`300`, `300x200`) rather than a description. */
+const SIZE_ALIAS_RE = /^\d+(x\d+)?$/
 
 function lastSegment(target: string): string {
   const index = target.lastIndexOf('/')
   return index === -1 ? target : target.slice(index + 1)
 }
 
-function createReplacer(resolve: RemarkObsidianWikilinkOptions['resolve']) {
+/** A size alias keeps its `|` so `remarkObsidianImageSize` reads it. */
+function embedAlt(target: string, alias: string | undefined): string {
+  if (alias === undefined || alias === '') return lastSegment(target)
+  return SIZE_ALIAS_RE.test(alias) ? `|${alias}` : alias
+}
+
+function createReplacer({ resolve, resolveEmbed }: RemarkObsidianWikilinkOptions) {
   return (
-    _fullMatch: string,
+    fullMatch: string,
     targetGroup: string | undefined,
     anchorGroup: string | undefined,
     aliasGroup: string | undefined,
@@ -48,6 +60,14 @@ function createReplacer(resolve: RemarkObsidianWikilinkOptions['resolve']) {
     const anchor = anchorGroup !== undefined ? anchorGroup.slice(1).trim() : undefined
     const alias = aliasGroup !== undefined ? aliasGroup.slice(1).trim() : undefined
     const displayText = alias !== undefined && alias !== '' ? alias : lastSegment(target)
+
+    if (fullMatch.startsWith('!') && IMAGE_TARGET_RE.test(target)) {
+      const src = resolveEmbed?.(target)
+      if (src !== undefined) {
+        const image: Image = { type: 'image', url: src, alt: embedAlt(target, alias) }
+        return image
+      }
+    }
 
     // `resolve` already received the anchor and owns the whole href — appending `#${anchor}` here
     // as well produced `/note#Heading#Heading` for every anchored link.
@@ -65,7 +85,7 @@ function createReplacer(resolve: RemarkObsidianWikilinkOptions['resolve']) {
 }
 
 export function remarkObsidianWikilink(options: RemarkObsidianWikilinkOptions) {
-  const replace = createReplacer(options.resolve)
+  const replace = createReplacer(options)
 
   return (tree: Root): void => {
     findAndReplace(tree, [[WIKILINK_RE, replace]])

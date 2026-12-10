@@ -15,15 +15,21 @@
  * resting, right-pointing glyph.
  */
 import {
+  BadgeDollarSign,
   Book,
   Brain,
+  Briefcase,
   Camera,
   ChevronRight,
+  CloudSun,
   Gamepad,
   Hammer,
   Heart,
   Inbox,
   Lightbulb,
+  Luggage,
+  Podcast,
+  ShoppingBag,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
@@ -39,6 +45,12 @@ const ICONS: Readonly<Record<string, LucideIcon>> = {
   Camera,
   Book,
   Gamepad,
+  Luggage,
+  BadgeDollarSign,
+  Briefcase,
+  Podcast,
+  ShoppingBag,
+  CloudSun,
 }
 
 export function renderVaultIcon(iconName: string) {

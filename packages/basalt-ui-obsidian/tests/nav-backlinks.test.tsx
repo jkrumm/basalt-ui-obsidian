@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { render, screen } from '@testing-library/react'
 import type { VaultIndex, VaultLink, VaultNote } from '../src/core/index.js'
 import { VaultProvider } from '../src/context.js'
-import { Backlinks, extractBacklinkContext } from '../src/nav/backlinks.js'
+import { Backlinks } from '../src/nav/backlinks.js'
 
 function note(path: string, title?: string, body = ''): VaultNote {
   const basename = path.slice(path.lastIndexOf('/') + 1, -3)
@@ -134,36 +134,42 @@ describe('Backlinks', () => {
   })
 })
 
-describe('extractBacklinkContext', () => {
-  test('extracts the sentence containing the link, trimmed to a sentence boundary and stripped of markdown', () => {
-    // Both paddings run well past the extractor's ±120-char window, so their marker words can
-    // only show up in the result if the window (or its sentence-boundary trim) reaches too far.
-    const farPrefix =
-      'PREFIX_MARKER ' + 'padding '.repeat(20) + 'that ends this opening paragraph right here. '
-    const farSuffix =
-      ' This trailing paragraph exists purely to push the SUFFIX_MARKER well outside the window: ' +
-      'padding '.repeat(20) +
-      'so it never appears in the extracted context.'
-    const body = `${farPrefix}The **bold** claim links to [[note|Note]] for proof.${farSuffix}`
-    const testLink: VaultLink = {
-      raw: '[[note|Note]]',
-      target: 'note',
-      alias: 'Note',
-      embed: false,
-    }
+describe('Backlinks with given entries', () => {
+  // A manifest index: every note body is empty and `backlinks` knows nothing.
+  const index = buildIndex([TARGET, SOURCE_A, SOURCE_B], new Map())
 
-    const result = extractBacklinkContext(body, testLink)
+  test('renders one row per entry, in the given order, with its context or the source title', () => {
+    render(
+      <VaultProvider index={index}>
+        <Backlinks
+          path={TARGET.path}
+          given={[
+            { from: SOURCE_B.path, context: 'Computed on the server.' },
+            { from: 'Areas/Gone.md', context: 'A source the index does not hold.' },
+            { from: SOURCE_A.path },
+          ]}
+        />
+      </VaultProvider>,
+    )
 
-    expect(result).toContain('The bold claim links to Note for proof.')
-    expect(result).not.toContain('PREFIX_MARKER')
-    expect(result).not.toContain('SUFFIX_MARKER')
-    expect(result).not.toContain('**')
+    expect(screen.getAllByRole('link').map((a) => a.textContent)).toEqual(['Training', 'Health'])
+    expect(screen.getByText('Computed on the server.')).toBeDefined()
+    expect(screen.queryByText('A source the index does not hold.')).toBeNull()
+    expect(screen.getAllByText('Health')).toHaveLength(2)
   })
 
-  test('returns undefined when the raw link text cannot be located in the body', () => {
-    const testLink: VaultLink = { raw: '[[missing]]', target: 'missing', embed: false }
-    expect(
-      extractBacklinkContext('This body never mentions that link at all.', testLink),
-    ).toBeUndefined()
+  test('ignores the index backlinks and renders nothing for an empty list', () => {
+    render(
+      <VaultProvider
+        index={buildIndex(
+          [TARGET, SOURCE_A],
+          new Map([[TARGET.path, [{ from: SOURCE_A.path, link: link('x', TARGET.path) }]]]),
+        )}
+      >
+        <Backlinks path={TARGET.path} given={[]} />
+      </VaultProvider>,
+    )
+
+    expect(screen.queryByText('Linked mentions')).toBeNull()
   })
 })

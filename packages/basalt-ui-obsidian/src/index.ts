@@ -25,7 +25,7 @@ export type { ObsidianMarkdownConfig } from './render/use-obsidian-markdown.js'
 export { VaultNav } from './nav/vault-nav.js'
 export type { VaultNavProps } from './nav/vault-nav.js'
 export { Backlinks } from './nav/backlinks.js'
-export type { BacklinksProps } from './nav/backlinks.js'
+export type { BacklinkEntry, BacklinksProps } from './nav/backlinks.js'
 export { TagIndex } from './nav/tag-index.js'
 export type { TagIndexProps } from './nav/tag-index.js'
 export {

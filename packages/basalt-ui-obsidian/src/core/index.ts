@@ -10,6 +10,7 @@
  */
 export { readVault } from './vault-reader.js'
 export { readBookmarks } from './bookmarks.js'
+export { extractBacklinkContext } from './backlink-context.js'
 export { resolveLinkPath } from './links.js'
 export { slugify } from './slug.js'
 export { collectSortingSpecs, parseSortingSpec, readFolderIcons } from './nav-config.js'
