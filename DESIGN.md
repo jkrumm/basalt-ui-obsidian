@@ -29,3 +29,4 @@ None: the reader draws no chart. `basalt.tokens.ts` holds an empty `series`.
   fill, 24 px rows, a 32 px touch row) sits in CSS Modules over the `--basalt-*` tokens.
 - Note bodies render through `Markdown` with `contentTrust="trusted"`: the text is the owner's own
   vault, and the Obsidian markers (`dataCallout*`, `dataWikilink`) must survive the sanitizer.
+- **Note measure:** the note view pins `--basalt-measure` to `68ch` (`packages/basalt-ui-obsidian/src/render/note-view.tsx`), not basalt's 54ch default since basalt-ui 3.21.0. Canvas-measured on three vault paragraphs, the old 72ch rendered 82–86 characters a line; 68ch keeps the reading column in the comfortable range and keeps the look unchanged across the bump. Revert: drop `PROSE_MEASURE_STYLE` and its test to take the 54ch default.
