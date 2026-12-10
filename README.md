@@ -3,15 +3,14 @@
 Read an Obsidian vault on the web. A framework-free parser plus a React
 reader built on [basalt-ui](https://github.com/jkrumm/basalt-ui).
 
-Status: **v0, unreleased.** One package, `basalt-ui-obsidian`: the React parts at
+One package on npm, `basalt-ui-obsidian`: the React parts at
 `.` (peers on `basalt-ui` `^3.0.0`, Base UI and Tailwind 4, no Mantine) and a
 framework-free core at `./core`, `./core/remark` and `./core/search` (the parser,
-the remark plugins, the MiniSearch index; zero React, zero DOM). Nothing outside
-this repo consumes it yet.
+the remark plugins, the MiniSearch index; zero React, zero DOM).
 
 ## Packages
 
-- **[`basalt-ui-obsidian`](packages/basalt-ui-obsidian)** — both halves of the
+- **[`basalt-ui-obsidian`](https://github.com/jkrumm/basalt-ui-obsidian/tree/master/packages/basalt-ui-obsidian)** — both halves of the
   reader. The core parses a vault directory into an index (notes, frontmatter,
   resolved wikilinks, backlinks, tags, folder tree), plus remark plugins for
   Obsidian-flavored syntax and a MiniSearch index. The React components render
@@ -19,7 +18,7 @@ this repo consumes it yet.
   recursive nav tree, backlinks, tags, search; they ship no markdown renderer of
   their own and drive basalt-ui's `<Markdown>` through the two seams that
   component already has, `remarkPlugins` and per-element `components`.
-- **[`apps/demo`](apps/demo)** — an offline-first PWA that reads a vault at
+- **[`apps/demo`](https://github.com/jkrumm/basalt-ui-obsidian/tree/master/apps/demo)** — an offline-first PWA that reads a vault at
   build time and serves it. Point it at your own:
 
   ```bash
@@ -30,6 +29,43 @@ this repo consumes it yet.
   installed. There is deliberately no sync engine, no IndexedDB, and no
   incremental revalidation: a typical vault is a few hundred KB of markdown,
   smaller than the app shell that renders it.
+
+## Use it in a host app
+
+```bash
+bun add basalt-ui-obsidian basalt-ui react react-dom react-markdown remark-gfm tailwindcss
+```
+
+The React parts read one `VaultIndex` from `VaultProvider`. A browser cannot read a
+vault from disk, so a server builds the index and sends it as a bundle:
+`toVaultBundle(await readVault(dir))` on the server, `fromVaultBundle(bundle)` in
+the app (both bundle functions are in `basalt-ui-obsidian/core/search`).
+
+```tsx
+<VaultProvider
+  index={index} // the VaultIndex
+  hrefFor={(note, anchor) => `/notes/${encodeSlugPath(note.slug)}${anchor ? `#${anchor}` : ''}`}
+  renderLink={(href, children) => <Link to={href}>{children}</Link>} // your router
+  renderIcon={(name) => icons[name]} // a folder or note's Iconize name
+  resolveEmbed={(target, fromPath) => attachmentUrl(target, fromPath)} // ![[image]]
+>
+  <NoteView note={note} />
+  <Backlinks path={note.path} />
+</VaultProvider>
+```
+
+Only `index` is required. Without `hrefFor` a note is at `/<slug>`, without
+`renderLink` a link is a plain `<a>`, without `renderIcon` no icon is drawn, and
+without `resolveEmbed` an image embed stays text.
+
+`Backlinks` computes its entries from the index and the note bodies. A host whose
+index carries no bodies passes them as `given`:
+`<Backlinks path={note.path} given={[{ from: 'Areas/a.md', context: '…' }]} />`.
+`extractBacklinkContext` from `basalt-ui-obsidian/core` cuts those context lines on
+the server.
+
+A server imports only `basalt-ui-obsidian/core` (and `/core/remark`, `/core/search`).
+It needs none of the React peers; they are all optional.
 
 ## Design
 

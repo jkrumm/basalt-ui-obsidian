@@ -1,4 +1,4 @@
-.PHONY: help build up refresh typegen check deploy verify version
+.PHONY: help build up refresh typegen check deploy verify version release release-dry
 .DEFAULT_GOAL := help
 
 DEMO_DIR := apps/demo
@@ -93,3 +93,10 @@ version: ## Print the commit sha the served bundle was built from (one line). RE
 
 refresh: ## Rebuild dist/ only — nothing to restart, since Caddy serves dist/ live. This is what the LaunchAgent calls every 5 minutes when the vault's git HEAD has moved.
 	$(MAKE) build
+
+# PKG has no default: a release names its package (docs/release.md).
+release-dry: ## Preview the next release of PKG=<package> from origin/master; changes nothing
+	@bash scripts/release.sh dry "$(PKG)"
+
+release: ## Release PKG=<package>: preview, confirm the version, publish from CI, wait for npm
+	@bash scripts/release.sh release "$(PKG)"

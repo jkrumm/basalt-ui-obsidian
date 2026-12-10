@@ -28,6 +28,11 @@ with no manual steps. Without it `typecheck` reports `TS2307` on `basalt-ui-obsi
 **basalt-ui reference:** `./node_modules/.bin/basalt-ui docs <Name>` prints a part's page and
 `basalt-ui parts --json` lists every part; the installed `llms.txt` is `node_modules/basalt-ui/llms.txt`.
 
+## Release
+
+The npm package ships by `make release PKG=basalt-ui-obsidian`, never by a merge: [docs/release.md](docs/release.md).
+A user-visible change of the package adds a changie fragment (`bunx changie new --projects basalt-ui-obsidian`).
+
 ## Deploy
 
 `make deploy` is an alias of `make up`: build the workspace + demo site, then `make verify` before

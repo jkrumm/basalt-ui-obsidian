@@ -4,6 +4,11 @@
   "description": "Read an Obsidian vault on the web: a framework-free core (./core) and React components built on basalt-ui.",
   "license": "Apache-2.0",
   "author": "Johannes Krumm",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jkrumm/basalt-ui-obsidian.git",
+    "directory": "packages/basalt-ui-obsidian"
+  },
   "files": [
     "dist/",
     "src/"

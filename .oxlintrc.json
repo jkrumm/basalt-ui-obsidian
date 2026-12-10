@@ -32,6 +32,10 @@
   ],
   "overrides": [
     {
+      "files": ["scripts/**"],
+      "rules": { "no-console": "off" }
+    },
+    {
       "files": ["**/tests/**"],
       "rules": {
         "no-console": "off",

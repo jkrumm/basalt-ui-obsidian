@@ -1,0 +1,4 @@
+project: basalt-ui-obsidian
+kind: Added
+body: 'The reader as one package: React components at the root (note view, nav tree, backlinks, tags, search), and a framework-free core at ./core, ./core/remark and ./core/search. Backlinks accepts given entries from a host whose index has no note bodies, extractBacklinkContext is in the core, and image embeds render when VaultProvider is given resolveEmbed.'
+time: 2026-12-10T19:54:21.237317+01:00
