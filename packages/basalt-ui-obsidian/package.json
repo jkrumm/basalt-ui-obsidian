@@ -53,7 +53,7 @@
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "basalt-config": "^1.1.2",
-    "basalt-ui": "3.22.0",
+    "basalt-ui": "3.23.0",
     "oxfmt": "0.81.0",
     "oxlint": "1.96.0",
     "postcss-html": "^2.0.0",

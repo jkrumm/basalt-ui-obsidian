@@ -74,7 +74,7 @@ reverting means rebuilding the previous revision and running `make refresh`.
   `vault.json`, `search-index.json` and `sw.js` are `no-cache` on purpose (rewritten in place, or the
   PWA never sees an update); only hashed `/assets/` are immutable. Change it there, not here.
 
-<!-- basalt:begin 3.22.0 -->
+<!-- basalt:begin 3.23.0 -->
 
 ## basalt-ui (managed — do not hand-edit)
 
