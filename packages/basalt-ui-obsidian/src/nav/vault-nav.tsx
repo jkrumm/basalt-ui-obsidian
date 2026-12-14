@@ -76,7 +76,8 @@ function sameMembers(a: readonly string[], b: readonly string[]): boolean {
 }
 
 /** The persisted expanded-folder list: one `persisted` store per `storageKey`, read at first render (no
- * flash of collapsed). A raw JSON list an earlier version wrote under that key is read until the first write. */
+ * flash of collapsed) when something is stored; with nothing stored, the active note's ancestors apply after mount.
+ * A raw JSON list an earlier version wrote under that key is read until the first write. */
 function expandedStore(key: string) {
   return persisted<readonly string[]>(key, {
     version: 1,
