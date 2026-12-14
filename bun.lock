@@ -87,7 +87,7 @@
         "unified": "11.0.5",
       },
       "peerDependencies": {
-        "basalt-ui": "^3.0.0",
+        "basalt-ui": "^3.29.0",
         "react": "^19.3.0",
         "react-dom": "^19.3.0",
         "react-markdown": "^10.1.0",

@@ -4,19 +4,7 @@
  * access stays verbatim under `noPropertyAccessFromIndexSignature`.
  */
 declare const classes: {
-  readonly anchorReset: string
-  readonly tree: string
-  readonly item: string
-  readonly group: string
-  readonly row: string
-  readonly chevron: string
+  readonly root: string
   readonly rowIcon: string
-  readonly grow: string
-  readonly label: string
-  readonly labelStrong: string
-  readonly labelMuted: string
-  readonly labelPlain: string
-  readonly labelUnderline: string
-  readonly count: string
 }
 export default classes

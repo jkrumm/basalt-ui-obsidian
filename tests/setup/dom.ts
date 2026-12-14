@@ -52,6 +52,19 @@ if (typeof document.fonts === 'undefined') {
   })
 }
 
+// happy-dom lays nothing out, so a windowed list (basalt-ui's `Tree`) measures 0 px and draws no
+// row. Give its scroller a height, and only it (as basalt-ui's own tree test does).
+for (const prop of ['offsetHeight', 'clientHeight'] as const) {
+  const original = Object.getOwnPropertyDescriptor(HTMLElement.prototype, prop)
+  Object.defineProperty(HTMLElement.prototype, prop, {
+    configurable: true,
+    get(this: HTMLElement): number {
+      if (this.dataset['slot'] === 'virtual-list') return 10_000
+      return (original?.get?.call(this) as number | undefined) ?? 0
+    },
+  })
+}
+
 const { cleanup } = await import('@testing-library/react')
 
 afterEach(() => {

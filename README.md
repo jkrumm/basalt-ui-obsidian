@@ -4,7 +4,7 @@ Read an Obsidian vault on the web. A framework-free parser plus a React
 reader built on [basalt-ui](https://github.com/jkrumm/basalt-ui).
 
 One package on npm, `basalt-ui-obsidian`: the React parts at
-`.` (peers on `basalt-ui` `^3.0.0`, Base UI and Tailwind 4, no Mantine) and a
+`.` (peers on `basalt-ui` `^3.29.0`, Base UI and Tailwind 4, no Mantine) and a
 framework-free core at `./core`, `./core/remark` and `./core/search` (the parser,
 the remark plugins, the MiniSearch index; zero React, zero DOM).
 
@@ -40,6 +40,10 @@ The React parts read one `VaultIndex` from `VaultProvider`. A browser cannot rea
 vault from disk, so a server builds the index and sends it as a bundle:
 `toVaultBundle(await readVault(dir))` on the server, `fromVaultBundle(bundle)` in
 the app (both bundle functions are in `basalt-ui-obsidian/core/search`).
+
+`VaultNav` (and `VaultTreePanel`) draw basalt-ui's `Tree`, whose rows link through
+`BasaltProvider`, not through `renderLink`: pass it `link={routerDefaults().link}` for
+client-side navigation.
 
 ```tsx
 <VaultProvider

@@ -1,0 +1,7 @@
+project: basalt-ui-obsidian
+kind: Changed
+body: >-
+  `VaultNav` draws its rows with basalt-ui's `Tree` (peer `basalt-ui` is now `^3.29.0`). Its rows link
+  through `BasaltProvider`'s `link`, not `VaultProvider`'s `renderLink`, so pass
+  `link={routerDefaults().link}` for client-side navigation. `renderChevron` is no longer read.
+time: 2026-12-14T12:47:00.000000+02:00

@@ -1,31 +1,16 @@
 /**
- * VaultNav — WAI-ARIA tree structure (`role="treeitem"`/`role="group"`, `aria-expanded`,
- * `aria-selected`), roving tabindex that follows keyboard focus, keyboard navigation, type-ahead,
- * the folder-note convention, and expand/collapse persistence. `VaultNav` owns the whole tree
- * (state, keyboard handling, ARIA) — see `vault-nav.tsx`'s module doc. The fixture rebuilds a
- * MINIMAL version of `buildTree` from `src/core/tree.ts`, which the core barrel does not export,
- * purely to shape a hand-built `VaultIndex.tree`; the real one is covered by
- * `tests/core/tree.test.ts`.
+ * VaultNav over basalt-ui's `Tree`: what this package adds (folder notes, hrefs, derived selection,
+ * the persisted expanded set, counts, icons) and the keys the Issue relies on. `Tree`'s own
+ * keyboard and ARIA behaviour is basalt-ui's to test. The fixture rebuilds a MINIMAL version of
+ * `buildTree` from `src/core/tree.ts`, which the core barrel does not export; the real one is
+ * covered by `tests/core/tree.test.ts`.
  *
- * Two DOM-level quirks this file works around, both specific to the `bun test` environment, not to
- * `VaultNav` itself:
- *
- * - CSS Modules resolve to a plain STRING (the file path) under `bun test`'s built-in stub, not an
- *   object of hashed class names — so `classes.chevron` etc. are `undefined` in every render here,
- *   and no element in this component ever carries a CSS-module class in these tests. Nothing in this
- *   file queries by class; role, text and `data-testid` only.
- * - `fireEvent.keyDown(el, { key })` alone leaves `event.nativeEvent.code` empty (verified against
- *   the installed `@testing-library/dom@10.4.1` — it does not infer `code` from `key`). `VaultNav`'s
- *   keyboard handling branches on both `code` and `key`, so every arrow-key test below passes BOTH. `Home`/`End`/type-ahead are `VaultNav`'s own handler and read `key`, so those
- *   don't need it.
- *
- * The chevron is `aria-hidden` and not a real button (see `vault-nav.tsx`'s module doc), and — since
- * the chrome pass replaced the old literal `▸` glyph with an inline SVG — carries no text an a11y
- * query can target either. Tests that need to click it locate it by `data-testid="vault-nav-chevron"`
- * scoped to the folder's own treeitem, via `within`.
+ * The tree is windowed: `tests/setup/dom.ts` gives its scroller a height so rows are drawn.
  */
 import { beforeEach, describe, expect, test } from 'bun:test'
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import type { ComponentProps, ReactNode } from 'react'
+import type { VaultHrefResolver } from '../src/context.js'
 import type { VaultIndex, VaultNote, VaultTreeNode } from '../src/core/index.js'
 import { VaultProvider } from '../src/context.js'
 import { VaultNav } from '../src/nav/vault-nav.js'
@@ -115,16 +100,6 @@ const NOTES = [
   note('Inbox.md', 'Inbox'),
 ]
 
-function renderNav(props: { activePath?: string; storageKey: string }) {
-  const index = buildIndex(NOTES)
-  const { activePath, storageKey } = props
-  return render(
-    <VaultProvider index={index}>
-      <VaultNav {...(activePath !== undefined && { activePath })} storageKey={storageKey} />
-    </VaultProvider>,
-  )
-}
-
 /** A tree with one folder and one note both carrying an icon, for the icon-slot tests below. */
 function buildIconIndex(): VaultIndex {
   const inbox = note('Inbox.md', 'Inbox')
@@ -157,510 +132,259 @@ function buildIconIndex(): VaultIndex {
   }
 }
 
-/** Clicks the folder's chevron (mouse path), scoped to its treeitem so this can't accidentally hit
- * a same-testid chevron belonging to a different folder. */
-function clickChevron(name: string) {
-  const row = screen.getByRole('treeitem', { name })
-  fireEvent.click(within(row).getByTestId('vault-nav-chevron'))
+/** The row named `name`. `Tree` names each treeitem by its node. */
+function row(name: string): HTMLElement {
+  return screen.getByRole('treeitem', { name })
 }
 
-/** `element.focus()` triggers VaultNav's own delegated `onFocus` (`focusedPath`). Called as a raw
- * DOM API (not through `fireEvent`, which auto-wraps in `act()`), it needs its own `act()` so that
- * update — and the attribute-sync effect it re-runs — is flushed before the next synchronous line. */
-function focusItem(el: HTMLElement) {
-  act(() => {
-    el.focus()
+function names(): string[] {
+  return screen.getAllByRole('treeitem').map((el) => el.getAttribute('aria-label') ?? '')
+}
+
+function linkOf(name: string): HTMLAnchorElement | null {
+  return row(name).querySelector('a')
+}
+
+/** The chevron is `aria-hidden` and unnamed: the box around `Tree`'s right-pointing path. */
+function clickChevron(name: string) {
+  const box = row(name).querySelector('path[d="m6 4 4 4-4 4"]')?.closest('span')
+  if (box === null || box === undefined) throw new Error(`no chevron on ${name}`)
+  fireEvent.click(box)
+}
+
+/** A key pressed and let go: `Tree`'s engine counts the keys held. */
+async function press(element: HTMLElement, key: string, code: string) {
+  await act(async () => {
+    fireEvent.keyDown(element, { key, code })
+  })
+  await act(async () => {
+    fireEvent.keyUp(element, { key, code })
   })
 }
 
-/** Nesting depth via real DOM structure: one ancestor `[role="group"]` per level below the root.
- * `VaultNav` doesn't set an explicit `aria-level` (neither did the tree it replaced) — see the module
- * doc for why that's spec-valid rather than a regression. */
-function levelOf(el: HTMLElement): number {
-  let level = 1
-  let current = el.parentElement
-  while (current !== null) {
-    if (current.getAttribute('role') === 'group') level += 1
-    current = current.parentElement
-  }
-  return level
+const stored = (key: string): unknown => JSON.parse(localStorage.getItem(key) ?? '[]')
+
+type Extra = Partial<ComponentProps<typeof VaultNav>> & {
+  readonly storageKey: string
+  readonly hrefFor?: VaultHrefResolver
+  readonly renderIcon?: (name: string) => ReactNode
+  readonly index?: VaultIndex
 }
+
+function mount({ hrefFor, renderIcon, index, ...props }: Extra) {
+  let navigations = 0
+  const view = render(
+    <VaultProvider
+      index={index ?? buildIndex(NOTES)}
+      {...(hrefFor !== undefined && { hrefFor })}
+      {...(renderIcon !== undefined && { renderIcon })}
+    >
+      <VaultNav
+        onNavigate={() => {
+          navigations += 1
+        }}
+        {...props}
+      />
+    </VaultProvider>,
+  )
+  return { ...view, navigations: () => navigations }
+}
+
+const DEEP = 'Areas/Gaming/Wild Rift/Wild Rift.md'
 
 describe('VaultNav', () => {
   beforeEach(() => localStorage.clear())
 
-  test('renders four levels of nesting when the active path is deep', () => {
-    renderNav({
-      activePath: 'Areas/Gaming/Wild Rift/Wild Rift.md',
-      storageKey: 'nav-a',
-    })
+  test('the active note opens its ancestors, and its folder note is the folder row', () => {
+    mount({ storageKey: 'nav-deep', activePath: DEEP })
 
-    // Areas (1) -> Gaming (2) -> Wild Rift folder (3) -> Wild Rift/Runes notes (4)
-    expect(screen.getByText('Areas')).toBeDefined()
-    expect(screen.getByText('Gaming')).toBeDefined()
-    expect(screen.getByText('Runes')).toBeDefined()
-    // Rendered exactly once: the folder-note child is hidden from the child list — the folder
-    // row itself carries the "Wild Rift" label.
-    expect(screen.getAllByText('Wild Rift')).toHaveLength(1)
-  })
-
-  test('a folder note makes its folder row navigable, not a dead label', () => {
-    renderNav({
-      activePath: 'Areas/Gaming/Wild Rift/Wild Rift.md',
-      storageKey: 'nav-b',
-    })
-
-    const link = screen.getByRole('link', { name: 'Wild Rift' })
-    // Per-segment percent-encoding, `/` separators intact. Obsidian filenames legally contain `#`,
-    // `?` and `%`, all structural in a URL — an unencoded slug routes a note called `C# basics` to
-    // `/C` with a fragment and makes it unreachable. See `encodeSlugPath`.
-    expect(link.getAttribute('href')).toBe('/Areas/Gaming/Wild%20Rift/Wild%20Rift')
-  })
-
-  test('slug segments with URL-structural characters survive href round-tripping', () => {
-    renderNav({ storageKey: 'nav-encode' })
-    for (const link of screen.getAllByRole('link')) {
-      const href = link.getAttribute('href') ?? ''
-      // A raw space or `#` past the leading `/` means a segment escaped encoding.
-      expect(href).not.toContain(' ')
-      expect(href.slice(1)).not.toContain('#')
-    }
-  })
-
-  test('a folder without a folder note is a toggle-only label, not a link', () => {
-    renderNav({
-      activePath: 'Areas/Gaming/Wild Rift/Wild Rift.md',
-      storageKey: 'nav-c',
-    })
-
-    expect(screen.queryByRole('link', { name: 'Areas' })).toBeNull()
-    expect(screen.queryByRole('link', { name: 'Gaming' })).toBeNull()
+    expect(names()).toEqual([
+      'Areas',
+      'Gaming',
+      'Wild Rift',
+      'Runes',
+      'League of Legends',
+      'Reading',
+      'Inbox',
+    ])
+    expect(row('Areas').getAttribute('aria-level')).toBe('1')
+    expect(row('Runes').getAttribute('aria-level')).toBe('4')
+    expect(row('Wild Rift').getAttribute('aria-expanded')).toBe('true')
+    expect(row('Runes').getAttribute('aria-expanded')).toBeNull()
   })
 
   test('folders start collapsed with no active path', () => {
-    renderNav({ storageKey: 'nav-d' })
+    mount({ storageKey: 'nav-collapsed' })
 
-    expect(screen.getByText('Areas')).toBeDefined()
-    expect(screen.queryByText('Gaming')).toBeNull()
+    expect(names()).toEqual(['Areas', 'Inbox'])
+    expect(row('Areas').getAttribute('aria-expanded')).toBe('false')
   })
 
-  test('clicking the chevron expands a collapsed folder', () => {
-    renderNav({ storageKey: 'nav-e' })
+  test('a folder note makes its folder row a link; a folder without one has none', () => {
+    mount({ storageKey: 'nav-links', activePath: DEEP })
+
+    expect(linkOf('Wild Rift')?.getAttribute('href')).toBe('/Areas/Gaming/Wild%20Rift/Wild%20Rift')
+    expect(linkOf('Gaming')).toBeNull()
+  })
+
+  test('hrefFor may answer with a hash, or with a path that lacks its leading slash', () => {
+    mount({ storageKey: 'nav-hash', hrefFor: (n) => `#/${n.basename}` })
+    expect(linkOf('Inbox')?.getAttribute('href')).toBe('#/Inbox')
+  })
+
+  test('a relative hrefFor path is made root-relative', () => {
+    mount({ storageKey: 'nav-relative', hrefFor: (n) => `notes/${n.basename}` })
+    expect(linkOf('Inbox')?.getAttribute('href')).toBe('/notes/Inbox')
+  })
+
+  test('rows carry no menu button', () => {
+    mount({ storageKey: 'nav-nomenu', activePath: DEEP })
+
+    expect(screen.queryAllByRole('button')).toHaveLength(0)
+  })
+
+  test('selection and the active marker follow activePath, never a click', () => {
+    mount({ storageKey: 'nav-selected', activePath: 'Areas/Reading.md' })
+
+    fireEvent.click(linkOf('Inbox')!)
+
+    expect(row('Reading').getAttribute('aria-selected')).toBe('true')
+    expect(row('Reading').hasAttribute('data-active')).toBe(true)
+    expect(row('Inbox').getAttribute('aria-selected')).toBe('false')
+    expect(row('Inbox').hasAttribute('data-active')).toBe(false)
+  })
+
+  test("a folder note's path selects its folder row", () => {
+    mount({ storageKey: 'nav-selected-folder', activePath: DEEP })
+
+    expect(row('Wild Rift').getAttribute('aria-selected')).toBe('true')
+  })
+
+  test('opening a note or a folder note calls onNavigate', () => {
+    const view = mount({ storageKey: 'nav-onnavigate', activePath: DEEP })
+
+    fireEvent.click(linkOf('Inbox')!)
+    fireEvent.click(linkOf('Wild Rift')!)
+
+    expect(view.navigations()).toBe(2)
+    expect(row('Wild Rift').getAttribute('aria-expanded')).toBe('true')
+  })
+
+  test('the chevron and a page-less folder row open and close without navigating', () => {
+    const view = mount({ storageKey: 'nav-toggle' })
 
     clickChevron('Areas')
-    expect(screen.getByText('Gaming')).toBeDefined()
-  })
-
-  test('expanded state persists across remounts under the same storageKey', () => {
-    const { unmount } = renderNav({ storageKey: 'nav-persist' })
-    clickChevron('Areas')
-    expect(screen.getByText('Gaming')).toBeDefined()
-    unmount()
-
-    renderNav({ storageKey: 'nav-persist' })
-    expect(screen.getByText('Gaming')).toBeDefined()
-  })
-
-  test('a note row never carries an underline, regardless of the consumer renderLink', () => {
-    renderNav({ activePath: 'Areas/Reading.md', storageKey: 'nav-underline' })
-
-    // `VaultNav` owns its own row appearance — the label's own `.labelPlain` class is what guarantees
-    // this regardless of what the (here, default `<a>`) `renderLink` brings.
-    const label = screen.getByText('Reading')
-    expect(label.dataset['underline']).toBeUndefined()
-  })
-
-  test('the active row carries a data-active marker; an inactive row does not', () => {
-    renderNav({
-      activePath: 'Areas/Reading.md',
-      storageKey: 'nav-active-marker',
-    })
-
-    const activeRow = screen.getByText('Reading').closest('[data-active]')
-    expect(activeRow?.getAttribute('data-active')).toBe('true')
-
-    const inactiveRow = screen.getByText('Inbox').closest('[data-active]')
-    expect(inactiveRow).toBeNull()
-  })
-
-  test('clicking a note row invokes onNavigate — the demo shell wires this to close its mobile drawer', () => {
-    const index = buildIndex(NOTES)
-    const onNavigate = () => {
-      calls += 1
-    }
-    let calls = 0
-    render(
-      <VaultProvider index={index}>
-        <VaultNav storageKey="nav-onnavigate" onNavigate={onNavigate} />
-      </VaultProvider>,
-    )
-
-    fireEvent.click(screen.getByText('Inbox'))
-    expect(calls).toBe(1)
-  })
-
-  test('toggling a folder chevron does not invoke onNavigate', () => {
-    const index = buildIndex(NOTES)
-    let calls = 0
-    render(
-      <VaultProvider index={index}>
-        <VaultNav storageKey="nav-onnavigate-chevron" onNavigate={() => (calls += 1)} />
-      </VaultProvider>,
-    )
-
-    clickChevron('Areas')
-    expect(calls).toBe(0)
-  })
-
-  test('renders a real tree: role="treeitem"/"group" exist, with exact counts for the fixture', () => {
-    renderNav({
-      activePath: 'Areas/Gaming/Wild Rift/Wild Rift.md',
-      storageKey: 'nav-counts-deep',
-    })
-
-    // Areas, Gaming, League, Wild Rift (folder), Runes, Reading, Inbox — every ancestor of the
-    // active path is expanded, so all seven fixture rows are visible.
-    expect(screen.getAllByRole('treeitem')).toHaveLength(7)
-    // One group per expanded folder with children: Areas, Gaming, Wild Rift.
-    expect(screen.getAllByRole('group')).toHaveLength(3)
-  })
-
-  test('a collapsed-by-default tree renders only the top-level treeitems and no groups', () => {
-    renderNav({ storageKey: 'nav-counts-collapsed' })
-
-    expect(screen.getAllByRole('treeitem')).toHaveLength(2) // Areas, Inbox
-    expect(screen.queryAllByRole('group')).toHaveLength(0)
-  })
-
-  test('nesting depth is conveyed by real DOM structure, not an explicit aria-level', () => {
-    renderNav({
-      activePath: 'Areas/Gaming/Wild Rift/Wild Rift.md',
-      storageKey: 'nav-level',
-    })
-
-    expect(levelOf(screen.getByRole('treeitem', { name: 'Areas' }))).toBe(1)
-    expect(levelOf(screen.getByRole('treeitem', { name: 'Inbox' }))).toBe(1)
-    expect(levelOf(screen.getByRole('treeitem', { name: 'Gaming' }))).toBe(2)
-    expect(levelOf(screen.getByRole('treeitem', { name: 'Reading' }))).toBe(2)
-    expect(levelOf(screen.getByRole('treeitem', { name: 'League of Legends' }))).toBe(3)
-    expect(levelOf(screen.getByRole('treeitem', { name: 'Wild Rift' }))).toBe(3)
-    expect(levelOf(screen.getByRole('treeitem', { name: 'Runes' }))).toBe(4)
-  })
-
-  test('aria-expanded is present on folders and absent on notes (regression guard)', () => {
-    renderNav({
-      activePath: 'Areas/Gaming/Wild Rift/Wild Rift.md',
-      storageKey: 'nav-expanded-attr',
-    })
-
-    for (const name of ['Areas', 'Gaming', 'Wild Rift']) {
-      expect(screen.getByRole('treeitem', { name }).hasAttribute('aria-expanded')).toBe(true)
-    }
-    for (const name of ['League of Legends', 'Runes', 'Reading', 'Inbox']) {
-      expect(screen.getByRole('treeitem', { name }).hasAttribute('aria-expanded')).toBe(false)
-    }
-  })
-
-  test('aria-selected="true" appears exactly once, on the row matching activePath', () => {
-    renderNav({
-      activePath: 'Areas/Gaming/Wild Rift/Wild Rift.md',
-      storageKey: 'nav-selected',
-    })
-
-    const selected = screen
-      .getAllByRole('treeitem')
-      .filter((el) => el.getAttribute('aria-selected') === 'true')
-    expect(selected).toHaveLength(1)
-    expect(selected[0]).toBe(screen.getByRole('treeitem', { name: 'Wild Rift' }))
-  })
-
-  test('exactly one treeitem is tabbable at a time, defaulting to the active row', () => {
-    renderNav({ activePath: 'Areas/Reading.md', storageKey: 'nav-tabindex' })
-
-    const tabbable = document.querySelectorAll('[role="treeitem"][tabindex="0"]')
-    expect(tabbable).toHaveLength(1)
-    expect(tabbable[0]).toBe(screen.getByRole('treeitem', { name: 'Reading' }))
-  })
-
-  test('the tabbable node follows keyboard focus, not just the first root row (regression guard)', () => {
-    renderNav({ storageKey: 'nav-tabindex-follow' })
-
-    const areas = screen.getByRole('treeitem', { name: 'Areas' })
-    expect(areas.tabIndex).toBe(0)
-
-    const inbox = screen.getByRole('treeitem', { name: 'Inbox' })
-    focusItem(inbox)
-
-    expect(inbox.tabIndex).toBe(0)
-    expect(areas.tabIndex).toBe(-1)
-  })
-
-  test('the tabbable node falls back to the active row when the focused node is unmounted by an ancestor collapsing (regression guard)', () => {
-    renderNav({
-      activePath: 'Areas/Gaming/Wild Rift/Wild Rift.md',
-      storageKey: 'nav-focus-unmount',
-    })
-
-    const runes = screen.getByRole('treeitem', { name: 'Runes' })
-    focusItem(runes)
-    expect(runes.tabIndex).toBe(0)
-
-    // Collapsing `Wild Rift` by its chevron unmounts `Runes`' `<li>` without ever firing a NEW
-    // focus event (nothing else receives focus), so `focusedPath` alone would go stale here — the
-    // bug this guards against left every `<li>` at `tabIndex={-1}`, taking the tree out of the Tab
-    // order entirely.
+    expect(names()).toContain('Gaming')
+    fireEvent.click(row('Gaming'))
+    expect(names()).toContain('Wild Rift')
     clickChevron('Wild Rift')
-    expect(screen.queryByRole('treeitem', { name: 'Runes' })).toBeNull()
+    expect(names()).toContain('Runes')
 
-    const tabbable = document.querySelectorAll('[role="treeitem"][tabindex="0"]')
-    expect(tabbable).toHaveLength(1)
-    expect(tabbable[0]).toBe(screen.getByRole('treeitem', { name: 'Wild Rift' }))
+    expect(view.navigations()).toBe(0)
   })
 
-  test('clicking a note that is not activePath does not change which row is selected', () => {
-    renderNav({ activePath: 'Areas/Reading.md', storageKey: 'nav-select-click' })
+  test('expanded folders persist under storageKey and survive a remount', () => {
+    const first = mount({ storageKey: 'nav-persist' })
+    clickChevron('Areas')
+    expect(stored('nav-persist')).toEqual(['Areas'])
+    first.unmount()
 
-    const inbox = screen.getByRole('treeitem', { name: 'Inbox' })
-    fireEvent.click(inbox)
-
-    // Selection is derived from the `activePath` PROP, never held internally — a click alone (with
-    // `selectOnClick={false}` and no internal `select`/`toggleSelected` call anywhere in this file)
-    // must not move `aria-selected` on its own; only a new `activePath` from the consumer can.
-    expect(screen.getByRole('treeitem', { name: 'Reading' }).getAttribute('aria-selected')).toBe(
-      'true',
-    )
-    expect(inbox.getAttribute('aria-selected')).toBe('false')
+    mount({ storageKey: 'nav-persist' })
+    expect(row('Areas').getAttribute('aria-expanded')).toBe('true')
   })
 
-  test('ArrowDown moves focus to the next visible node', () => {
-    renderNav({ storageKey: 'nav-arrowdown' })
+  test('a stored list from before the rebuild is read as it is', () => {
+    localStorage.setItem('nav-legacy', JSON.stringify(['Areas', 'Areas/Gaming']))
+    mount({ storageKey: 'nav-legacy' })
 
-    const areas = screen.getByRole('treeitem', { name: 'Areas' })
-    focusItem(areas)
-    fireEvent.keyDown(areas, { key: 'ArrowDown', code: 'ArrowDown' })
-
-    expect(document.activeElement).toBe(screen.getByRole('treeitem', { name: 'Inbox' }))
+    expect(names()).toContain('League of Legends')
   })
 
-  test("ArrowDown from a DEEP row steps to its real neighbour, not the top folder's", () => {
-    renderNav({
-      activePath: 'Areas/Gaming/Wild Rift/Wild Rift.md',
-      storageKey: 'nav-deep-down',
+  test('a new activePath replaces the expanded folders with its ancestors', () => {
+    localStorage.setItem('nav-replace', JSON.stringify(['Areas', 'Areas/Gaming']))
+    mount({ storageKey: 'nav-replace', activePath: 'Areas/Reading.md' })
+
+    expect(stored('nav-replace')).toEqual(['Areas'])
+  })
+
+  for (const [label, key, code] of [
+    ['Enter', 'Enter', 'Enter'],
+    ['Space', ' ', 'Space'],
+  ] as const) {
+    test(`${label} opens and closes a folder without a folder note`, async () => {
+      const view = mount({ storageKey: `nav-key-${label}` })
+
+      await press(row('Areas'), key, code)
+      expect(row('Areas').getAttribute('aria-expanded')).toBe('true')
+      expect(names()).toContain('Gaming')
+      expect(stored(`nav-key-${label}`)).toEqual(['Areas'])
+
+      await press(row('Areas'), key, code)
+      expect(row('Areas').getAttribute('aria-expanded')).toBe('false')
+      expect(view.navigations()).toBe(0)
     })
+  }
 
-    // `Runes` is four levels down, so its `<li>` is nested inside the `<li>`s for `Wild Rift`,
-    // `Gaming` and `Areas`. `VaultNav` stops propagation on the FIRST handler that
-    // sees the matching `code` — the deepest one, since that's where the DOM event originates — so
-    // this never risks the old hand-rolled bug (every ancestor's `onFocus` reporting itself,
-    // outermost last) at all.
-    const runes = screen.getByRole('treeitem', { name: 'Runes' })
-    focusItem(runes)
-    fireEvent.keyDown(runes, { key: 'ArrowDown', code: 'ArrowDown' })
+  test('Enter on a note follows its link', async () => {
+    const view = mount({ storageKey: 'nav-enter-note' })
 
-    expect(document.activeElement).toBe(screen.getByRole('treeitem', { name: 'League of Legends' }))
+    await press(row('Areas'), 'ArrowDown', 'ArrowDown')
+    await press(row('Inbox'), 'Enter', 'Enter')
+
+    expect(view.navigations()).toBe(1)
+    expect(stored('nav-enter-note')).not.toContain('Inbox.md')
   })
 
-  test('ArrowUp moves focus to the previous visible node', () => {
-    renderNav({ storageKey: 'nav-arrowup' })
+  test('counts show on folder rows only when asked for', () => {
+    const view = mount({ storageKey: 'nav-count-off' })
+    expect(row('Areas').textContent).toBe('Areas')
+    view.unmount()
 
-    const inbox = screen.getByRole('treeitem', { name: 'Inbox' })
-    focusItem(inbox)
-    fireEvent.keyDown(inbox, { key: 'ArrowUp', code: 'ArrowUp' })
-
-    expect(document.activeElement).toBe(screen.getByRole('treeitem', { name: 'Areas' }))
+    mount({ storageKey: 'nav-count-on', showCounts: true })
+    expect(row('Areas').textContent).toBe('Areas4')
+    expect(row('Inbox').textContent).toBe('Inbox')
   })
 
-  test('ArrowRight expands a collapsed folder', () => {
-    renderNav({ storageKey: 'nav-arrowright' })
-
-    const areas = screen.getByRole('treeitem', { name: 'Areas' })
-    focusItem(areas)
-    fireEvent.keyDown(areas, { key: 'ArrowRight', code: 'ArrowRight' })
-
-    expect(screen.getByText('Gaming')).toBeDefined()
-  })
-
-  test('ArrowLeft collapses an expanded folder', () => {
-    renderNav({ storageKey: 'nav-arrowleft' })
-
-    const areas = screen.getByRole('treeitem', { name: 'Areas' })
-    focusItem(areas)
-    fireEvent.keyDown(areas, { key: 'ArrowRight', code: 'ArrowRight' })
-    expect(screen.getByText('Gaming')).toBeDefined()
-
-    fireEvent.keyDown(areas, { key: 'ArrowLeft', code: 'ArrowLeft' })
-    expect(screen.queryByText('Gaming')).toBeNull()
-  })
-
-  test('ArrowRight on a leaf note does not leak its path into the persisted expanded set', () => {
-    renderNav({ storageKey: 'nav-arrowright-leaf' })
-
-    // ArrowRight handling must not call `expand()` on a focused leaf note —
-    // no `hasChildren` guard inside `TreeNode` itself. `handleExpandedStateChange`'s folder filter
-    // is what keeps that from surviving into the persisted `expanded` array.
-    const inbox = screen.getByRole('treeitem', { name: 'Inbox' })
-    focusItem(inbox)
-    fireEvent.keyDown(inbox, { key: 'ArrowRight', code: 'ArrowRight' })
-
-    const stored: unknown = JSON.parse(localStorage.getItem('nav-arrowright-leaf') ?? '[]')
-    expect(stored).not.toContain('Inbox.md')
-  })
-
-  test('Enter on an expanded folder without a folder note collapses it and navigates nowhere', () => {
-    let navigations = 0
-    render(
-      <VaultProvider index={buildIndex(NOTES)}>
-        <VaultNav
-          activePath="Areas/Gaming/League.md"
-          storageKey="nav-enter-expanded-plain"
-          onNavigate={() => {
-            navigations += 1
-          }}
-        />
-      </VaultProvider>,
-    )
-
-    // Gaming has no folder note, so Enter toggles it. Its first descendant note's anchor sits inside
-    // the same `li`, which a whole-row lookup would click instead.
-    const gaming = screen.getByRole('treeitem', { name: 'Gaming' })
-    expect(gaming.getAttribute('aria-expanded')).toBe('true')
-    focusItem(gaming)
-    fireEvent.keyDown(gaming, { key: 'Enter', code: 'Enter' })
-
-    expect(gaming.getAttribute('aria-expanded')).toBe('false')
-    expect(navigations).toBe(0)
-  })
-
-  test('Space on a leaf note does not toggle it or leak its path into the persisted expanded set', () => {
-    renderNav({ storageKey: 'nav-space-leaf' })
-
-    // `expandOnSpace={false}` on `<Tree>` is what lets Space bubble to `useTreeKeyboardExtras`'s own
-    // handler at all — that handler's `toggleIfFolder` is the guard under test here.
-    const inbox = screen.getByRole('treeitem', { name: 'Inbox' })
-    focusItem(inbox)
-    fireEvent.keyDown(inbox, { key: ' ' })
-
-    const stored: unknown = JSON.parse(localStorage.getItem('nav-space-leaf') ?? '[]')
-    expect(stored).not.toContain('Inbox.md')
-  })
-
-  test('Home jumps to the first visible node', () => {
-    renderNav({
-      activePath: 'Areas/Gaming/Wild Rift/Wild Rift.md',
-      storageKey: 'nav-home',
-    })
-
-    const runes = screen.getByRole('treeitem', { name: 'Runes' })
-    focusItem(runes)
-    fireEvent.keyDown(runes, { key: 'Home' })
-
-    expect(document.activeElement).toBe(screen.getByRole('treeitem', { name: 'Areas' }))
-  })
-
-  test('End jumps to the last visible node', () => {
-    renderNav({
-      activePath: 'Areas/Gaming/Wild Rift/Wild Rift.md',
-      storageKey: 'nav-end',
-    })
-
-    const areas = screen.getByRole('treeitem', { name: 'Areas' })
-    focusItem(areas)
-    fireEvent.keyDown(areas, { key: 'End' })
-
-    expect(document.activeElement).toBe(screen.getByRole('treeitem', { name: 'Inbox' }))
-  })
-
-  test('type-ahead focuses the first visible node whose name starts with the typed character', () => {
-    renderNav({ storageKey: 'nav-typeahead' })
-
-    const areas = screen.getByRole('treeitem', { name: 'Areas' })
-    focusItem(areas)
-    fireEvent.keyDown(areas, { key: 'i' })
-
-    expect(document.activeElement).toBe(screen.getByRole('treeitem', { name: 'Inbox' }))
-  })
-
-  describe('chevron slot', () => {
-    test('a supplied renderChevron is used for a folder chevron', () => {
-      render(
-        <VaultProvider
-          index={buildIndex(NOTES)}
-          renderChevron={() => <span data-testid="custom-chevron" />}
-        >
-          <VaultNav storageKey="nav-chevron-custom" />
-        </VaultProvider>,
-      )
-
-      const areas = screen.getByRole('treeitem', { name: 'Areas' })
-      expect(within(areas).getByTestId('custom-chevron')).toBeDefined()
-    })
-
-    test('omitting renderChevron falls back to the built-in SVG chevron', () => {
-      renderNav({ storageKey: 'nav-chevron-default' })
-
-      const areas = screen.getByRole('treeitem', { name: 'Areas' })
-      const chevron = within(areas).getByTestId('vault-nav-chevron')
-      expect(chevron.querySelector('svg')).not.toBeNull()
-    })
+  test('the active row is scrolled into view', async () => {
+    const original = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollIntoView')
+    const scrolled: string[] = []
+    HTMLElement.prototype.scrollIntoView = function (this: HTMLElement) {
+      scrolled.push(this.getAttribute('aria-label') ?? '')
+    }
+    try {
+      mount({ storageKey: 'nav-scroll', activePath: 'Areas/Reading.md' })
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 50))
+      })
+      expect(scrolled.at(-1)).toBe('Reading')
+    } finally {
+      if (original) Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', original)
+      else Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView')
+    }
   })
 
   describe('icon slot', () => {
-    const renderIcon = (iconName: string) => (
-      <span data-testid={`icon-${iconName}`}>{iconName}</span>
-    )
+    const renderIcon = (iconName: string) => <span data-testid={`icon-${iconName}`} />
 
-    test('renders the icon when both renderIcon and the node icon are present', () => {
-      render(
-        <VaultProvider index={buildIconIndex()} renderIcon={renderIcon}>
-          <VaultNav storageKey="nav-icon-present" />
-        </VaultProvider>,
-      )
+    test('draws the consumer glyph for a node that has an Iconize name', () => {
+      mount({ storageKey: 'nav-icon', index: buildIconIndex(), renderIcon })
 
-      expect(screen.getByTestId('icon-LiInbox')).toBeDefined()
+      expect(row('Inbox').querySelector('[data-testid="icon-LiInbox"]')).not.toBeNull()
+      expect(row('Areas').querySelector('[data-testid="icon-LiLightbulb"]')).not.toBeNull()
     })
 
-    test('falls back to the built-in icon for a node with no Iconize icon, even when renderIcon is supplied', () => {
-      render(
-        <VaultProvider index={buildIconIndex()} renderIcon={renderIcon}>
-          <VaultNav storageKey="nav-icon-no-node-icon" />
-        </VaultProvider>,
-      )
+    test('keeps the tree glyph when the renderer draws nothing for a name', () => {
+      mount({ storageKey: 'nav-icon-unknown', index: buildIconIndex(), renderIcon: () => null })
 
-      // Expand 'Areas' (which has an icon) so its child 'Engineering' (which does NOT) is visible.
-      clickChevron('Areas')
-      const engineering = screen.getByRole('treeitem', { name: 'Engineering' })
-      expect(engineering).toBeDefined()
-      // Exactly 'Areas' (LiLightbulb) and 'Inbox' (LiInbox) carry the CONSUMER icon — 'Engineering'
-      // contributes none of those, but still gets the package's own built-in fallback glyph.
-      expect(screen.getAllByTestId(/^icon-/)).toHaveLength(2)
-      expect(engineering.querySelector('svg')).not.toBeNull()
+      expect(row('Inbox').querySelector('svg')).not.toBeNull()
     })
 
-    test('falls back to the built-in icon when the node has an icon but no renderIcon was supplied', () => {
-      render(
-        <VaultProvider index={buildIconIndex()}>
-          <VaultNav storageKey="nav-icon-no-renderer" />
-        </VaultProvider>,
-      )
+    test('a folder holding only its folder note still reads as a folder', () => {
+      const only = note('Solo/Solo.md', 'Solo')
+      mount({ storageKey: 'nav-solo', index: buildIndex([only]) })
 
-      expect(screen.queryByTestId(/^icon-/)).toBeNull()
-      expect(screen.getByRole('treeitem', { name: 'Inbox' }).querySelector('svg')).not.toBeNull()
-    })
-
-    test('the icon is aria-hidden and does not contribute to the row accessible name', () => {
-      render(
-        <VaultProvider index={buildIconIndex()} renderIcon={renderIcon}>
-          <VaultNav storageKey="nav-icon-aria" />
-        </VaultProvider>,
-      )
-
-      const icon = screen.getByTestId('icon-LiInbox')
-      expect(icon.closest('[aria-hidden="true"]')).not.toBeNull()
-
-      // The row's accessible name comes from content ("name from content" for `role="treeitem"`,
-      // since chevron and icon both stay `aria-hidden`) — it must not also read "LiInbox" from the
-      // hidden icon span.
-      expect(screen.getByRole('treeitem', { name: 'Inbox' })).toBeDefined()
+      expect(row('Solo').getAttribute('aria-expanded')).toBeNull()
+      expect(row('Solo').querySelector('path')?.getAttribute('d')).toStartWith('M1.75 4.25')
     })
   })
 })

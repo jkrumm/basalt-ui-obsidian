@@ -1,14 +1,10 @@
 /*
- * Shared row chrome for every panel in `src/panels/` — the SAME metrics as `vault-nav.module.css`
- * (row height, hover/active tint, focus ring; see that file's own doc for the full rationale on
- * each), duplicated here rather than imported because panels are plain flat lists, not a tree:
- * there is no `<li role="treeitem">`/roving-tabindex layer to hang a `.item:focus-visible > .row`
- * rule off. A panel row's OWN interactive child — a rendered `<a>` for a navigable row, a real
+ * Shared row chrome for every panel in `src/panels/`. Panels are plain flat lists, not the tree
+ * (`VaultNav` draws its rows with basalt-ui's `Tree`). A panel row's OWN interactive child — a rendered `<a>` for a navigable row, a real
  * `<button>` for a toggle/filter row — is what actually receives keyboard focus, so the focus ring
  * lives directly on `.anchorReset a` / `[data-row='button']` instead.
  *
- * `--vault-panel-hover-ink` mirrors `vault-nav.module.css`'s `--vault-nav-hover-ink` trick: `.row`
- * sets it on `:hover`, and `note-list.tsx`'s title color reads it via `var(--vault-panel-hover-ink,
+ * `--vault-panel-hover-ink`: `.row` sets it on `:hover`, and `note-list.tsx`'s title color reads it via `var(--vault-panel-hover-ink,
  * <resting shade>)` so an ancestor's hover reaches a descendant's inline `color` through the normal
  * custom-property cascade.
  */
@@ -47,9 +43,7 @@
   --vault-panel-hover-ink: var(--basalt-ink);
 }
 
-/* Same neutral-fill treatment as `vault-nav.module.css`'s `.row[data-active='true']` — a position
- * marker, not a call to action. See that file's own doc for why an accent tint is deliberately
- * avoided here. */
+/* The active row is a neutral fill, not an accent tint: a position marker, not a call to action. */
 .row[data-active='true'] {
   background-color: var(--basalt-selected);
 }

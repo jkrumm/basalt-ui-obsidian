@@ -23,7 +23,7 @@ import type { VaultHrefResolver, VaultLinkRenderer } from 'basalt-ui-obsidian'
 import { SidebarPanels } from '../components/sidebar-panels'
 import { VAULT_NAV } from '../lib/nav'
 import { useVaultIndexQuery } from '../lib/vault-data'
-import { renderVaultChevron, renderVaultIcon } from '../lib/vault-icons'
+import { renderVaultIcon } from '../lib/vault-icons'
 import { VaultPalette } from '../lib/vault-palette'
 
 // Mirrors VaultProvider's own default (context.tsx) explicitly, so the URL shape stays a documented
@@ -89,7 +89,6 @@ function RootLayout() {
       hrefFor={hrefFor}
       renderLink={renderLink}
       renderIcon={renderVaultIcon}
-      renderChevron={renderVaultChevron}
     >
       <AppShell
         brand={{ name: 'Brain' }}

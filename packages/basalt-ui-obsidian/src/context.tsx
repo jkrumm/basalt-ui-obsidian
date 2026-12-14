@@ -5,15 +5,15 @@
  * at build time and rehydrates it with `fromVaultBundle`, so the provider takes an already-built
  * `VaultIndex` and adds the things a renderer needs on top of it: how a note path becomes a URL
  * (`hrefFor`), how a URL becomes a link element in whatever router the host app uses (`renderLink`),
- * how a `VaultTreeNode.icon` name becomes an element (`renderIcon`), and how a folder's expand/
- * collapse chevron is drawn (`renderChevron`). All four are consumer-supplied — this package stays
- * router-agnostic AND icon-library-agnostic, the same way basalt-ui's `LinkComponent` seam does for routing.
- * `renderIcon` has no default (unlike `renderLink`'s plain `<a>`): there is no icon-library-free
- * fallback for a per-node Iconize icon, so a missing seam or a missing icon both mean "render
- * nothing" for THAT slot — see `vault-nav.tsx`'s row-icon slot, which then falls back to a small
- * built-in folder/note glyph so every row still gets an icon. `renderChevron` similarly has a
- * built-in default (a hand-drawn inline SVG, no library), so a consumer that doesn't wire it still
- * gets a real vector chevron instead of the raw Unicode glyph the old `VaultNav` rendered.
+ * and how a `VaultTreeNode.icon` name becomes an element (`renderIcon`). All three are
+ * consumer-supplied — this package stays router-agnostic AND icon-library-agnostic, the same way
+ * basalt-ui's `LinkComponent` seam does for routing. `renderIcon` has no default (unlike
+ * `renderLink`'s plain `<a>`): there is no icon-library-free fallback for a per-node Iconize icon,
+ * so a missing seam or a missing icon both mean "nothing of the consumer's" for that slot, and
+ * `VaultNav` draws basalt-ui's own folder or file glyph.
+ *
+ * `VaultNav` is the one exception to `renderLink`: its rows are basalt-ui's `Tree`, which links
+ * through the `LinkComponent` on `BasaltProvider`.
  */
 import { createContext, use, useMemo } from 'react'
 import type { ReactNode } from 'react'
@@ -28,9 +28,8 @@ export type VaultLinkRenderer = (href: string, children: ReactNode) => ReactNode
 /** Renders a `VaultTreeNode.icon` name (an Iconize id like `LiCamera`) as an element. */
 export type VaultIconRenderer = (iconName: string) => ReactNode
 
-/** Renders a folder row's expand/collapse chevron. Rotation on expand is `VaultNav`'s own concern
- * (a CSS transform on the wrapping box), so this only ever needs to draw the resting, right-pointing
- * glyph. `undefined` falls back to `VaultNav`'s built-in inline-SVG chevron — see the module doc. */
+/** @deprecated Not read since `VaultNav` draws its rows with basalt-ui's `Tree`, which has its own
+ * chevron. Kept so a consumer that passes it still compiles. */
 export type VaultChevronRenderer = () => ReactNode
 
 export type VaultContextValue = {
@@ -39,7 +38,7 @@ export type VaultContextValue = {
   readonly renderLink: VaultLinkRenderer
   /** `undefined` when the consumer supplied none — see the module doc for why there's no default. */
   readonly renderIcon: VaultIconRenderer | undefined
-  /** `undefined` when the consumer supplied none — `VaultNav` falls back to a built-in chevron. */
+  /** @deprecated See {@link VaultChevronRenderer}. */
   readonly renderChevron: VaultChevronRenderer | undefined
   /**
    * Resolves a raw wikilink target from a note to a complete href, anchor included, or `undefined`
@@ -61,15 +60,15 @@ export type VaultProviderProps = {
   readonly index: VaultIndex
   /** Default: `/${note.slug}` with the anchor slugged via the note's own heading slugs. */
   readonly hrefFor?: VaultHrefResolver
-  /** Default: a plain `<a href>`. Supply a router `<Link>` for client-side navigation. */
+  /** Default: a plain `<a href>`. Supply a router `<Link>` for client-side navigation. `VaultNav`
+   * does not read it: give `BasaltProvider` a `link` (`routerDefaults().link`) for its rows. */
   readonly renderLink?: VaultLinkRenderer
   /**
-   * Default: no icon is rendered at all. Obsidian doesn't reserve icon space for a node its own
-   * Iconize plugin has no entry for, and neither does this package — omit this prop and every
-   * `VaultNav` row falls back to exactly today's icon-free layout.
+   * Default: `VaultNav` draws basalt-ui's own folder or file glyph. The same glyph stands in for a
+   * name this renderer returns nothing for.
    */
   readonly renderIcon?: VaultIconRenderer
-  /** Default: `VaultNav`'s own built-in inline-SVG chevron — see the module doc. */
+  /** @deprecated See {@link VaultChevronRenderer}. */
   readonly renderChevron?: VaultChevronRenderer
   /**
    * Maps an image embed (`![[file.svg]]`) in the note at `fromPath` to the URL serving the file.
