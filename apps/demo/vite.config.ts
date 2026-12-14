@@ -6,7 +6,6 @@ import { basalt } from 'basalt-ui/vite'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 import { imageRuntimeCaching } from './vite-plugins/image-runtime-cache'
-import { iosStatusBarFix } from './vite-plugins/ios-status-bar'
 import { vaultData } from './vite-plugins/vault-data'
 
 // The demo aliases the workspace package to its src/, one mapping resolving every subpath
@@ -38,6 +37,8 @@ export default defineConfig({
         name: 'Brain — Vault Reader',
         shortName: 'Brain',
         description: 'A read-only, offline-capable reader for an Obsidian vault.',
+        // Light content over the dark UI, drawn under the iOS status bar (basalt-ui >= 3.27.0).
+        statusBarStyle: 'black-translucent',
         display: 'standalone',
         icons: [
           { src: '/favicon.svg', type: 'image/svg+xml', rel: 'icon' },
@@ -94,8 +95,5 @@ export default defineConfig({
         },
       },
     }),
-    // Runs after `basalt()` regardless of array position (order: 'post') — see
-    // vite-plugins/ios-status-bar.ts for why this can't instead be an `app` option.
-    iosStatusBarFix(),
   ],
 })
