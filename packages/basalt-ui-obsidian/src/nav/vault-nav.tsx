@@ -81,11 +81,11 @@ function expandedStore(key: string) {
   return persisted<readonly string[]>(key, {
     version: 1,
     initial: [],
-    legacy: { key, parse: parseExpanded },
+    legacy: { key, parse: parseStoredPaths },
   })
 }
 
-function parseExpanded(raw: string): readonly string[] {
+export function parseStoredPaths(raw: string): readonly string[] {
   try {
     const parsed: unknown = JSON.parse(raw)
     return Array.isArray(parsed) ? parsed.filter((p): p is string => typeof p === 'string') : []

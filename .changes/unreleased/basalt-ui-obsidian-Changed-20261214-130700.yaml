@@ -1,0 +1,7 @@
+project: basalt-ui-obsidian
+kind: Changed
+body: >-
+  The vault nav's expanded folders, the bookmarks' collapsed groups and the recently-viewed log are
+  stored through basalt-ui's `persisted` under `basalt:<key>`. A list an earlier version wrote as raw JSON
+  under its old `localStorage` key is still read until the first change; that raw key is no longer written.
+time: 2026-12-14T13:07:00.000000+01:00

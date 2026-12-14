@@ -1,7 +1,6 @@
 /**
  * `useRecentlyViewed` / `recordNoteView` — dedupe (a re-view moves an entry to the front instead of
- * duplicating it), the 100-entry cap, and same-tab reactivity (the module doc's own "a bare
- * `useState` initializer would render stale" concern).
+ * duplicating it), the 100-entry cap, and same-tab reactivity.
  *
  * Both functions share ONE module-level store for the whole test file (`use-recently-viewed.ts`'s
  * own design — see its doc), so tests below deliberately use UNIQUE paths per test rather than

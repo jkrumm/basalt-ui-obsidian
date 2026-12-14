@@ -14,7 +14,7 @@ import type { VaultBookmark, VaultTreeNode } from '../core/index.js'
 import { persisted, useControl } from 'basalt-ui'
 import { Pressable } from 'basalt-ui/ui/button'
 import { useVault } from '../context.js'
-import { countNotes, folderNoteOf } from '../nav/vault-nav.js'
+import { countNotes, folderNoteOf, parseStoredPaths } from '../nav/vault-nav.js'
 import { NoteRow } from './note-list.js'
 import classes from './panel.module.css'
 
@@ -27,23 +27,11 @@ export type VaultBookmarksPanelProps = {
 
 const STORAGE_KEY = 'basalt-ui-obsidian:bookmarks-collapsed'
 
-/** A raw list an earlier version wrote under the same key; malformed JSON reads as nothing collapsed. */
-function parseCollapsed(raw: string): readonly string[] {
-  try {
-    const parsed: unknown = JSON.parse(raw)
-    return Array.isArray(parsed)
-      ? parsed.filter((entry): entry is string => typeof entry === 'string')
-      : []
-  } catch {
-    return []
-  }
-}
-
 /** The collapsed positions, one `persisted` store; `legacy` keeps an earlier version's list readable. */
 const collapsedStore = persisted<readonly string[]>(STORAGE_KEY, {
   version: 1,
   initial: [],
-  legacy: { key: STORAGE_KEY, parse: parseCollapsed },
+  legacy: { key: STORAGE_KEY, parse: parseStoredPaths },
 })
 
 /** Walks `root` by folder-path segments to find the `VaultTreeNode` a `folder`-type bookmark points
