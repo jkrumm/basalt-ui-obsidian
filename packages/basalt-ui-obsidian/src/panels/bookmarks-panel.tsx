@@ -3,15 +3,15 @@
  * Four bookmark kinds, four treatments — see `VaultBookmarkNode` below for each. A `group` nests
  * arbitrarily; every other kind is a leaf.
  *
- * Collapsed-group state persists to `localStorage` under `basalt-ui-obsidian:bookmarks-collapsed`,
+ * Collapsed-group state persists in a `persisted` store under `basalt-ui-obsidian:bookmarks-collapsed`,
  * keyed by POSITION (`'0'`, `'0.2'`, `'0.2.1'`, …) rather than by title — two groups can share a
  * title, and an untitled group falls back to `'Group'` entirely, so title is not a stable identity.
  * Position IS stable across reloads of the SAME `bookmarks.json`, which is the only case this needs
  * to survive; a reordered or edited bookmarks.json invalidating some stale collapsed keys is a
  * harmless no-op (an unknown key in the set just never matches a `nodeKey` again).
  */
-import { useState } from 'react'
 import type { VaultBookmark, VaultTreeNode } from '../core/index.js'
+import { persisted, useControl } from 'basalt-ui'
 import { Pressable } from 'basalt-ui/ui/button'
 import { useVault } from '../context.js'
 import { countNotes, folderNoteOf } from '../nav/vault-nav.js'
@@ -27,30 +27,24 @@ export type VaultBookmarksPanelProps = {
 
 const STORAGE_KEY = 'basalt-ui-obsidian:bookmarks-collapsed'
 
-/** Guarded for SSR (`typeof window`) and private-mode Safari / quota-exceeded (`try`/`catch`) — same
- * two guards `use-recently-viewed.ts` applies to its own `localStorage` reads/writes. */
-function loadCollapsed(): ReadonlySet<string> {
-  if (typeof window === 'undefined') return new Set()
+/** A raw list an earlier version wrote under the same key; malformed JSON reads as nothing collapsed. */
+function parseCollapsed(raw: string): readonly string[] {
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY)
-    if (raw === null) return new Set()
     const parsed: unknown = JSON.parse(raw)
-    if (!Array.isArray(parsed)) return new Set()
-    return new Set(parsed.filter((entry): entry is string => typeof entry === 'string'))
+    return Array.isArray(parsed)
+      ? parsed.filter((entry): entry is string => typeof entry === 'string')
+      : []
   } catch {
-    return new Set()
+    return []
   }
 }
 
-function saveCollapsed(keys: ReadonlySet<string>): void {
-  if (typeof window === 'undefined') return
-  try {
-    // oxlint-disable-next-line basalt/data-primitive -- a raw JSON list under this package's own key, outside basalt's `basalt:` storage envelope; a consumer reads it back as-is
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify([...keys]))
-  } catch {
-    // quota exceeded / private-mode Safari — the collapsed set just doesn't persist this session
-  }
-}
+/** The collapsed positions, one `persisted` store; `legacy` keeps an earlier version's list readable. */
+const collapsedStore = persisted<readonly string[]>(STORAGE_KEY, {
+  version: 1,
+  initial: [],
+  legacy: { key: STORAGE_KEY, parse: parseCollapsed },
+})
 
 /** Walks `root` by folder-path segments to find the `VaultTreeNode` a `folder`-type bookmark points
  * at — `''` (the vault root) resolves to `root` itself. `undefined` means the bookmarked folder no
@@ -194,17 +188,14 @@ export function VaultBookmarksPanel({
   onOpenSearch,
 }: VaultBookmarksPanelProps) {
   const { index } = useVault()
-  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(loadCollapsed)
+  const [collapsedList] = useControl(collapsedStore)
+  const collapsed: ReadonlySet<string> = new Set(collapsedList)
 
-  // Computed from `collapsed` directly, not inside the `setCollapsed` updater: React deliberately
-  // double-invokes a functional updater under StrictMode, which would fire `saveCollapsed` — and its
-  // `localStorage` write — twice per click if it lived there.
   const toggle = (key: string): void => {
     const next = new Set(collapsed)
     if (next.has(key)) next.delete(key)
     else next.add(key)
-    setCollapsed(next)
-    saveCollapsed(next)
+    collapsedStore.set([...next])
   }
 
   if (index.bookmarks.length === 0) {

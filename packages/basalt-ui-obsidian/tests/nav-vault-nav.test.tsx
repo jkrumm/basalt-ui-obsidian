@@ -162,7 +162,9 @@ async function press(element: HTMLElement, key: string, code: string) {
   })
 }
 
-const stored = (key: string): unknown => JSON.parse(localStorage.getItem(key) ?? '[]')
+/** The expanded list as the nav wrote it: the `persisted` envelope under `basalt:<key>`. */
+const stored = (key: string): unknown =>
+  (JSON.parse(localStorage.getItem(`basalt:${key}`) ?? '{"value":[]}') as { value: unknown }).value
 
 type Extra = Partial<ComponentProps<typeof VaultNav>> & {
   readonly storageKey: string

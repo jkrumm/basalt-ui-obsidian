@@ -44,4 +44,16 @@ describe('useRecentlyViewed / recordNoteView', () => {
 
     expect(result.current[0]?.path).toBe('same-tab-live.md')
   })
+
+  test('a list an earlier version wrote under the raw key is still read', () => {
+    localStorage.removeItem('basalt:basalt-ui-obsidian:recent-views')
+    localStorage.setItem(
+      'basalt-ui-obsidian:recent-views',
+      JSON.stringify([{ path: 'legacy-note.md', at: 1 }]),
+    )
+
+    const { result } = renderHook(() => useRecentlyViewed())
+
+    expect(result.current[0]?.path).toBe('legacy-note.md')
+  })
 })

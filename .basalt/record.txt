@@ -5,9 +5,6 @@ seam tree-row packages/basalt-ui-obsidian/src/nav/vault-nav.tsx
 seam tree-row packages/basalt-ui-obsidian/src/nav/vault-nav.tsx
 waiver basalt/control-home packages/basalt-ui-obsidian/src/panels/recent-panel.tsx -- a panel-local two-way view switch; no field store owns it
 waiver basalt/control-home packages/basalt-ui-obsidian/src/panels/tags-panel.tsx -- a panel-local filter box over an in-memory list; no field store owns it
-waiver basalt/data-primitive packages/basalt-ui-obsidian/src/nav/vault-nav.tsx -- a raw JSON list under a consumer-chosen key, outside basalt's `basalt:` storage envelope; existing readers keep their stored paths
-waiver basalt/data-primitive packages/basalt-ui-obsidian/src/panels/bookmarks-panel.tsx -- a raw JSON list under this package's own key, outside basalt's `basalt:` storage envelope; a consumer reads it back as-is
-waiver basalt/data-primitive packages/basalt-ui-obsidian/src/panels/use-recently-viewed.ts -- a raw JSON list under this package's own key, outside basalt's `basalt:` storage envelope; existing readers keep their history
 waiver basalt/primitive-bypass packages/basalt-ui-obsidian/src/render/obsidian-components.tsx -- unreachable fallback for markdown-authored HTML; see the comment above
 waiver basalt/router-search apps/demo/src/lib/navigate-to-search.ts -- the route's only search key is `q`; no field handle owns it
 waiver basalt/untrusted-markdown packages/basalt-ui-obsidian/src/render/note-view.tsx -- the body is the owner's own vault text, not model output; the Obsidian markers must survive the sanitizer (trusted tier)

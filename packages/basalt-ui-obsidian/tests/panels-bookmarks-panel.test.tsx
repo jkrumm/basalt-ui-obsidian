@@ -80,4 +80,19 @@ describe('VaultBookmarksPanel', () => {
 
     expect(screen.getByText(/Obsidian's own bookmarks pane/)).toBeDefined()
   })
+
+  test('a collapsed list an earlier version wrote under the raw key is still read', () => {
+    localStorage.removeItem('basalt:basalt-ui-obsidian:bookmarks-collapsed')
+    localStorage.setItem('basalt-ui-obsidian:bookmarks-collapsed', JSON.stringify(['0']))
+
+    renderPanel(
+      buildIndex(
+        [note('a.md', 'Alpha')],
+        [{ type: 'group', title: 'Favorites', items: [{ type: 'file', path: 'a.md' }] }],
+      ),
+    )
+
+    expect(screen.getByText('Favorites')).toBeDefined()
+    expect(screen.queryByText('Alpha')).toBeNull()
+  })
 })

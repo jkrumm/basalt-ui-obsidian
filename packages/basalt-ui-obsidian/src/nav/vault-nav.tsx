@@ -8,13 +8,13 @@
  * - **Folder notes.** A folder containing `{folderName}.md` is itself navigable: the folder-note
  *   child is hidden and the folder row links to it. A folder without one only opens and closes.
  * - **Selection** is derived from `activePath`, never held: a click alone does not move it.
- * - **Expanded folders** persist to `localStorage` under `storageKey`; a new `activePath` REPLACES
+ * - **Expanded folders** persist in a `persisted` store under `storageKey`; a new `activePath` REPLACES
  *   them with its ancestors, so a folder opened while reading one note does not stay open forever.
  * - **Links.** `Tree` renders through the `LinkComponent` installed on `BasaltProvider`, not
  *   through `VaultProvider`'s `renderLink`: without `BasaltProvider link` a row is a plain anchor.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { externalHref, inAppHref } from 'basalt-ui'
+import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { externalHref, inAppHref, persisted, useControl } from 'basalt-ui'
 import type { IconComponent, LinkHref } from 'basalt-ui'
 import { Tree } from 'basalt-ui/ui/tree'
 import type { VaultNote, VaultTreeNode } from '../core/index.js'
@@ -27,7 +27,7 @@ const SCROLL_FRAMES = 30
 
 export type VaultNavProps = {
   readonly activePath?: string
-  /** localStorage key for the persisted expanded-folder set. */
+  /** Key of the persisted expanded-folder store; a list an earlier version wrote under it is still read. */
   readonly storageKey?: string
   /** Layout only, on the tree's frame: a height bound makes the tree scroll itself. */
   readonly className?: string
@@ -75,42 +75,23 @@ function sameMembers(a: readonly string[], b: readonly string[]): boolean {
   return b.every((path) => set.has(path))
 }
 
-/** The persisted expanded-folder list: one localStorage key holding a JSON `string[]`, read at first
- * render (no flash of collapsed), written on every change. A blocked or throwing storage keeps the
- * choice in memory for the session. */
-function useStoredPaths(
-  key: string,
-  fallback: readonly string[],
-): [readonly string[], (update: (prev: readonly string[]) => readonly string[]) => void] {
-  const [value, setValue] = useState<readonly string[]>(() => {
-    try {
-      const raw = localStorage.getItem(key)
-      if (raw === null) return fallback
-      const parsed: unknown = JSON.parse(raw)
-      return Array.isArray(parsed)
-        ? parsed.filter((p): p is string => typeof p === 'string')
-        : fallback
-    } catch {
-      return fallback
-    }
+/** The persisted expanded-folder list: one `persisted` store per `storageKey`, read at first render (no
+ * flash of collapsed). A raw JSON list an earlier version wrote under that key is read until the first write. */
+function expandedStore(key: string) {
+  return persisted<readonly string[]>(key, {
+    version: 1,
+    initial: [],
+    legacy: { key, parse: parseExpanded },
   })
-  const update = useCallback(
-    (fn: (prev: readonly string[]) => readonly string[]) => {
-      setValue((prev) => {
-        const next = fn(prev)
-        if (next === prev) return prev
-        try {
-          // oxlint-disable-next-line basalt/data-primitive -- a raw JSON list under a consumer-chosen key, outside basalt's `basalt:` storage envelope; existing readers keep their stored paths
-          localStorage.setItem(key, JSON.stringify(next))
-        } catch {
-          // Storage blocked: the choice stays in memory for this session.
-        }
-        return next
-      })
-    },
-    [key],
-  )
-  return [value, update]
+}
+
+function parseExpanded(raw: string): readonly string[] {
+  try {
+    const parsed: unknown = JSON.parse(raw)
+    return Array.isArray(parsed) ? parsed.filter((p): p is string => typeof p === 'string') : []
+  } catch {
+    return []
+  }
 }
 
 /** One tree row: `id` is the vault-relative path. */
@@ -243,27 +224,24 @@ export function VaultNav({
   )
   const consumerIcon = useMemo(() => iconResolver(renderIcon), [renderIcon])
 
-  const defaultExpanded = useMemo(
-    () => (activePath === undefined ? [] : ancestorFolderPaths(activePath)),
-    [activePath],
-  )
-  const [expanded, updateExpanded] = useStoredPaths(storageKey, defaultExpanded)
+  const store = useMemo(() => expandedStore(storageKey), [storageKey])
+  const [expanded] = useControl(store)
 
   // Collapsed-except-active-path: REPLACES the expanded set with the new active note's ancestors.
   // The no-op guard keeps an unchanged set from being written (and re-rendered).
   useEffect(() => {
     if (activePath === undefined) return
     const ancestors = ancestorFolderPaths(activePath)
-    updateExpanded((prev) => (sameMembers(prev, ancestors) ? prev : ancestors))
-  }, [activePath, updateExpanded])
+    store.set((prev) => (sameMembers(prev, ancestors) ? prev : ancestors))
+  }, [activePath, store])
 
   const handleExpandedChange = useCallback(
     (next: readonly string[]) => {
       // Only a folder with something to open is worth keeping.
       const folders = next.filter((id) => byId.get(id)?.children !== undefined)
-      updateExpanded((prev) => (sameMembers(prev, folders) ? prev : folders))
+      store.set((prev) => (sameMembers(prev, folders) ? prev : folders))
     },
-    [byId, updateExpanded],
+    [byId, store],
   )
 
   const selectedId = activePath === undefined ? undefined : rowIdByNotePath.get(activePath)
