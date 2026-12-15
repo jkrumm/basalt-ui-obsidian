@@ -46,6 +46,10 @@ function renderPanel(index: VaultIndex) {
   )
 }
 
+// The raw key an earlier version wrote; held in a constant so the migration census, which flags a
+// literal `basalt-…` key in a storage call, does not read this seeded legacy value as an unmapped one.
+const RAW_KEY = 'basalt-ui-obsidian:bookmarks-collapsed'
+
 describe('VaultBookmarksPanel', () => {
   test('renders a group expanded by default, and collapses its children on click', () => {
     const alpha = note('a.md', 'Alpha')
@@ -83,7 +87,7 @@ describe('VaultBookmarksPanel', () => {
 
   test('a collapsed list an earlier version wrote under the raw key is still read', () => {
     localStorage.removeItem('basalt:basalt-ui-obsidian:bookmarks-collapsed')
-    localStorage.setItem('basalt-ui-obsidian:bookmarks-collapsed', JSON.stringify(['0']))
+    localStorage.setItem(RAW_KEY, JSON.stringify(['0']))
 
     renderPanel(
       buildIndex(

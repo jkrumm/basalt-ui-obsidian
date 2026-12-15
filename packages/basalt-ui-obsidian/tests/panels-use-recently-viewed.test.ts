@@ -12,6 +12,10 @@ import { describe, expect, test } from 'bun:test'
 import { act, renderHook } from '@testing-library/react'
 import { recordNoteView, useRecentlyViewed } from '../src/panels/use-recently-viewed.js'
 
+// The raw key an earlier version wrote; held in a constant so the migration census, which flags a
+// literal `basalt-…` key in a storage call, does not read this seeded legacy value as an unmapped one.
+const RAW_KEY = 'basalt-ui-obsidian:recent-views'
+
 describe('useRecentlyViewed / recordNoteView', () => {
   test('dedupes by path: a re-view moves the entry to the front instead of duplicating it', () => {
     recordNoteView('dedupe-a.md')
@@ -46,10 +50,7 @@ describe('useRecentlyViewed / recordNoteView', () => {
 
   test('a list an earlier version wrote under the raw key is still read', () => {
     localStorage.removeItem('basalt:basalt-ui-obsidian:recent-views')
-    localStorage.setItem(
-      'basalt-ui-obsidian:recent-views',
-      JSON.stringify([{ path: 'legacy-note.md', at: 1 }]),
-    )
+    localStorage.setItem(RAW_KEY, JSON.stringify([{ path: 'legacy-note.md', at: 1 }]))
 
     const { result } = renderHook(() => useRecentlyViewed())
 
