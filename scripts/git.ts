@@ -4,11 +4,6 @@ const GIT_TIMEOUT_MS = 20_000
 /** The first call that hung, `null` while none did. */
 let hung: string | null = null
 
-/** Forgets a hung call; for the test of the guard itself, which shares this module with the others. */
-export function forgetHung(): void {
-  hung = null
-}
-
 type Run = { code: number | null; stdout: string; stderr: string }
 
 /** One git call, killed after `timeoutMs`; a call past it, and every call after it, throws without a result. */
