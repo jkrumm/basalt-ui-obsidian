@@ -1,0 +1,4 @@
+project: basalt-ui-obsidian
+kind: Added
+body: "NoteView takes a header slot, drawn under the title above the body (tag chips, a properties block). VaultProvider takes fetchImage, (src, fromPath) => Promise<Blob | undefined>: every image a note draws loads through it and draws from a blob URL, so an image behind a bearer token renders. Resolve undefined for a URL that needs no fetch."
+time: 2026-12-18T14:25:00.000+01:00

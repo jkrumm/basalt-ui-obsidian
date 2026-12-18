@@ -66,6 +66,34 @@ describe('NoteView', () => {
   })
 })
 
+describe('NoteView — header slot', () => {
+  test('draws the header between the title and the body', async () => {
+    const { container } = render(
+      <VaultProvider index={makeIndex([NOTE])}>
+        <NoteView note={NOTE} header={<p data-testid="chips">tag chips</p>} />
+      </VaultProvider>,
+    )
+
+    const chips = await screen.findByTestId('chips')
+    const title = screen.getByText('Example Note')
+    const body = await screen.findByText('Some body text.')
+    expect(title.compareDocumentPosition(chips) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(chips.compareDocumentPosition(body) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(container.querySelectorAll('[data-testid="chips"]')).toHaveLength(1)
+  })
+
+  test('without a header nothing extra is drawn', async () => {
+    render(
+      <VaultProvider index={makeIndex([NOTE])}>
+        <NoteView note={NOTE} />
+      </VaultProvider>,
+    )
+
+    expect(await screen.findByText('Some body text.')).toBeDefined()
+    expect(screen.queryByTestId('chips')).toBeNull()
+  })
+})
+
 describe('NoteView — duplicate leading heading', () => {
   test('suppresses a body H1 that duplicates the note title', async () => {
     const note: VaultNote = {

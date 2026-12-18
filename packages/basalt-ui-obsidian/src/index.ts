@@ -13,6 +13,7 @@ export type {
   VaultChevronRenderer,
   VaultContextValue,
   VaultHrefResolver,
+  VaultImageFetcher,
   VaultLinkRenderer,
   VaultProviderProps,
 } from './context.js'
@@ -64,6 +65,7 @@ export { VaultSearchPanel } from './panels/search-panel.js'
 export type { VaultSearchPanelProps } from './panels/search-panel.js'
 
 export {
+  createObsidianImageComponent,
   createObsidianLinkComponent,
   ObsidianBlockquote,
   ObsidianImage,

@@ -25,8 +25,8 @@ import { useVault } from '../context.js'
 import {
   createObsidianLinkComponent,
   OBSIDIAN_FENCE_RENDERERS,
+  createObsidianImageComponent,
   ObsidianBlockquote,
-  ObsidianImage,
   ObsidianListItem,
   ObsidianTableCell,
   ObsidianTableHeaderCell,
@@ -46,7 +46,7 @@ export type ObsidianMarkdownProps = Pick<
 >
 
 export function useObsidianMarkdown({ path }: ObsidianMarkdownConfig): ObsidianMarkdownProps {
-  const { resolveWikilink, resolveEmbed, renderLink } = useVault()
+  const { resolveWikilink, resolveEmbed, renderLink, fetchImage } = useVault()
 
   // unified's `PluggableList` expects the ATTACHER itself (a bare plugin function it calls to
   // produce the transformer, or a `[plugin, options]` tuple) — NOT an already-invoked transformer.
@@ -71,17 +71,22 @@ export function useObsidianMarkdown({ path }: ObsidianMarkdownConfig): ObsidianM
 
   const linkComponent = useMemo(() => createObsidianLinkComponent(renderLink), [renderLink])
 
+  const imageComponent = useMemo(
+    () => createObsidianImageComponent({ fetchImage, fromPath: path }),
+    [fetchImage, path],
+  )
+
   const components = useMemo<NonNullable<ObsidianMarkdownProps['components']>>(
     () => ({
       blockquote: ObsidianBlockquote,
       a: linkComponent,
-      img: ObsidianImage,
+      img: imageComponent,
       td: ObsidianTableCell,
       th: ObsidianTableHeaderCell,
       li: ObsidianListItem,
       input: ObsidianTaskCheckbox,
     }),
-    [linkComponent],
+    [linkComponent, imageComponent],
   )
 
   return {

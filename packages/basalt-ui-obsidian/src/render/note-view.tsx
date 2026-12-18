@@ -7,7 +7,7 @@
  * vault (text the owner authored), and the custom `data-*` markers the Obsidian remark plugins write
  * have to survive the sanitizer, whose allow-list covers them only on the trusted tier.
  */
-import type { ComponentProps, CSSProperties } from 'react'
+import type { ComponentProps, CSSProperties, ReactNode } from 'react'
 import { Markdown } from 'basalt-ui/content'
 import { ArticleLayout } from 'basalt-ui/page'
 import type { VaultNote } from '../core/index.js'
@@ -33,6 +33,13 @@ export type NoteViewProps = {
   readonly toc?: boolean
   /** Scroll-driven top progress bar. Default `false` (via `ArticleLayout`'s own default). */
   readonly readingProgress?: boolean
+  /**
+   * Drawn under the title block, above the body — tag chips, a folded properties block, anything
+   * the host knows about the note that the vault index does not. `ArticleLayout` has no slot of its
+   * own there, so it is the first block of the article column: it sits in the TOC's scroll-spy
+   * region and takes the body's measure.
+   */
+  readonly header?: ReactNode
 }
 
 /** `frontmatter.date` may already be a native `Date` — the `yaml` parser resolves ISO date
@@ -86,7 +93,7 @@ function stripDuplicateLeadingHeading(body: string, title: string): string {
   return withoutLeadingBlankLines.slice(match[0].length).replace(/^\s*\n+/, '')
 }
 
-export function NoteView({ note, toc, readingProgress }: NoteViewProps) {
+export function NoteView({ note, toc, readingProgress, header }: NoteViewProps) {
   const markdownProps = useObsidianMarkdown({ path: note.path })
   const body = stripDuplicateLeadingHeading(note.body, note.title)
 
@@ -97,6 +104,7 @@ export function NoteView({ note, toc, readingProgress }: NoteViewProps) {
         {...(toc !== undefined && { toc })}
         {...(readingProgress !== undefined && { readingProgress })}
       >
+        {header !== undefined && <div className={classes.header}>{header}</div>}
         <div className={classes.body}>
           {/* oxlint-disable-next-line basalt/untrusted-markdown -- the body is the owner's own vault text, not model output; the Obsidian markers must survive the sanitizer (trusted tier) */}
           <Markdown {...markdownProps} contentTrust="trusted">

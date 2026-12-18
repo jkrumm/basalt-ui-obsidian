@@ -13,6 +13,7 @@ declare const classes: {
   readonly dataviewCaption: string
   readonly dataviewCode: string
   readonly body: string
+  readonly header: string
   readonly cell: string
   readonly headerCell: string
   readonly taskCheckbox: string

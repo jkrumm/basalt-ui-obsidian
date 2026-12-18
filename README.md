@@ -57,6 +57,7 @@ client-side navigation.
   renderLink={(href, children) => <Link to={href}>{children}</Link>} // your router
   renderIcon={(name) => icons[name]} // a folder or note's Iconize name
   resolveEmbed={(target, fromPath) => attachmentUrl(target, fromPath)} // ![[image]]
+  fetchImage={fetchWithBearer} // optional: (src, fromPath) => Promise<Blob | undefined>
 >
   <NoteView note={note} />
   <Backlinks path={note.path} />
@@ -65,7 +66,16 @@ client-side navigation.
 
 Only `index` is required. Without `hrefFor` a note is at `/<slug>`, without
 `renderLink` a link is a plain `<a>`, without `renderIcon` no icon is drawn, and
-without `resolveEmbed` an image embed stays text.
+without `resolveEmbed` an image embed stays text, and without `fetchImage` an image draws
+straight from its URL.
+
+`fetchImage` is for images the browser's own request cannot authenticate: it gets the image's URL
+(`resolveEmbed`'s result for an embed, the `src` of a relative Markdown image) and the note's path,
+and returns the bytes as a `Blob`, which the note draws from a blob URL (revoked on unmount). Resolve
+`undefined` for a URL that needs no fetch and it draws from its URL; the function decides which URLs
+ever see a credential. Keep it stable: a new identity reloads every image.
+
+`<NoteView note={note} header={<Tags />} />` draws the host's own block under the title, above the body.
 
 `Backlinks` computes its entries from the index and the note bodies. A host whose
 index carries no bodies passes them as `given`:

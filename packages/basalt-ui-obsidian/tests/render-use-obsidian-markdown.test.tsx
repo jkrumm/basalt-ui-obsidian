@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'bun:test'
-import { render, renderHook, screen, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
+import { render, renderHook, screen, waitFor, within } from '@testing-library/react'
 import { Markdown } from 'basalt-ui/content'
 import type { ReactNode } from 'react'
 import type { VaultIndex, VaultNote } from '../src/core/index.js'
@@ -145,6 +145,94 @@ describe('useObsidianMarkdown — image embeds', () => {
     const img = await within(container).findByRole('presentation')
     expect(img.getAttribute('src')).toBe('https://img.example.com/index.md/diagram.svg')
     expect(img.getAttribute('width')).toBe('300')
+  })
+})
+
+describe('useObsidianMarkdown — fetchImage', () => {
+  let created: Blob[]
+  let revoked: string[]
+
+  beforeEach(() => {
+    created = []
+    revoked = []
+    spyOn(URL, 'createObjectURL').mockImplementation((blob) => {
+      created.push(blob as Blob)
+      return `blob:test/${created.length}`
+    })
+    spyOn(URL, 'revokeObjectURL').mockImplementation((url) => {
+      revoked.push(url)
+    })
+  })
+
+  afterEach(() => {
+    spyOn(URL, 'createObjectURL').mockRestore()
+    spyOn(URL, 'revokeObjectURL').mockRestore()
+  })
+
+  test('an embed and a relative image draw from a blob fetched for this note', async () => {
+    const calls: [string, string][] = []
+    const fetchImage = (src: string, fromPath: string) => {
+      calls.push([src, fromPath])
+      return Promise.resolve(new Blob(['x'], { type: 'image/png' }))
+    }
+    const { container } = render(
+      <VaultProvider
+        index={INDEX}
+        resolveEmbed={(target) => `/vault/file?path=${target}`}
+        fetchImage={fetchImage}
+      >
+        <Harness markdown={'![[a.png]]\n\n![rel](images/b.png)\n'} />
+      </VaultProvider>,
+    )
+
+    await waitFor(() => expect(container.querySelectorAll('img')).toHaveLength(2))
+    const srcs = [...container.querySelectorAll('img')].map((img) => img.getAttribute('src'))
+    expect(srcs).toEqual(['blob:test/1', 'blob:test/2'])
+    expect(calls).toEqual([
+      ['/vault/file?path=a.png', 'index.md'],
+      ['images/b.png', 'index.md'],
+    ])
+  })
+
+  test('resolving undefined draws the image from its own url, no blob', async () => {
+    const { container } = render(
+      <VaultProvider index={INDEX} fetchImage={() => Promise.resolve(undefined)}>
+        <Harness markdown={'![ext](https://img.example.com/x.png)\n'} />
+      </VaultProvider>,
+    )
+
+    await waitFor(() => expect(container.querySelector('img')).not.toBeNull())
+    expect(container.querySelector('img')?.getAttribute('src')).toBe(
+      'https://img.example.com/x.png',
+    )
+    expect(created).toHaveLength(0)
+  })
+
+  test('a rejected fetch draws the alt text and no image', async () => {
+    const { container } = render(
+      <VaultProvider index={INDEX} fetchImage={() => Promise.reject(new Error('401'))}>
+        <Harness markdown={'![the diagram](images/c.png)\n'} />
+      </VaultProvider>,
+    )
+
+    expect(await within(container).findByText('the diagram')).toBeDefined()
+    expect(container.querySelector('img')).toBeNull()
+  })
+
+  test('the blob url is revoked when the image unmounts', async () => {
+    const { container, unmount } = render(
+      <VaultProvider
+        index={INDEX}
+        fetchImage={() => Promise.resolve(new Blob(['x'], { type: 'image/png' }))}
+      >
+        <Harness markdown={'![rel](images/d.png)\n'} />
+      </VaultProvider>,
+    )
+
+    await waitFor(() => expect(container.querySelector('img')).not.toBeNull())
+    expect(revoked).toEqual([])
+    unmount()
+    expect(revoked).toEqual(['blob:test/1'])
   })
 })
 

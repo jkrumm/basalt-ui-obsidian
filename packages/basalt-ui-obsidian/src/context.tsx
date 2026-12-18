@@ -28,6 +28,16 @@ export type VaultLinkRenderer = (href: string, children: ReactNode) => ReactNode
 /** Renders a `VaultTreeNode.icon` name (an Iconize id like `LiCamera`) as an element. */
 export type VaultIconRenderer = (iconName: string) => ReactNode
 
+/**
+ * Loads one image's bytes for a note, for an image the browser cannot request by itself (a URL that
+ * needs an `Authorization` header). `src` is the image's URL — what `resolveEmbed` returned for an
+ * embed, or the `src` a Markdown image carries — and `fromPath` the vault path of the note drawing
+ * it. Resolve `undefined` for an image that needs no fetch (an external URL): it draws from `src`
+ * as it is, so the consumer decides which URLs ever see a credential. A rejection draws the image's
+ * alt text instead.
+ */
+export type VaultImageFetcher = (src: string, fromPath: string) => Promise<Blob | undefined>
+
 /** @deprecated Not read since `VaultNav` draws its rows with basalt-ui's `Tree`, which has its own
  * chevron. Kept so a consumer that passes it still compiles. */
 export type VaultChevronRenderer = () => ReactNode
@@ -52,6 +62,8 @@ export type VaultContextValue = {
   ) => string | undefined
   /** `undefined` when the consumer supplied none — image embeds then stay text. */
   readonly resolveEmbed: ((target: string, fromPath: string) => string | undefined) | undefined
+  /** `undefined` when the consumer supplied none — images then draw straight from their `src`. */
+  readonly fetchImage: VaultImageFetcher | undefined
 }
 
 const VaultContext = createContext<VaultContextValue | undefined>(undefined)
@@ -75,6 +87,14 @@ export type VaultProviderProps = {
    * Default: none, and the embed renders as text — this package serves no vault files.
    */
   readonly resolveEmbed?: (target: string, fromPath: string) => string | undefined
+  /**
+   * Loads an image's bytes when its URL needs a header the browser's own `<img>` request cannot
+   * send (a bearer token). Every image a note draws, an embed or a relative one, goes through it
+   * and draws from a blob URL, revoked when the image unmounts. Default: none, and an image draws
+   * straight from its `src`. Keep the function stable (a module-level or `useCallback` one): a new
+   * identity reloads every image.
+   */
+  readonly fetchImage?: VaultImageFetcher
   readonly children: ReactNode
 }
 
@@ -112,6 +132,7 @@ export function VaultProvider({
   renderIcon,
   renderChevron,
   resolveEmbed,
+  fetchImage,
   children,
 }: VaultProviderProps) {
   const value = useMemo<VaultContextValue>(() => {
@@ -123,12 +144,13 @@ export function VaultProvider({
       renderIcon,
       renderChevron,
       resolveEmbed,
+      fetchImage,
       resolveWikilink: (target, fromPath, anchor) => {
         const note = index.resolve(target, fromPath)
         return note === undefined ? undefined : href(note, anchor)
       },
     }
-  }, [index, hrefFor, renderLink, renderIcon, renderChevron, resolveEmbed])
+  }, [index, hrefFor, renderLink, renderIcon, renderChevron, resolveEmbed, fetchImage])
 
   return <VaultContext value={value}>{children}</VaultContext>
 }

@@ -9,11 +9,12 @@
  * applies, so an ordinary blockquote/link/image/list in the same note renders exactly as basalt
  * would render it unstyled.
  */
+import { useEffect, useState } from 'react'
 import type { JSX } from 'react'
 import type { ExtraProps, FenceRenderers } from 'basalt-ui/content'
 import { Callout } from 'basalt-ui/page'
 
-import type { VaultLinkRenderer } from '../context.js'
+import type { VaultImageFetcher, VaultLinkRenderer } from '../context.js'
 import classes from './obsidian-components.module.css'
 
 type BlockquoteProps = JSX.IntrinsicElements['blockquote'] & ExtraProps
@@ -133,6 +134,100 @@ export function ObsidianImage({ src, alt, width, height }: ImgProps) {
       {...(height !== undefined && { height })}
     />
   )
+}
+
+type FetchedImage =
+  | { readonly status: 'pending' }
+  | { readonly status: 'failed' }
+  | { readonly status: 'ready'; readonly src: string }
+
+/**
+ * Loads `src` through `fetchImage` and hands back a blob URL for it, revoked when `src` changes or
+ * the image unmounts. `fetchImage` resolving `undefined` means "draw `src` as it is" (an external
+ * URL needing no credential); a rejection is `failed`. Settled state is keyed by the `src` it was
+ * loaded for, so a changed `src` reads as pending on the render it changes, not one render later.
+ */
+function useFetchedImage(
+  src: string,
+  fromPath: string,
+  fetchImage: VaultImageFetcher,
+): FetchedImage {
+  const [loaded, setLoaded] = useState<{ readonly for: string; readonly result: FetchedImage }>()
+
+  useEffect(() => {
+    let cancelled = false
+    let objectUrl: string | undefined
+    const load = async () => {
+      let result: FetchedImage
+      try {
+        const blob = await fetchImage(src, fromPath)
+        if (cancelled) return
+        if (blob === undefined) {
+          result = { status: 'ready', src }
+        } else {
+          objectUrl = URL.createObjectURL(blob)
+          result = { status: 'ready', src: objectUrl }
+        }
+      } catch {
+        if (cancelled) return
+        result = { status: 'failed' }
+      }
+      setLoaded({ for: src, result })
+    }
+    void load()
+    return () => {
+      cancelled = true
+      if (objectUrl !== undefined) URL.revokeObjectURL(objectUrl)
+    }
+  }, [src, fromPath, fetchImage])
+
+  return loaded?.for === src ? loaded.result : { status: 'pending' }
+}
+
+/**
+ * `img` for a vault whose images need a fetch (`VaultProvider`'s `fetchImage`): fetches `src`,
+ * then draws {@link ObsidianImage} from the blob URL, so sizing and inline-icon handling stay in
+ * one place. Nothing is drawn while the bytes load; a failed load draws the alt text, like a refused
+ * URL. A factory because the fetch closes over the note's path, so `useObsidianMarkdown` builds it
+ * once per `[fetchImage, path]`; without a `fetchImage` it returns {@link ObsidianImage} itself.
+ */
+export function createObsidianImageComponent({
+  fetchImage,
+  fromPath,
+}: {
+  readonly fetchImage: VaultImageFetcher | undefined
+  readonly fromPath: string
+}) {
+  if (fetchImage === undefined) return ObsidianImage
+  return function FetchedObsidianImage(props: ImgProps) {
+    const { src, alt } = props
+    if (typeof src !== 'string' || src === '') return <ObsidianImage {...props} />
+    return (
+      <FetchedImageView
+        {...props}
+        src={src}
+        fromPath={fromPath}
+        fetchImage={fetchImage}
+        alt={alt}
+      />
+    )
+  }
+}
+
+function FetchedImageView({
+  fromPath,
+  fetchImage,
+  src,
+  ...rest
+}: ImgProps & {
+  readonly src: string
+  readonly fromPath: string
+  readonly fetchImage: VaultImageFetcher
+}) {
+  const image = useFetchedImage(src, fromPath, fetchImage)
+  if (image.status === 'pending') return null
+  if (image.status === 'failed') return rest.alt ? <span>{rest.alt}</span> : null
+  return <ObsidianImage {...rest} src={image.src} />
 }
 
 /**
