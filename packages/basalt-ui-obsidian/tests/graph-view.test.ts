@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 
 import type { GraphNode } from '../src/core/graph.js'
-import { fitView, hitTest, screenRadius, toScreen, zoomAt } from '../src/graph/view.js'
+import { claimLabel, fitView, hitTest, screenRadius, toScreen, zoomAt } from '../src/graph/view.js'
 
 const node = (degree: number): GraphNode => ({ path: 'a.md', title: 'a', folder: '', degree })
 
@@ -30,6 +30,45 @@ describe('fitView', () => {
   test('an empty graph, or a box with no size, gives a usable view', () => {
     expect(fitView([], 400, 300)).toEqual({ x: 200, y: 150, k: 1 })
     expect(fitView([{ x: 5, y: 5 }], 0, 0).k).toBe(1)
+  })
+})
+
+describe('fitView on a centre', () => {
+  const star = [
+    { x: 0, y: 0 },
+    { x: 40, y: -10 },
+    { x: -30, y: -60 },
+    { x: 10, y: 30 },
+  ]
+
+  test('puts the centre in the middle of the canvas, whatever the spread around it', () => {
+    const view = fitView(star, 842, 289, 24, { center: star[0], labelRoom: 24 })
+
+    expect(toScreen(view, star[0] as { x: number; y: number })).toEqual({ x: 421, y: 144.5 })
+  })
+
+  test('keeps every point, and the title under the lowest, inside the canvas', () => {
+    const view = fitView(star, 842, 289, 24, { center: star[0], labelRoom: 24 })
+
+    for (const point of star) {
+      const at = toScreen(view, point)
+      expect(at.x).toBeGreaterThanOrEqual(24)
+      expect(at.x).toBeLessThanOrEqual(842 - 24)
+      expect(at.y).toBeGreaterThanOrEqual(24 - 1e-9)
+      expect(at.y + 24).toBeLessThanOrEqual(289 - 24 + 1e-9)
+    }
+  })
+})
+
+describe('claimLabel', () => {
+  test('refuses a box that overlaps a claimed one and records only what it accepts', () => {
+    const taken: { x: number; y: number; w: number; h: number }[] = []
+
+    expect(claimLabel(taken, { x: 0, y: 0, w: 50, h: 10 })).toBe(true)
+    expect(claimLabel(taken, { x: 40, y: 5, w: 50, h: 10 })).toBe(false)
+    expect(claimLabel(taken, { x: 50, y: 0, w: 50, h: 10 })).toBe(true)
+    expect(claimLabel(taken, { x: 0, y: 10, w: 50, h: 10 })).toBe(true)
+    expect(taken).toHaveLength(3)
   })
 })
 

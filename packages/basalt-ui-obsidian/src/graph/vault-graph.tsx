@@ -23,8 +23,17 @@ import { ScrollArea } from 'basalt-ui/ui/scroll-area'
 import { graphFolders, localGraph, neighboursOf, nodeRadius, simulateGraph } from '../core/graph.js'
 import type { GraphNode, VaultGraph as VaultGraphData } from '../core/graph.js'
 import classes from './vault-graph.module.css'
-import { fitView, hitTest, MAX_ZOOM, MIN_ZOOM, screenRadius, toScreen, zoomAt } from './view.js'
-import type { GraphView } from './view.js'
+import {
+  claimLabel,
+  fitView,
+  hitTest,
+  MAX_ZOOM,
+  MIN_ZOOM,
+  screenRadius,
+  toScreen,
+  zoomAt,
+} from './view.js'
+import type { GraphView, LabelBox } from './view.js'
 
 export type VaultGraphProps = {
   /** From `graphOf`. */
@@ -123,6 +132,10 @@ type Size = { readonly width: number; readonly height: number }
 const TITLE_MAX = 30
 /** A hovered hub with more neighbours than this names only itself until the reader zooms in. */
 const MAX_NAMED_NEIGHBOURS = 12
+/** Pixels under a node a title takes: the gap, then a line of the caption size. */
+const LABEL_ROOM = 24
+/** Space kept between two titles. */
+const LABEL_GAP = 4
 
 function clip(title: string): string {
   return title.length > TITLE_MAX ? `${title.slice(0, TITLE_MAX - 1)}…` : title
@@ -286,6 +299,7 @@ export function VaultGraph({
     ctx.lineJoin = 'round'
     ctx.lineWidth = 3
     const focusAround = focusIndex === -1 ? undefined : adjacency.around[focusIndex]
+    const titles: { i: number; named: boolean; rank: number }[] = []
     for (let i = 0; i < nodes.length; i++) {
       const node = nodes[i]
       const point = points[i]
@@ -298,13 +312,28 @@ export function VaultGraph({
           (lit.size <= MAX_NAMED_NEIGHBOURS || zoom >= labelZoom)) ||
         (active === -1 && focusAround?.has(i) === true)
       if (!named && !(zoom >= labelZoom && isLit(i))) continue
+      const rank = i === active ? 0 : i === focusIndex ? 1 : named ? 2 : 3
+      titles.push({ i, named, rank })
+    }
+    // The titles that matter first, then the busier notes; one that would land on a claimed one is dropped.
+    titles.sort((a, b) => a.rank - b.rank || (nodes[b.i]?.degree ?? 0) - (nodes[a.i]?.degree ?? 0))
+    const taken: LabelBox[] = []
+    const textHeight = Number.parseFloat(palette.font) * 1.3 || 16
+    for (const { i, named } of titles) {
+      const node = nodes[i]
+      const point = points[i]
+      if (node === undefined || point === undefined) continue
+      const text = clip(node.title)
       const at = toScreen(view, point)
       const y = at.y + screenRadius(view, node) + 4
+      const w = ctx.measureText(text).width + LABEL_GAP
+      const box = { x: at.x - w / 2, y, w, h: textHeight + LABEL_GAP / 2 }
+      if (!claimLabel(taken, box)) continue
       ctx.globalAlpha = 1
       ctx.strokeStyle = palette.canvas
-      ctx.strokeText(clip(node.title), at.x, y)
+      ctx.strokeText(text, at.x, y)
       ctx.fillStyle = named ? palette.ink : palette.inkMuted
-      ctx.fillText(clip(node.title), at.x, y)
+      ctx.fillText(text, at.x, y)
     }
     ctx.globalAlpha = 1
   }, [size, simulation, shown, adjacency, folders, active, focusIndex, labelZoom, scheme])
@@ -325,10 +354,14 @@ export function VaultGraph({
   /** Fits the view to the layout as it stands, unless the reader has already moved it. */
   const refit = useCallback(() => {
     if (movedRef.current || size.width === 0) return
-    const view = fitView(simulation.points, size.width, size.height)
+    const center = focusIndex === -1 ? undefined : simulation.points[focusIndex]
+    const view = fitView(simulation.points, size.width, size.height, 24, {
+      center,
+      labelRoom: LABEL_ROOM,
+    })
     viewRef.current = view
     fitRef.current = view.k
-  }, [simulation, size])
+  }, [simulation, size, focusIndex])
 
   // Measure before the first paint, then follow the box.
   useLayoutEffect(() => {

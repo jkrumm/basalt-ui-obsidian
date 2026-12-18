@@ -1,0 +1,4 @@
+project: basalt-ui-obsidian
+kind: Fixed
+body: A local VaultGraph centres the focus note in its box and leaves room for the title under the lowest note, and VaultGraph drops a title that would land on a more important one instead of drawing them over each other.
+time: 2026-12-18T15:00:00.000+01:00

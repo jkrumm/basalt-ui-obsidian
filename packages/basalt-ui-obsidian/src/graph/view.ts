@@ -13,14 +13,45 @@ const MAX_FIT = 2.5
 export const MIN_ZOOM = 0.4
 export const MAX_ZOOM = 12
 
-/** A view that centres every point in a `width` x `height` canvas with `pad` pixels to spare. */
+export type FitOptions = {
+  /** Centre the view on this point instead of the middle of the bounding box (the focus of a local graph). */
+  readonly center?: GraphPoint | undefined
+  /** Extra room under the lowest point, for the title drawn below a node. */
+  readonly labelRoom?: number
+}
+
+/**
+ * A view that fits every point in a `width` x `height` canvas with `pad` pixels to spare. It centres
+ * the bounding box, or with `options.center` puts that point at the middle of the canvas and scales so
+ * the farthest point on each side still fits.
+ */
 export function fitView(
   points: readonly GraphPoint[],
   width: number,
   height: number,
   pad = 24,
+  options: FitOptions = {},
 ): GraphView {
   if (points.length === 0 || width <= 0 || height <= 0) return { x: width / 2, y: height / 2, k: 1 }
+  const { center, labelRoom = 0 } = options
+  if (center !== undefined) {
+    let reachX = 1
+    let above = 1
+    let below = 1
+    for (const { x, y } of points) {
+      reachX = Math.max(reachX, Math.abs(x - center.x))
+      above = Math.max(above, center.y - y)
+      below = Math.max(below, y - center.y)
+    }
+    const k = Math.min(
+      MAX_FIT,
+      (width / 2 - pad) / reachX,
+      (height / 2 - pad) / above,
+      (height / 2 - pad - labelRoom) / below,
+    )
+    const scale = Math.max(k, 0.01)
+    return { k: scale, x: width / 2 - center.x * scale, y: height / 2 - center.y * scale }
+  }
 
   let minX = Infinity
   let maxX = -Infinity
@@ -55,6 +86,27 @@ export function zoomAt(
   const k = Math.min(limits.max, Math.max(limits.min, view.k * factor))
   const ratio = k / view.k
   return { k, x: px - (px - view.x) * ratio, y: py - (py - view.y) * ratio }
+}
+
+/** The screen rectangle a title occupies: `x`, `y` its top left. */
+export type LabelBox = {
+  readonly x: number
+  readonly y: number
+  readonly w: number
+  readonly h: number
+}
+
+/**
+ * Claims `box` for a title: true, and recorded in `taken`, when it overlaps none already there;
+ * false, nothing recorded, when it does. Call in priority order so the titles that matter stay.
+ */
+export function claimLabel(taken: LabelBox[], box: LabelBox): boolean {
+  const clash = taken.some(
+    (t) => box.x < t.x + t.w && t.x < box.x + box.w && box.y < t.y + t.h && t.y < box.y + box.h,
+  )
+  if (clash) return false
+  taken.push(box)
+  return true
 }
 
 export function toScreen(view: GraphView, point: GraphPoint): GraphPoint {
