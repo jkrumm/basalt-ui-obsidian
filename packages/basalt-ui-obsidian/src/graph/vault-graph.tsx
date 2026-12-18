@@ -43,6 +43,13 @@ export type VaultGraphProps = {
   readonly focus?: string
   /** How many links out from `focus` the local graph reaches. Default 1. */
   readonly depth?: 1 | 2
+  /**
+   * The order folder colours are dealt in, the first folder getting the first colour (the vault root
+   * always takes the faint ink). Pass the order of the whole vault (`graphFolders` of the unfiltered
+   * graph) when `graph` is narrowed, so a folder keeps its colour when another is switched off. A
+   * folder not listed is dealt after the listed ones, biggest first. Default: `graphFolders(graph)`.
+   */
+  readonly folders?: readonly string[]
   /** Called with a note's path when its dot, or its entry in the neighbour list, is activated. */
   readonly onOpen?: (path: string) => void
   /** Zoom (1 = the fitted view) from which every node carries its title. Default 2.5. */
@@ -146,6 +153,7 @@ export function VaultGraph({
   graph,
   focus,
   depth = 1,
+  folders: folderOrder,
   onOpen,
   labelZoom = 2.5,
   seed = 1,
@@ -156,8 +164,9 @@ export function VaultGraph({
     () => (focus === undefined ? graph : localGraph(graph, focus, depth)),
     [graph, focus, depth],
   )
-  // Colours are dealt over the whole graph, so a note keeps its colour when the picture narrows.
-  const folders = useMemo(() => graphFolders(graph), [graph])
+  // Colours are dealt over the whole graph (or the order the app passes), so a note keeps its colour
+  // when the picture narrows.
+  const folders = useMemo(() => graphFolders(graph, folderOrder), [graph, folderOrder])
   const reduced = useReducedMotion()
   const scheme = useSchemeVersion()
 

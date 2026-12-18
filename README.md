@@ -99,6 +99,10 @@ const graph = useMemo(() => graphOf(index, { exclude: ['Templates/'] }), [index]
 <VaultGraph graph={graph} focus={note.path} depth={2} onOpen={open} /> {/* one note's neighbourhood */}
 ```
 
+Colours are dealt by folder size over the graph `VaultGraph` is given. An app that narrows the graph
+(a folder filter) passes `folders={graphFolders(whole)}`, the order of the unfiltered graph, so a
+folder keeps its colour when another is switched off.
+
 The graph fills its parent: give that parent a height. `layoutGraph`, `localGraph` and
 `neighboursOf` are in the core too, for a server that wants the positions.
 

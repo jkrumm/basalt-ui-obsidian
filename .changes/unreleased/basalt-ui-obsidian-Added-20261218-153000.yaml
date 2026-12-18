@@ -1,0 +1,4 @@
+project: basalt-ui-obsidian
+kind: Added
+body: "VaultGraph takes folders, the order folder colours are dealt in, and graphFolders takes an order to lead with. An app that narrows the graph passes graphFolders of the whole vault, so a folder keeps its colour when another is switched off."
+time: 2026-12-18T15:30:00.000+01:00

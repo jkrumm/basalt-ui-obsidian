@@ -125,6 +125,14 @@ describe('graphOf', () => {
     expect(graphFolders(graphOf(index))).toEqual(['Areas', 'wiki', '', 'Templates'])
   })
 
+  test('keeps a given order when the graph narrows, and deals the unlisted folders after it', () => {
+    const whole = graphFolders(graphOf(index))
+    const narrowed = graphOf(index, { exclude: ['Areas/'] })
+
+    expect(graphFolders(narrowed, whole)).toEqual([...whole])
+    expect(graphFolders(narrowed, ['Templates'])).toEqual(['Templates', 'wiki', ''])
+  })
+
   test('is deterministic', () => {
     expect(graphOf(index)).toEqual(graphOf(index))
   })

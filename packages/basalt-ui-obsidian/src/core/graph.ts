@@ -166,13 +166,19 @@ export function neighboursOf(graph: VaultGraph, path: string): readonly GraphNod
   )
 }
 
-/** Top folders of a graph, the biggest first (ties by name): the order colours are dealt in. */
-export function graphFolders(graph: VaultGraph): readonly string[] {
+/**
+ * Top folders of a graph, the biggest first (ties by name): the order colours are dealt in. With
+ * `order` (the folders of the unfiltered graph, say) those lead in that order and the graph's other
+ * folders follow, so narrowing a graph does not re-deal the colours of the folders that stay.
+ */
+export function graphFolders(graph: VaultGraph, order: readonly string[] = []): readonly string[] {
   const counts = new Map<string, number>()
   for (const node of graph.nodes) counts.set(node.folder, (counts.get(node.folder) ?? 0) + 1)
-  return [...counts]
+  const rest = [...counts]
     .toSorted(([a, x], [b, y]) => y - x || (a < b ? -1 : a > b ? 1 : 0))
     .map(([folder]) => folder)
+  const given = new Set(order)
+  return [...new Set(order), ...rest.filter((folder) => !given.has(folder))]
 }
 
 /** Radius, in layout units, of a node of the given degree. */
