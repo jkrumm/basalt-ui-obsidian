@@ -298,7 +298,7 @@ function TaskCheckboxGlyph({ checked }: { readonly checked: boolean }) {
 export function ObsidianTaskCheckbox({ type, node: _node, ...rest }: CheckboxProps) {
   // This renders markdown-authored HTML, not app chrome: the node comes from the vault's own
   // source, so there is no control to swap in and no props seam to thread one through.
-  // oxlint-disable-next-line basalt/primitive-bypass -- unreachable fallback for markdown-authored HTML; see the comment above
+  // oxlint-disable-next-line basalt/primitive-bypass -- unreachable fallback for markdown-authored HTML; see the comment above; no basalt-ui gap
   if (type !== 'checkbox') return <input type={type} {...rest} />
 
   const isChecked = rest.checked === true

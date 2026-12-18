@@ -1,19 +1,19 @@
 {
   "format": 1,
   "profile": "app",
-  "version": "3.34.0",
+  "version": "3.35.0",
   "roots": {
     "apps/demo/src": "app",
     "packages/basalt-ui-obsidian/src": "parts"
   },
   "ejected": {},
   "managed": {
-    ".claude/agents/basalt-design-reviewer.md": "9999ab7dcd0c471a912efbfebae12922b45eb51433d40cef5f116488aecfec3f",
+    ".claude/agents/basalt-design-reviewer.md": "38ec6f8550e51bde5ea242b3f55532ddb28bf5cb7e95a92fc72710b0b0ccb8d1",
     ".claude/rules/basalt-charts.md": "f277a034ca4eab07b64efd0e644baf54b4ca38df9d80dbf58726a80276050479",
     ".claude/rules/basalt-page.md": "d45531cde7522df9eebe450967be0c436893231593f89efe477790e7e090418a",
     ".claude/rules/basalt-state.md": "a69f8d54c966a871b4e780b4ecfd7fe2f4aac60b32b9d8247e7ec6130d97ee18",
     ".claude/rules/basalt-tokens.md": "97aa1bf9bbc268e7d66aabfe7380d93a8f92a8393c46e962aa41dcabc18b29a3",
-    ".claude/rules/basalt-ui.md": "1bd1ebc0483f0abc12e6d78bacf7333866ed4f1b7eb1b7bad2e9bc4f61795049",
+    ".claude/rules/basalt-ui.md": "1c0ea0bbe178b056fd2bbaf0e46e3ed3cff7f2b8360d9d14f38cb1938fdf30d9",
     ".claude/skills/basalt-app/references/gate.md": "fe35d7dae40f6a86d7e558cf838388f98f95d1ffcd450a2dfbc2dfc8b8336269",
     ".claude/skills/basalt-app/references/live.md": "e9e776dff7803b99ceef58e4cf1fbcb004a0a1288c0cf5165c44dc31d9870aa0",
     ".claude/skills/basalt-app/references/migrate.md": "02bfd2f29ed7527bac20c6d0e7c7e92b1fe892ba8c47fec64cb8943c4c0f1c19",

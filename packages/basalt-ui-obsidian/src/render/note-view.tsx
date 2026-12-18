@@ -108,7 +108,7 @@ export function NoteView({ note, toc, readingProgress, header }: NoteViewProps) 
           <div className={classes.header}>{header}</div>
         )}
         <div className={classes.body}>
-          {/* oxlint-disable-next-line basalt/untrusted-markdown -- the body is the owner's own vault text, not model output; the Obsidian markers must survive the sanitizer (trusted tier) */}
+          {/* oxlint-disable-next-line basalt/untrusted-markdown -- the body is the owner's own vault text, not model output; the Obsidian markers must survive the sanitizer (trusted tier); no basalt-ui gap */}
           <Markdown {...markdownProps} contentTrust="trusted">
             {body}
           </Markdown>

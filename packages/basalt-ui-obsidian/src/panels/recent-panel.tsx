@@ -129,7 +129,7 @@ export function VaultRecentPanel({ activePath, onNavigate, limit = 50 }: VaultRe
   return (
     <div>
       <div className={classes.toolbar}>
-        {/* oxlint-disable-next-line basalt/control-home -- a panel-local two-way view switch; no field store owns it */}
+        {/* oxlint-disable-next-line basalt/control-home -- a panel-local two-way view switch; no field store owns it; no basalt-ui gap */}
         <Segmented<Mode>
           size="sm"
           fill

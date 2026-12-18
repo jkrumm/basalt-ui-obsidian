@@ -90,7 +90,7 @@ export function VaultTagsPanel({
   return (
     <div>
       <div className={classes.toolbar}>
-        {/* oxlint-disable-next-line basalt/control-home -- a panel-local filter box over an in-memory list; no field store owns it */}
+        {/* oxlint-disable-next-line basalt/control-home -- a panel-local filter box over an in-memory list; no field store owns it; no basalt-ui gap */}
         <Input
           size="sm"
           aria-label="Filter tags"
