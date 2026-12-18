@@ -169,7 +169,8 @@ export function neighboursOf(graph: VaultGraph, path: string): readonly GraphNod
 /**
  * Top folders of a graph, the biggest first (ties by name): the order colours are dealt in. With
  * `order` (the folders of the unfiltered graph, say) those lead in that order and the graph's other
- * folders follow, so narrowing a graph does not re-deal the colours of the folders that stay.
+ * folders follow, so narrowing a graph does not re-deal the colours of the folders that stay. A folder of
+ * `order` the graph has no note in is kept, so every colour slot stays where it was.
  */
 export function graphFolders(graph: VaultGraph, order: readonly string[] = []): readonly string[] {
   const counts = new Map<string, number>()
