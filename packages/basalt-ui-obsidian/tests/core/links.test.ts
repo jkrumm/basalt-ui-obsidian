@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
-import { extractLinks, resolveLinkPath } from '../../src/core/links.js'
+import { extractFrontmatterLinks, extractLinks, resolveLinkPath } from '../../src/core/links.js'
 
 describe('extractLinks', () => {
   test('extracts target, anchor, and alias', () => {
@@ -109,5 +109,26 @@ describe('resolveLinkPath', () => {
 
   test('returns undefined for a dead link', () => {
     expect(resolveLinkPath('Nonexistent Note', 'x.md', paths)).toBeUndefined()
+  })
+})
+
+describe('extractFrontmatterLinks', () => {
+  test('reads wikilinks in string values, lists and nested maps', () => {
+    const links = extractFrontmatterLinks({
+      title: 'plain',
+      source: '[[Origin|the origin]]',
+      related: ['[[A]]', 'text', '[[B#h]]'],
+      meta: { parent: '[[P]]' },
+      count: 3,
+    })
+    expect(links.map((link) => link.target)).toEqual(['Origin', 'A', 'B', 'P'])
+    expect(links[0]?.alias).toBe('the origin')
+  })
+
+  test('an unquoted `source: [[note]]` (YAML: a list in a list) is still a link', () => {
+    const links = extractFrontmatterLinks({ source: [['Note|alias']] })
+    expect(links).toHaveLength(1)
+    expect(links[0]?.target).toBe('Note')
+    expect(links[0]?.alias).toBe('alias')
   })
 })

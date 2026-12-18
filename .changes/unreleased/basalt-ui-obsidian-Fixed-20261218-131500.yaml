@@ -1,0 +1,4 @@
+project: basalt-ui-obsidian
+kind: Fixed
+body: Wikilinks in frontmatter values now count as links, so a note that links only through frontmatter backlinks its target; a linked mention's context is plain text, with a wikilink shown as its alias or note name and no brackets or HTML tags.
+time: 2026-12-18T13:15:00.000+01:00

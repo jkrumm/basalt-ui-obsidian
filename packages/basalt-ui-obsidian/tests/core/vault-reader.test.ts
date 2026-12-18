@@ -178,6 +178,21 @@ describe('readVault', () => {
       expect(index.tree.children?.map((c) => c.name)).toEqual(['b', 'a'])
     })
 
+    test('a note linking only through frontmatter gives its target a backlink', async () => {
+      await writeNote(root, 'target.md', 'Target')
+      await writeNote(
+        root,
+        'quoted.md',
+        '---\nsource: "[[target]]"\nrelated:\n  - "[[target|t]]"\n---\nNo body link.',
+      )
+      await writeNote(root, 'unquoted.md', '---\nsource: [[target]]\n---\nNo body link.')
+
+      const index = await readVault(root)
+
+      const from = (index.backlinks.get('target.md') ?? []).map((b) => b.from).toSorted()
+      expect(from).toEqual(['quoted.md', 'quoted.md', 'unquoted.md'])
+    })
+
     test("a wikilink inside an individually-ignored note does not leak into another note's backlinks", async () => {
       await writeNote(root, 'ignored.md', 'Links to [[a]].')
       await writeNote(root, 'a.md', 'A')

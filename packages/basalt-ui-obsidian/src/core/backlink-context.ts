@@ -13,10 +13,6 @@ const CONTEXT_RADIUS = 120
 /** Matches a sentence-ending `.`/`!`/`?` followed by whitespace or the string's end. */
 const SENTENCE_END_RE = /[.!?](?=\s|$)/g
 
-/** The shared wikilink shape, as its own RegExp so `lastIndex` state stays off the shared object. A
- * context snippet only flattens `[[...]]` to display text, it resolves nothing. */
-const CONTEXT_WIKILINK_RE = new RegExp(WIKILINK_RE.source, 'g')
-
 function flattenContextWikilink(
   _full: string,
   target: string | undefined,
@@ -30,12 +26,49 @@ function flattenContextWikilink(
   return slashIndex === -1 ? targetText : targetText.slice(slashIndex + 1)
 }
 
+/** HTML comments and tags (`<br>`, `<span class="x">`, `</div>`); an autolink `<https://…>` is not one. */
+const MARKUP_TAG_RE = /<!--[\s\S]*?-->|<\/?(?![A-Za-z][A-Za-z0-9+.-]*:)[A-Za-z][^<>]*>/g
+
+/** Wikilinks and markup tags, matched in one pass so a tag-shaped alias is not torn apart. */
+const FLATTEN_RE = new RegExp(`${WIKILINK_RE.source}|${MARKUP_TAG_RE.source}`, 'g')
+
+/**
+ * Flattens every wikilink in `body` to its display text and drops markup tags, BEFORE any window is
+ * cut, so a window edge or a sentence boundary can never land inside a `[[…]]` and leave a
+ * bracket fragment behind. Returns the flat text plus where the link that starts at `matchIndex` in
+ * the source now sits, or `undefined` when no wikilink starts there.
+ */
+function flattenBody(
+  body: string,
+  matchIndex: number,
+): { text: string; start: number; end: number } | undefined {
+  let text = ''
+  let cursor = 0
+  let start = -1
+  let end = -1
+
+  for (const match of body.matchAll(FLATTEN_RE)) {
+    const index = match.index ?? 0
+    // A match inside an earlier tag (a wikilink in an attribute) is gone with that tag.
+    if (index < cursor) continue
+    text += body.slice(cursor, index)
+    cursor = index + match[0].length
+    const isWikilink = match[0].includes('[[')
+    const flat = isWikilink ? flattenContextWikilink(match[0], match[1], match[2], match[3]) : ''
+    if (index === matchIndex) start = text.length
+    text += flat
+    if (index === matchIndex) end = text.length
+  }
+  text += body.slice(cursor)
+
+  return start === -1 ? undefined : { text, start, end }
+}
+
 /** Strips the markdown syntax a sentence-length window can plausibly contain. Not a full
  * flattener — tables, fenced code, … don't survive a short window intact anyway, and a "Linked
  * mentions" context line never needs to render them. */
 function stripContextMarkdown(text: string): string {
   return text
-    .replace(CONTEXT_WIKILINK_RE, flattenContextWikilink)
     .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1') // images -> alt text
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1') // links -> link text
     .replace(/^#{1,6}\s+/, '') // heading marker
@@ -67,19 +100,22 @@ export function extractBacklinkContext(sourceBody: string, link: VaultLink): str
   const matchIndex = sourceBody.indexOf(link.raw)
   if (matchIndex === -1) return undefined
 
-  const matchEnd = matchIndex + link.raw.length
-  const windowStart = Math.max(0, matchIndex - CONTEXT_RADIUS)
-  const windowEnd = Math.min(sourceBody.length, matchEnd + CONTEXT_RADIUS)
-  const windowText = sourceBody.slice(windowStart, windowEnd)
+  const flat = flattenBody(sourceBody, matchIndex)
+  if (flat === undefined) return undefined
 
-  const relativeStart = matchIndex - windowStart
-  const relativeEnd = relativeStart + link.raw.length
+  const { text: flatBody, start: matchStart, end: matchEnd } = flat
+  const windowStart = Math.max(0, matchStart - CONTEXT_RADIUS)
+  const windowEnd = Math.min(flatBody.length, matchEnd + CONTEXT_RADIUS)
+  const windowText = flatBody.slice(windowStart, windowEnd)
+
+  const relativeStart = matchStart - windowStart
+  const relativeEnd = matchEnd - windowStart
   const boundaries = sentenceBoundaryIndices(windowText)
 
   const leftBoundary =
     windowStart > 0 ? boundaries.filter((index) => index < relativeStart).at(-1) : undefined
   const rightBoundary =
-    windowEnd < sourceBody.length ? boundaries.find((index) => index >= relativeEnd) : undefined
+    windowEnd < flatBody.length ? boundaries.find((index) => index >= relativeEnd) : undefined
 
   const leftCut = leftBoundary !== undefined ? leftBoundary + 1 : 0
   const rightCut = rightBoundary !== undefined ? rightBoundary + 1 : windowText.length

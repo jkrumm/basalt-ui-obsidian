@@ -21,7 +21,7 @@ import { readBookmarks } from './bookmarks.js'
 import { normalizeTags, parseFrontmatter } from './frontmatter.js'
 import { extractHeadings } from './headings.js'
 import { createIgnoreMatcher, isHardSkippedDir, readObsidianIgnoreFilters } from './ignore.js'
-import { extractLinks, resolveLinkPath } from './links.js'
+import { extractFrontmatterLinks, extractLinks, resolveLinkPath } from './links.js'
 import { collectSortingSpecs, readFolderIcons } from './nav-config.js'
 import { buildTree } from './tree.js'
 import type { ReadVaultOptions, VaultBacklink, VaultIndex, VaultLink, VaultNote } from './types.js'
@@ -88,7 +88,8 @@ function toPendingNote(relPath: string, content: string, mtime: number): Pending
     frontmatter,
     body,
     headings: extractHeadings(body),
-    rawLinks: extractLinks(body),
+    // Body links first: a backlink's context is read from the first link of its source.
+    rawLinks: [...extractLinks(body), ...extractFrontmatterLinks(frontmatter)],
     tags: normalizeTags(frontmatter['tags']),
     mtime,
   }

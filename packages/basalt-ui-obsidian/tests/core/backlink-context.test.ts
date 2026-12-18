@@ -29,6 +29,31 @@ describe('extractBacklinkContext', () => {
     expect(result).not.toContain('**')
   })
 
+  test('a context reads as plain text: wikilinks show alias or note name, tags are dropped', () => {
+    const testLink: VaultLink = { raw: '[[a|b]]', target: 'a', alias: 'b', embed: false }
+    const body =
+      'Seen in [[folder/other note]] and <span class="x">in [[a|b]]</span><br> with [[c#h|]] too.'
+
+    const result = extractBacklinkContext(body, testLink)
+
+    expect(result).toBe('Seen in other note and in b with c too.')
+  })
+
+  test('a window edge never leaves a wikilink fragment', () => {
+    const testLink: VaultLink = { raw: '[[target]]', target: 'target', embed: false }
+    // Another link straddles the +/-120 window edge on both sides.
+    const left = `[[far-left|${'x'.repeat(30)}]] ${'padding '.repeat(12)}`
+    const right = ` ${'padding '.repeat(12)}[[far-right|${'y'.repeat(30)}]]`
+    const body = `${left}[[target]]${right}`
+
+    const result = extractBacklinkContext(body, testLink) ?? ''
+
+    expect(result).toContain('target')
+    expect(result).not.toContain(']')
+    expect(result).not.toContain('[')
+    expect(result).not.toContain('|')
+  })
+
   test('returns undefined when the raw link text cannot be located in the body', () => {
     const testLink: VaultLink = { raw: '[[missing]]', target: 'missing', embed: false }
     expect(

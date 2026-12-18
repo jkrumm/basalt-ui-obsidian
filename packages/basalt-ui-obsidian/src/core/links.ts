@@ -44,6 +44,35 @@ export function extractLinks(body: string): RawVaultLink[] {
 }
 
 /**
+ * Extracts the wikilinks held by frontmatter string values, nested lists and maps included, in
+ * document order. An unquoted `source: [[note]]` is YAML for a list holding a list of one string, so
+ * a one-string list inside a list reads as that wikilink's body.
+ */
+export function extractFrontmatterLinks(
+  frontmatter: Readonly<Record<string, unknown>>,
+): RawVaultLink[] {
+  const links: RawVaultLink[] = []
+
+  function visit(value: unknown, insideList: boolean): void {
+    if (typeof value === 'string') {
+      links.push(...extractLinks(value))
+    } else if (Array.isArray(value)) {
+      const [only] = value as unknown[]
+      if (insideList && value.length === 1 && typeof only === 'string') {
+        links.push(...extractLinks(`[[${only}]]`))
+        return
+      }
+      for (const entry of value) visit(entry, true)
+    } else if (value !== null && typeof value === 'object') {
+      for (const entry of Object.values(value)) visit(entry, false)
+    }
+  }
+
+  visit(frontmatter, false)
+  return links
+}
+
+/**
  * Resolves a wikilink `target` from `fromPath` against a flat list of vault-relative note paths.
  * Obsidian semantics, matching the oracle exactly:
  *
