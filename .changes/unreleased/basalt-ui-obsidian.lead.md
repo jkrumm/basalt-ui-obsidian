@@ -1,3 +1,3 @@
-# Read an Obsidian vault in your own app
+# See your vault as a graph
 
-The first release. `basalt-ui-obsidian` brings React components built on basalt-ui that render a vault, and a framework-free core at `basalt-ui-obsidian/core` that a server uses to read it, without React.
+`VaultGraph` draws the note graph on a canvas, and `graphOf` and `localGraph` in `basalt-ui-obsidian/core` build it from a vault index. Wikilinks in frontmatter now count as links, so backlinks find them, and a mention's context reads as plain text. `VaultNav` now draws on basalt-ui's `Tree`: read the Changed notes before you upgrade.
