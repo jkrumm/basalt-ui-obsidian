@@ -52,8 +52,6 @@ function flattenBody(
 
   for (const match of body.matchAll(FLATTEN_RE)) {
     const index = match.index ?? 0
-    // A match inside an earlier tag (a wikilink in an attribute) is gone with that tag.
-    if (index < cursor) continue
     text += body.slice(cursor, index)
     cursor = index + match[0].length
     const isWikilink = match[0].includes('[[')
