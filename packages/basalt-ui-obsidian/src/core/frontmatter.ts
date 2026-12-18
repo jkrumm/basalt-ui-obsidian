@@ -6,6 +6,8 @@
 import { parse as parseYaml } from 'yaml'
 
 export type ParsedFrontmatter = {
+  /** The raw text between the `---` delimiters; empty without a block. */
+  readonly block: string
   readonly frontmatter: Readonly<Record<string, unknown>>
   readonly body: string
 }
@@ -14,23 +16,24 @@ const FRONTMATTER_RE = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/
 
 export function parseFrontmatter(content: string): ParsedFrontmatter {
   const match = FRONTMATTER_RE.exec(content)
-  if (match === null) return { frontmatter: {}, body: content }
+  if (match === null) return { block: '', frontmatter: {}, body: content }
 
   const [full, block] = match
-  if (full === undefined) return { frontmatter: {}, body: content }
+  if (full === undefined) return { block: '', frontmatter: {}, body: content }
 
   // The body is correctly split by the delimiters regardless of whether the YAML inside them
   // is valid — only the parsed frontmatter object falls back to `{}` on a YAML error.
   const body = content.slice(full.length)
+  const rawBlock = block ?? ''
 
   try {
     const parsed: unknown = parseYaml(block ?? '')
     if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
-      return { frontmatter: {}, body }
+      return { block: rawBlock, frontmatter: {}, body }
     }
-    return { frontmatter: parsed as Record<string, unknown>, body }
+    return { block: rawBlock, frontmatter: parsed as Record<string, unknown>, body }
   } catch {
-    return { frontmatter: {}, body }
+    return { block: rawBlock, frontmatter: {}, body }
   }
 }
 

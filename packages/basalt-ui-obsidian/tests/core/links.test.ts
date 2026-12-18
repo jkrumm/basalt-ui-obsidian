@@ -115,20 +115,34 @@ describe('resolveLinkPath', () => {
 describe('extractFrontmatterLinks', () => {
   test('reads wikilinks in string values, lists and nested maps', () => {
     const links = extractFrontmatterLinks({
-      title: 'plain',
-      source: '[[Origin|the origin]]',
-      related: ['[[A]]', 'text', '[[B#h]]'],
-      meta: { parent: '[[P]]' },
-      count: 3,
+      frontmatter: {
+        title: 'plain',
+        source: '[[Origin|the origin]]',
+        related: ['[[A]]', 'text', '[[B#h]]'],
+        meta: { parent: '[[P]]' },
+        count: 3,
+      },
+      block: '',
     })
     expect(links.map((link) => link.target)).toEqual(['Origin', 'A', 'B', 'P'])
     expect(links[0]?.alias).toBe('the origin')
   })
 
   test('an unquoted `source: [[note]]` (YAML: a list in a list) is still a link', () => {
-    const links = extractFrontmatterLinks({ source: [['Note|alias']] })
+    const links = extractFrontmatterLinks({
+      frontmatter: { source: [['Note|alias']] },
+      block: 'source: [[Note|alias]]',
+    })
     expect(links).toHaveLength(1)
     expect(links[0]?.target).toBe('Note')
     expect(links[0]?.alias).toBe('alias')
+  })
+
+  test('a block item `- [x]` is a list, not a wikilink', () => {
+    const links = extractFrontmatterLinks({
+      frontmatter: { related: [['Install']] },
+      block: 'related:\n  - [Install]',
+    })
+    expect(links).toEqual([])
   })
 })

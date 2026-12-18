@@ -74,7 +74,7 @@ type PendingNote = {
 }
 
 function toPendingNote(relPath: string, content: string, mtime: number): PendingNote {
-  const { frontmatter, body } = parseFrontmatter(content)
+  const { frontmatter, block, body } = parseFrontmatter(content)
   const lastSegment = relPath.slice(relPath.lastIndexOf('/') + 1)
   const basename = lastSegment.slice(0, -MD_EXTENSION_LENGTH)
   const titleRaw = frontmatter['title']
@@ -89,7 +89,7 @@ function toPendingNote(relPath: string, content: string, mtime: number): Pending
     body,
     headings: extractHeadings(body),
     // Body links first: a backlink's context is read from the first link of its source.
-    rawLinks: [...extractLinks(body), ...extractFrontmatterLinks(frontmatter)],
+    rawLinks: [...extractLinks(body), ...extractFrontmatterLinks({ frontmatter, block })],
     tags: normalizeTags(frontmatter['tags']),
     mtime,
   }

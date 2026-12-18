@@ -54,6 +54,18 @@ describe('extractBacklinkContext', () => {
     expect(result).not.toContain('|')
   })
 
+  test('a stray `<` in prose does not swallow the link', () => {
+    const testLink: VaultLink = { raw: '[[target]]', target: 'target', embed: false }
+    const result = extractBacklinkContext('Check x<y, see [[target]] and z>w.', testLink)
+    expect(result).toBe('Check x<y, see target and z>w.')
+  })
+
+  test('a plain link is found past an earlier embed of the same note', () => {
+    const testLink: VaultLink = { raw: '[[X]]', target: 'X', embed: false }
+    const result = extractBacklinkContext('Intro.\n\n![[X]]\n\nSee [[X]] here.', testLink)
+    expect(result).toContain('See X here.')
+  })
+
   test('returns undefined when the raw link text cannot be located in the body', () => {
     const testLink: VaultLink = { raw: '[[missing]]', target: 'missing', embed: false }
     expect(

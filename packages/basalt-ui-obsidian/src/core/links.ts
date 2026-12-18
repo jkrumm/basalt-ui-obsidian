@@ -46,11 +46,16 @@ export function extractLinks(body: string): RawVaultLink[] {
 /**
  * Extracts the wikilinks held by frontmatter string values, nested lists and maps included, in
  * document order. An unquoted `source: [[note]]` is YAML for a list holding a list of one string, so
- * a one-string list inside a list reads as that wikilink's body.
+ * a one-string list inside a list reads as that wikilink's body, but only when `block` (the raw
+ * frontmatter text) holds `[[<string>]]`: a block item `- [x]` parses to the same shape.
  */
-export function extractFrontmatterLinks(
-  frontmatter: Readonly<Record<string, unknown>>,
-): RawVaultLink[] {
+export function extractFrontmatterLinks({
+  frontmatter,
+  block,
+}: {
+  readonly frontmatter: Readonly<Record<string, unknown>>
+  readonly block: string
+}): RawVaultLink[] {
   const links: RawVaultLink[] = []
 
   function visit(value: unknown, insideList: boolean): void {
@@ -58,7 +63,12 @@ export function extractFrontmatterLinks(
       links.push(...extractLinks(value))
     } else if (Array.isArray(value)) {
       const [only] = value as unknown[]
-      if (insideList && value.length === 1 && typeof only === 'string') {
+      if (
+        insideList &&
+        value.length === 1 &&
+        typeof only === 'string' &&
+        block.includes(`[[${only}]]`)
+      ) {
         links.push(...extractLinks(`[[${only}]]`))
         return
       }

@@ -26,8 +26,11 @@ function flattenContextWikilink(
   return slashIndex === -1 ? targetText : targetText.slice(slashIndex + 1)
 }
 
-/** HTML comments and tags (`<br>`, `<span class="x">`, `</div>`); an autolink `<https://…>` is not one. */
-const MARKUP_TAG_RE = /<!--[\s\S]*?-->|<\/?(?![A-Za-z][A-Za-z0-9+.-]*:)[A-Za-z][^<>]*>/g
+/** HTML comments and tags (`<br>`, `<span class="x">`, `</div>`). A name must end at whitespace or `>`, and
+ * attributes never cross a bracket or a line, so a stray `<` in prose or a tag around a wikilink never
+ * swallows the link; an autolink `<https://…>` is not a tag. */
+const MARKUP_TAG_RE =
+  /<!--[\s\S]*?-->|<\/?(?![A-Za-z][A-Za-z0-9+.-]*:)[A-Za-z][A-Za-z0-9-]*(?:\s[^<>[\]\n]*)?>/g
 
 /** Wikilinks and markup tags, matched in one pass so a tag-shaped alias is not torn apart. */
 const FLATTEN_RE = new RegExp(`${WIKILINK_RE.source}|${MARKUP_TAG_RE.source}`, 'g')
@@ -97,11 +100,15 @@ function sentenceBoundaryIndices(text: string): number[] {
  * empty body), so the caller can fall back to something honest instead of an empty snippet.
  */
 export function extractBacklinkContext(sourceBody: string, link: VaultLink): string | undefined {
-  const matchIndex = sourceBody.indexOf(link.raw)
-  if (matchIndex === -1) return undefined
-
-  const flat = flattenBody(sourceBody, matchIndex)
-  if (flat === undefined) return undefined
+  // The first occurrence that is a wikilink of its own: `link.raw` may also sit inside an embed or a
+  // fenced block that the flatten pass reads differently.
+  let flat: ReturnType<typeof flattenBody>
+  for (let from = 0; flat === undefined;) {
+    const matchIndex = sourceBody.indexOf(link.raw, from)
+    if (matchIndex === -1) return undefined
+    flat = flattenBody(sourceBody, matchIndex)
+    from = matchIndex + 1
+  }
 
   const { text: flatBody, start: matchStart, end: matchEnd } = flat
   const windowStart = Math.max(0, matchStart - CONTEXT_RADIUS)
