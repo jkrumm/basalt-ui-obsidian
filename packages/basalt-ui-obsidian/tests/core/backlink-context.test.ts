@@ -60,6 +60,13 @@ describe('extractBacklinkContext', () => {
     expect(result).toBe('Check x<y, see target and z>w.')
   })
 
+  test('self-closing tags and underscore names are dropped', () => {
+    const testLink: VaultLink = { raw: '[[X]]', target: 'X', embed: false }
+    expect(extractBacklinkContext('Intro text.<br/>See [[X]] here<my_tag>.', testLink)).toBe(
+      'Intro text.See X here.',
+    )
+  })
+
   test('a plain link is found past an earlier embed of the same note', () => {
     const testLink: VaultLink = { raw: '[[X]]', target: 'X', embed: false }
     const result = extractBacklinkContext('Intro.\n\n![[X]]\n\nSee [[X]] here.', testLink)

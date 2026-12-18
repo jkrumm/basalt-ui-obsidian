@@ -30,7 +30,7 @@ function flattenContextWikilink(
  * attributes never cross a bracket or a line, so a stray `<` in prose or a tag around a wikilink never
  * swallows the link; an autolink `<https://…>` is not a tag. */
 const MARKUP_TAG_RE =
-  /<!--[\s\S]*?-->|<\/?(?![A-Za-z][A-Za-z0-9+.-]*:)[A-Za-z][A-Za-z0-9-]*(?:\s[^<>[\]\n]*)?>/g
+  /<!--[\s\S]*?-->|<\/?(?![A-Za-z][A-Za-z0-9+.-]*:)[A-Za-z][\w-]*(?:\s[^<>[\]\n]*)?\/?>/g
 
 /** Wikilinks and markup tags, matched in one pass so a tag-shaped alias is not torn apart. */
 const FLATTEN_RE = new RegExp(`${WIKILINK_RE.source}|${MARKUP_TAG_RE.source}`, 'g')
@@ -100,8 +100,8 @@ function sentenceBoundaryIndices(text: string): number[] {
  * empty body), so the caller can fall back to something honest instead of an empty snippet.
  */
 export function extractBacklinkContext(sourceBody: string, link: VaultLink): string | undefined {
-  // The first occurrence that is a wikilink of its own: `link.raw` may also sit inside an embed or a
-  // fenced block that the flatten pass reads differently.
+  // The first occurrence that is a wikilink of its own: `link.raw` may also sit inside an embed
+  // (`![[X]]`), which the flatten pass reads as one match from an earlier index.
   let flat: ReturnType<typeof flattenBody>
   for (let from = 0; flat === undefined;) {
     const matchIndex = sourceBody.indexOf(link.raw, from)
