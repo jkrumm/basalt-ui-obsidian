@@ -33,7 +33,7 @@ the remark plugins, the MiniSearch index; zero React, zero DOM).
 ## Use it in a host app
 
 ```bash
-bun add basalt-ui-obsidian basalt-ui react react-dom react-markdown remark-gfm tailwindcss
+bun add basalt-ui-obsidian basalt-ui react react-dom remark-gfm tailwindcss
 ```
 
 The React parts read one `VaultIndex` from `VaultProvider`. A browser cannot read a

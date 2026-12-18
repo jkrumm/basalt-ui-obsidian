@@ -1,0 +1,4 @@
+project: basalt-ui-obsidian
+kind: Changed
+body: Drop the unused react-markdown peer dependency; basalt-ui ships it, so consumers no longer install it themselves.
+time: 2026-12-18T01:46:24.204699+01:00
