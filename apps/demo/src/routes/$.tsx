@@ -3,11 +3,15 @@
  * `/`, spaces, and umlauts (e.g. `Areas/Health/Ernährungsplan`) that a single dynamic segment can't
  * carry. `hrefFor` in `routes/__root.tsx` builds `/${note.slug}` verbatim to match this route.
  */
-import { useEffect } from 'react'
+import { useEffect, useMemo } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
-import { EmptyState, Page } from 'basalt-ui/page'
-import { Backlinks, NoteView, recordNoteView, useVault } from 'basalt-ui-obsidian'
+import { Card } from 'basalt-ui/ui/card'
+import { EmptyState, Page, Section } from 'basalt-ui/page'
+import { Backlinks, NoteView, VaultGraph, recordNoteView, useVault } from 'basalt-ui-obsidian'
+import { graphOf } from 'basalt-ui-obsidian/core'
 import type { VaultNote } from 'basalt-ui-obsidian/core'
+import { useOpenNote } from '../lib/open-note'
+import classes from '../components/graph-frame.module.css'
 
 // The vault carries no language field, so `document.documentElement.lang` is inferred rather than
 // read from data: a cheap German/English heuristic over the title + body, not a real language
@@ -43,6 +47,8 @@ function NotePage() {
   const { _splat: slug } = Route.useParams()
   const { index } = useVault()
   const note = slug !== undefined ? index.bySlug.get(slug) : undefined
+  const graph = useMemo(() => graphOf(index), [index])
+  const openNote = useOpenNote()
 
   // `document.title`/`lang` are global DOM state, not React-owned — set them imperatively on
   // mount/note-change and restore the app default on unmount (leaving the note route, e.g. back to
@@ -78,6 +84,15 @@ function NotePage() {
       <div className="flex flex-col gap-8">
         <NoteView note={note} />
         <Backlinks path={note.path} />
+        {graph.nodes.some((n) => n.path === note.path && n.degree > 0) && (
+          <Section title="Graph">
+            <div className={classes.note}>
+              <Card flush>
+                <VaultGraph graph={graph} focus={note.path} depth={2} onOpen={openNote} />
+              </Card>
+            </div>
+          </Section>
+        )}
       </div>
     </Page>
   )

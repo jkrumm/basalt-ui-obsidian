@@ -40,6 +40,7 @@
     "verify": "publint && attw --pack ."
   },
   "dependencies": {
+    "d3-force": "3.0.1",
     "mdast-util-find-and-replace": "3.0.5",
     "minisearch": "7.2.0",
     "unist-util-visit": "5.2.0",
@@ -49,6 +50,7 @@
     "@shadcn/lint": "0.2.5",
     "@tailwindcss/vite": "^4.3.5",
     "@types/bun": "1.4.5",
+    "@types/d3-force": "3.0.10",
     "@types/mdast": "4.0.4",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",

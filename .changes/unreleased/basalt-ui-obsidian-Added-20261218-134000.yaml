@@ -1,0 +1,4 @@
+project: basalt-ui-obsidian
+kind: Added
+body: "The note graph. graphOf in ./core makes nodes and links from a vault index (an excluded folder, degree, top folder), localGraph cuts one note's neighbourhood, and a seeded force layout places them. VaultGraph draws it on a canvas, sized by links and coloured by top folder from basalt-ui tokens, with hover highlight, click to open, drag to pan, wheel to zoom, a focus note at depth 1 or 2, reduced-motion support and a keyboard list of the active note's neighbours."
+time: 2026-12-18T13:40:00.000+01:00

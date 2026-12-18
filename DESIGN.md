@@ -20,10 +20,11 @@ accent marks links and the active row.
 
 ## Series dictionary
 
-None: the reader draws no chart. `basalt.tokens.ts` holds an empty `series`.
+None: the reader draws no chart. `basalt.tokens.ts` holds an empty `series`. The note graph (`VaultGraph`) is not a chart kind: it takes its colours from `--basalt-chart-1` to `--basalt-chart-5` by top folder (the biggest folder first, notes at the vault root in `--basalt-ink-faint`), read through a probe so they follow the scheme.
 
 ## App deviations
 
+- **The note graph is a bespoke canvas** (`packages/basalt-ui-obsidian/src/graph`, listed under `bespoke` in `.basalt/manifest.json`): a force layout of about 500 notes and 2,000 links does not fit `CartesianChart`, and a node per DOM element would cost more than the layout. Marks are placed from state, colour comes from tokens only, and a list of the active note's neighbours stands in for the accessible tree a canvas lacks. Revert: delete the directory and its manifest entry.
 - The vault tree (`VaultNav`) is basalt-ui's `Tree`, rows at the density's control height; folder
   notes and Iconize icons are its only additions.
 - The five browse panels are the app's own surface, since no shipped part is a flat list of notes with

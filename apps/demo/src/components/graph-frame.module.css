@@ -1,0 +1,9 @@
+/* The box a `VaultGraph` fills: the graph takes its parent's size. */
+.page {
+  height: 84dvh;
+  min-height: calc(var(--basalt-space) * 80);
+}
+
+.note {
+  height: calc(var(--basalt-space) * 80);
+}

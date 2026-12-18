@@ -2877,6 +2877,32 @@
           "error"
         ]
       }
+    },
+    {
+      "files": [
+        "packages/basalt-ui-obsidian/src/graph/**"
+      ],
+      "rules": {
+        "basalt/import-boundary": [
+          "error",
+          {
+            "formsOff": [
+              "hotkeys",
+              "rival-chart"
+            ]
+          }
+        ],
+        "basalt/primitive-bypass": [
+          "error",
+          {
+            "formsOff": [
+              "svg-data-marks",
+              "html-data-marks"
+            ]
+          }
+        ],
+        "shadcn/require-static-classes": "off"
+      }
     }
   ]
 }

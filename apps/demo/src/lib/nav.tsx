@@ -19,7 +19,7 @@
  */
 import { linkOptions } from '@tanstack/react-router'
 import { defineNav } from 'basalt-ui/router'
-import { Bookmark, Clock, ListTree, Search, Tags } from 'lucide-react'
+import { Bookmark, Clock, ListTree, Search, Tags, Waypoints } from 'lucide-react'
 
 export const VAULT_NAV = defineNav({
   sections: [
@@ -68,6 +68,14 @@ export const VAULT_NAV = defineNav({
           mobile: 'slot',
           exact: true,
           link: linkOptions({ to: '/recent' }),
+        },
+        {
+          id: 'graph',
+          label: 'Graph',
+          icon: Waypoints,
+          mobile: 'slot',
+          exact: true,
+          link: linkOptions({ to: '/graph' }),
         },
       ],
     },

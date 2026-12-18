@@ -73,6 +73,25 @@ index carries no bodies passes them as `given`:
 `extractBacklinkContext` from `basalt-ui-obsidian/core` cuts those context lines on
 the server.
 
+## The note graph
+
+`graphOf(index, { exclude })` (in `basalt-ui-obsidian/core`) turns the index into nodes and links;
+`VaultGraph` draws it on a canvas: dots sized by how many notes they are linked with, coloured by
+top folder from basalt-ui's chart tokens, a seeded force layout (`d3-force`) so the same graph is
+the same picture, and the layout settles in view unless the reader prefers reduced motion, when it
+is done before the first paint. Hover lifts a note and its neighbours, a click calls `onOpen`, drag
+pans, the wheel zooms, and Tab reaches a list of the active note's neighbours.
+
+```tsx
+const graph = useMemo(() => graphOf(index, { exclude: ['Templates/'] }), [index])
+
+<VaultGraph graph={graph} onOpen={(path) => open(path)} />
+<VaultGraph graph={graph} focus={note.path} depth={2} onOpen={open} /> {/* one note's neighbourhood */}
+```
+
+The graph fills its parent: give that parent a height. `layoutGraph`, `localGraph` and
+`neighboursOf` are in the core too, for a server that wants the positions.
+
 A server imports only `basalt-ui-obsidian/core` (and `/core/remark`, `/core/search`).
 It needs none of the React peers; they are all optional.
 

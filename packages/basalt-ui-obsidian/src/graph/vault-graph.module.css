@@ -1,0 +1,72 @@
+.root {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: calc(var(--basalt-space) * 60);
+  touch-action: none;
+}
+
+.canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+}
+
+.canvas[data-hover='true'] {
+  cursor: pointer;
+}
+
+.canvas[data-panning='true'] {
+  cursor: grabbing;
+}
+
+/*
+ * The neighbour list is the keyboard route into the picture. Clipped to nothing until a control in it
+ * has focus, then a small panel in the corner: it is always in the tab order, never in the way.
+ */
+.neighbours {
+  position: absolute;
+  inset-block-start: calc(var(--basalt-space) * 2);
+  inset-inline-start: calc(var(--basalt-space) * 2);
+  max-width: calc(100% - var(--basalt-space) * 4);
+  width: calc(var(--basalt-space) * 64);
+  padding: calc(var(--basalt-space) * 2);
+  border-radius: var(--basalt-radius-card);
+  background-color: var(--basalt-raised);
+  box-shadow: var(--basalt-shadow-overlay);
+}
+
+.neighboursScroll {
+  max-height: calc(var(--basalt-space) * 48);
+}
+
+.neighbours:not(:focus-within) {
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  box-shadow: none;
+  white-space: nowrap;
+}
+
+.neighboursHeading {
+  margin: 0 0 calc(var(--basalt-space) * 1);
+  font-size: var(--basalt-text-xs);
+  line-height: var(--basalt-text-xs-lh);
+  color: var(--basalt-ink-muted);
+}
+
+.neighboursList {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.neighbour {
+  font-size: var(--basalt-text-sm);
+  line-height: var(--basalt-text-sm-lh);
+}

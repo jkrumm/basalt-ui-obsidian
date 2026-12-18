@@ -1,0 +1,511 @@
+/**
+ * VaultGraph — the note graph as a canvas: every note a dot sized by how many notes it is linked
+ * with and coloured by its top folder, every link a line. `graphOf` (core) makes the data; this
+ * component lays it out (`simulateGraph`, a seeded force layout, so the same graph is the same
+ * picture) and draws it.
+ *
+ * Canvas, not SVG: the vault this is built for has about 500 notes and 2,000 links, and a node per
+ * DOM element would cost more than the layout does. The price is that a canvas has no accessible
+ * tree, so the keyboard route is a real list of the active note's neighbours (see `Neighbours`).
+ *
+ * Colour comes from basalt-ui's chart and ink tokens only. A canvas cannot read `var()`, so each
+ * token is resolved through a probe element in the page — which also keeps it right when the scheme
+ * flips, since a scheme change repaints.
+ *
+ * Motion: unless the reader prefers reduced motion the layout settles in front of them, a few steps
+ * a frame; with reduced motion it is settled before the first paint and nothing moves. Both end on
+ * the same positions.
+ */
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import type { PointerEvent as ReactPointerEvent } from 'react'
+import { Pressable } from 'basalt-ui/ui/button'
+import { ScrollArea } from 'basalt-ui/ui/scroll-area'
+import { graphFolders, localGraph, neighboursOf, nodeRadius, simulateGraph } from '../core/graph.js'
+import type { GraphNode, VaultGraph as VaultGraphData } from '../core/graph.js'
+import classes from './vault-graph.module.css'
+import { fitView, hitTest, MAX_ZOOM, MIN_ZOOM, screenRadius, toScreen, zoomAt } from './view.js'
+import type { GraphView } from './view.js'
+
+export type VaultGraphProps = {
+  /** From `graphOf`. */
+  readonly graph: VaultGraphData
+  /** Vault-relative path of a note: draw only its neighbourhood (see `depth`), the note emphasised. */
+  readonly focus?: string
+  /** How many links out from `focus` the local graph reaches. Default 1. */
+  readonly depth?: 1 | 2
+  /** Called with a note's path when its dot, or its entry in the neighbour list, is activated. */
+  readonly onOpen?: (path: string) => void
+  /** Zoom (1 = the fitted view) from which every node carries its title. Default 2.5. */
+  readonly labelZoom?: number
+  /** Seed of the layout; the same graph and seed always draw the same picture. Default 1. */
+  readonly seed?: number
+  /** Names the picture for a screen reader. Default `'Note graph'`. */
+  readonly label?: string
+  readonly className?: string
+}
+
+/** Token names, resolved to the browser's colour strings at paint time. */
+const CHART_TOKENS = [1, 2, 3, 4, 5].map((n) => `--basalt-chart-${n}`)
+
+type Palette = {
+  readonly folder: readonly string[]
+  readonly ink: string
+  readonly inkMuted: string
+  readonly inkFaint: string
+  readonly edge: string
+  readonly brand: string
+  readonly canvas: string
+  readonly font: string
+}
+
+/** Reads each token's computed colour through a probe, so `color-mix()` and scheme switches resolve. */
+function readPalette(host: HTMLElement): Palette {
+  const probe = document.createElement('span')
+  probe.style.position = 'absolute'
+  probe.style.visibility = 'hidden'
+  host.appendChild(probe)
+  const colour = (token: string): string => {
+    probe.style.color = `var(${token})`
+    return getComputedStyle(probe).color
+  }
+  probe.style.fontSize = 'var(--basalt-text-xs)'
+  const fontSize = getComputedStyle(probe).fontSize
+  const palette: Palette = {
+    folder: CHART_TOKENS.map(colour),
+    ink: colour('--basalt-ink'),
+    inkMuted: colour('--basalt-ink-muted'),
+    inkFaint: colour('--basalt-ink-faint'),
+    edge: colour('--basalt-line'),
+    brand: colour('--basalt-brand'),
+    canvas: colour('--basalt-canvas'),
+    font: `${fontSize} ${getComputedStyle(host).fontFamily}`,
+  }
+  host.removeChild(probe)
+  return palette
+}
+
+/** True while the reader asks for reduced motion; follows a change of the setting. */
+function useReducedMotion(): boolean {
+  const [reduced, setReduced] = useState(
+    () => window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  )
+  useEffect(() => {
+    const query = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const update = () => setReduced(query.matches)
+    query.addEventListener('change', update)
+    return () => query.removeEventListener('change', update)
+  }, [])
+  return reduced
+}
+
+/** Bumps when the scheme flips (`data-theme` on the root, or the system setting under `auto`). */
+function useSchemeVersion(): number {
+  const [version, setVersion] = useState(0)
+  useEffect(() => {
+    const bump = () => setVersion((v) => v + 1)
+    const observer = new MutationObserver(bump)
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme'],
+    })
+    const query = window.matchMedia('(prefers-color-scheme: dark)')
+    query.addEventListener('change', bump)
+    return () => {
+      observer.disconnect()
+      query.removeEventListener('change', bump)
+    }
+  }, [])
+  return version
+}
+
+type Size = { readonly width: number; readonly height: number }
+
+const TITLE_MAX = 30
+/** A hovered hub with more neighbours than this names only itself until the reader zooms in. */
+const MAX_NAMED_NEIGHBOURS = 12
+
+function clip(title: string): string {
+  return title.length > TITLE_MAX ? `${title.slice(0, TITLE_MAX - 1)}…` : title
+}
+
+export function VaultGraph({
+  graph,
+  focus,
+  depth = 1,
+  onOpen,
+  labelZoom = 2.5,
+  seed = 1,
+  label = 'Note graph',
+  className,
+}: VaultGraphProps) {
+  const shown = useMemo(
+    () => (focus === undefined ? graph : localGraph(graph, focus, depth)),
+    [graph, focus, depth],
+  )
+  // Colours are dealt over the whole graph, so a note keeps its colour when the picture narrows.
+  const folders = useMemo(() => graphFolders(graph), [graph])
+  const reduced = useReducedMotion()
+  const scheme = useSchemeVersion()
+
+  const simulation = useMemo(() => {
+    const sim = simulateGraph(shown, { seed })
+    // Reduced motion: settled before anything is painted.
+    if (reduced) while (sim.tick(50)) continue
+    return sim
+  }, [shown, seed, reduced])
+
+  const adjacency = useMemo(() => {
+    const slot = new Map(shown.nodes.map((node, i) => [node.path, i]))
+    const around: Set<number>[] = shown.nodes.map(() => new Set())
+    for (const { from, to } of shown.edges) {
+      const a = slot.get(from)
+      const b = slot.get(to)
+      if (a === undefined || b === undefined) continue
+      around[a]?.add(b)
+      around[b]?.add(a)
+    }
+    return { slot, around }
+  }, [shown])
+
+  const rootRef = useRef<HTMLDivElement>(null)
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const viewRef = useRef<GraphView>({ x: 0, y: 0, k: 1 })
+  /** The fitted scale, so zoom 1 means "fitted" whatever the graph's size. */
+  const fitRef = useRef(1)
+  const movedRef = useRef(false)
+  const paletteRef = useRef<Palette | undefined>(undefined)
+  const paletteSchemeRef = useRef(-1)
+  const laidOutRef = useRef<unknown>(undefined)
+  const frameRef = useRef(0)
+
+  const [size, setSize] = useState<Size>({ width: 0, height: 0 })
+  const [hovered, setHovered] = useState(-1)
+  const [panning, setPanning] = useState(false)
+  const [listFocus, setListFocus] = useState<string | undefined>(undefined)
+  /** The note whose neighbours the list shows, held while focus is inside the list. */
+  const [pinned, setPinned] = useState<string | undefined>(undefined)
+
+  const focusIndex = focus === undefined ? -1 : (adjacency.slot.get(focus) ?? -1)
+  const hubIndex = useMemo(() => {
+    let best = -1
+    shown.nodes.forEach((node, i) => {
+      if (best === -1 || node.degree > (shown.nodes[best]?.degree ?? 0)) best = i
+    })
+    return best
+  }, [shown])
+  const listIndex = listFocus === undefined ? -1 : (adjacency.slot.get(listFocus) ?? -1)
+  /** What the pointer or the keyboard is on; the neighbour list follows it. */
+  const active = hovered !== -1 ? hovered : listIndex
+  // The list follows the pointer, not its own focus: moving through the list must not swap the list
+  // under the focused entry, and a pointer passing over the canvas must not either (`pinned`).
+  const pinnedIndex = pinned === undefined ? -1 : (adjacency.slot.get(pinned) ?? -1)
+  const subject =
+    pinnedIndex !== -1
+      ? pinnedIndex
+      : hovered !== -1
+        ? hovered
+        : focusIndex !== -1
+          ? focusIndex
+          : hubIndex
+
+  const paint = useCallback(() => {
+    const canvas = canvasRef.current
+    const root = rootRef.current
+    const ctx = canvas?.getContext('2d')
+    if (canvas === null || root === null || !ctx || size.width === 0) return
+    if (paletteRef.current === undefined || paletteSchemeRef.current !== scheme) {
+      paletteRef.current = readPalette(root)
+      paletteSchemeRef.current = scheme
+    }
+    const palette = paletteRef.current
+
+    const dpr = window.devicePixelRatio || 1
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    ctx.clearRect(0, 0, size.width, size.height)
+
+    const view = viewRef.current
+    const points = simulation.points
+    const nodes = shown.nodes
+    const lit = active === -1 ? undefined : adjacency.around[active]
+    const isLit = (i: number) => active === -1 || i === active || lit?.has(i) === true
+
+    const colourOf = (node: GraphNode): string => {
+      if (node.folder === '') return palette.inkFaint
+      const dealt = folders.filter((f) => f !== '').indexOf(node.folder)
+      return palette.folder[dealt % palette.folder.length] ?? palette.inkFaint
+    }
+
+    // Links: the dimmed ones first, so a lit link lies on top.
+    ctx.lineWidth = 1
+    for (const pass of [false, true]) {
+      ctx.strokeStyle = pass ? palette.brand : palette.edge
+      ctx.globalAlpha = pass ? 0.9 : active === -1 ? 0.35 : 0.1
+      ctx.beginPath()
+      for (const edge of shown.edges) {
+        const a = adjacency.slot.get(edge.from)
+        const b = adjacency.slot.get(edge.to)
+        const pa = a === undefined ? undefined : points[a]
+        const pb = b === undefined ? undefined : points[b]
+        if (a === undefined || b === undefined || pa === undefined || pb === undefined) continue
+        const touchesActive = active !== -1 && (a === active || b === active)
+        if (touchesActive !== pass) continue
+        const sa = toScreen(view, pa)
+        const sb = toScreen(view, pb)
+        ctx.moveTo(sa.x, sa.y)
+        ctx.lineTo(sb.x, sb.y)
+      }
+      ctx.stroke()
+    }
+
+    // Notes.
+    for (let i = 0; i < nodes.length; i++) {
+      const node = nodes[i]
+      const point = points[i]
+      if (node === undefined || point === undefined) continue
+      const at = toScreen(view, point)
+      ctx.globalAlpha = isLit(i) ? 1 : 0.18
+      ctx.fillStyle = colourOf(node)
+      ctx.beginPath()
+      ctx.arc(at.x, at.y, screenRadius(view, node), 0, Math.PI * 2)
+      ctx.fill()
+      if (i === focusIndex || i === active) {
+        ctx.globalAlpha = 1
+        ctx.strokeStyle = i === active ? palette.ink : palette.brand
+        ctx.lineWidth = 2
+        ctx.beginPath()
+        ctx.arc(at.x, at.y, screenRadius(view, node) + 3, 0, Math.PI * 2)
+        ctx.stroke()
+      }
+    }
+
+    // Titles: every one from `labelZoom` on; always the active note, its neighbours and the focus.
+    const zoom = view.k / fitRef.current
+    ctx.font = palette.font
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'top'
+    ctx.lineJoin = 'round'
+    ctx.lineWidth = 3
+    const focusAround = focusIndex === -1 ? undefined : adjacency.around[focusIndex]
+    for (let i = 0; i < nodes.length; i++) {
+      const node = nodes[i]
+      const point = points[i]
+      if (node === undefined || point === undefined) continue
+      const named =
+        i === active ||
+        i === focusIndex ||
+        (active !== -1 &&
+          lit?.has(i) === true &&
+          (lit.size <= MAX_NAMED_NEIGHBOURS || zoom >= labelZoom)) ||
+        (active === -1 && focusAround?.has(i) === true)
+      if (!named && !(zoom >= labelZoom && isLit(i))) continue
+      const at = toScreen(view, point)
+      const y = at.y + screenRadius(view, node) + 4
+      ctx.globalAlpha = 1
+      ctx.strokeStyle = palette.canvas
+      ctx.strokeText(clip(node.title), at.x, y)
+      ctx.fillStyle = named ? palette.ink : palette.inkMuted
+      ctx.fillText(clip(node.title), at.x, y)
+    }
+    ctx.globalAlpha = 1
+  }, [size, simulation, shown, adjacency, folders, active, focusIndex, labelZoom, scheme])
+
+  const paintRef = useRef(paint)
+  useLayoutEffect(() => {
+    paintRef.current = paint
+  }, [paint])
+
+  const schedulePaint = useCallback(() => {
+    if (frameRef.current !== 0) return
+    frameRef.current = requestAnimationFrame(() => {
+      frameRef.current = 0
+      paintRef.current()
+    })
+  }, [])
+
+  /** Fits the view to the layout as it stands, unless the reader has already moved it. */
+  const refit = useCallback(() => {
+    if (movedRef.current || size.width === 0) return
+    const view = fitView(simulation.points, size.width, size.height)
+    viewRef.current = view
+    fitRef.current = view.k
+  }, [simulation, size])
+
+  // Measure before the first paint, then follow the box.
+  useLayoutEffect(() => {
+    const root = rootRef.current
+    if (root === null) return
+    const measure = () => {
+      const { width, height } = root.getBoundingClientRect()
+      setSize((previous) =>
+        previous.width === width && previous.height === height ? previous : { width, height },
+      )
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(root)
+    return () => observer.disconnect()
+  }, [])
+
+  // The backing store follows the box and the pixel ratio.
+  useLayoutEffect(() => {
+    const canvas = canvasRef.current
+    if (canvas === null || size.width === 0) return
+    const dpr = window.devicePixelRatio || 1
+    canvas.width = Math.round(size.width * dpr)
+    canvas.height = Math.round(size.height * dpr)
+  }, [size])
+
+  useLayoutEffect(() => {
+    // A new layout starts from a fitted, untouched view.
+    if (laidOutRef.current !== simulation) {
+      laidOutRef.current = simulation
+      movedRef.current = false
+    }
+    refit()
+    paint()
+  }, [simulation, refit, paint])
+
+  // Settle the layout in view, a few steps a frame.
+  useEffect(() => {
+    if (reduced) return
+    let frame = 0
+    const step = () => {
+      const moving = simulation.tick(4)
+      refit()
+      paintRef.current()
+      frame = moving ? requestAnimationFrame(step) : 0
+    }
+    frame = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(frame)
+  }, [simulation, reduced, refit])
+
+  useEffect(() => () => cancelAnimationFrame(frameRef.current), [])
+
+  // The wheel zooms. React attaches wheel listeners as passive, which cannot stop the page scrolling.
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (canvas === null) return
+    const onWheel = (event: WheelEvent) => {
+      event.preventDefault()
+      const rect = canvas.getBoundingClientRect()
+      const fit = fitRef.current
+      viewRef.current = zoomAt(
+        viewRef.current,
+        event.clientX - rect.left,
+        event.clientY - rect.top,
+        Math.exp(-event.deltaY * 0.0015),
+        { min: fit * MIN_ZOOM, max: fit * MAX_ZOOM },
+      )
+      movedRef.current = true
+      schedulePaint()
+    }
+    canvas.addEventListener('wheel', onWheel, { passive: false })
+    return () => canvas.removeEventListener('wheel', onWheel)
+  }, [schedulePaint])
+
+  const drag = useRef<{ x: number; y: number; travelled: number } | undefined>(undefined)
+
+  const local = (event: ReactPointerEvent<HTMLCanvasElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect()
+    return { x: event.clientX - rect.left, y: event.clientY - rect.top }
+  }
+
+  const onPointerDown = (event: ReactPointerEvent<HTMLCanvasElement>) => {
+    event.currentTarget.setPointerCapture(event.pointerId)
+    drag.current = { x: event.clientX, y: event.clientY, travelled: 0 }
+  }
+
+  const onPointerMove = (event: ReactPointerEvent<HTMLCanvasElement>) => {
+    const held = drag.current
+    if (held !== undefined) {
+      const dx = event.clientX - held.x
+      const dy = event.clientY - held.y
+      held.x = event.clientX
+      held.y = event.clientY
+      held.travelled += Math.abs(dx) + Math.abs(dy)
+      if (held.travelled > 4) {
+        const view = viewRef.current
+        viewRef.current = { ...view, x: view.x + dx, y: view.y + dy }
+        movedRef.current = true
+        setPanning(true)
+        schedulePaint()
+      }
+      return
+    }
+    const at = local(event)
+    const hit = hitTest(shown.nodes, simulation.points, viewRef.current, at.x, at.y)
+    setHovered((previous) => (previous === hit ? previous : hit))
+  }
+
+  const onPointerUp = (event: ReactPointerEvent<HTMLCanvasElement>) => {
+    const held = drag.current
+    drag.current = undefined
+    setPanning(false)
+    if (held === undefined || held.travelled > 4) return
+    const at = local(event)
+    const hit = hitTest(shown.nodes, simulation.points, viewRef.current, at.x, at.y)
+    const node = hit === -1 ? undefined : shown.nodes[hit]
+    if (node !== undefined) onOpen?.(node.path)
+  }
+
+  const onPointerLeave = () => setHovered(-1)
+
+  const subjectNode = subject === -1 ? undefined : shown.nodes[subject]
+  const neighbours = subjectNode === undefined ? [] : neighboursOf(shown, subjectNode.path)
+
+  return (
+    <div ref={rootRef} className={[classes.root, className].filter(Boolean).join(' ')}>
+      <canvas
+        ref={canvasRef}
+        className={classes.canvas}
+        role="img"
+        aria-label={`${label}: ${shown.nodes.length} notes, ${shown.edges.length} links`}
+        data-hover={hovered !== -1}
+        data-panning={panning}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerUp}
+        onPointerLeave={onPointerLeave}
+      />
+      {subjectNode === undefined ? null : (
+        <nav
+          className={classes.neighbours}
+          aria-label={`Notes linked with ${subjectNode.title}`}
+          onFocus={() => setPinned((held) => held ?? subjectNode.path)}
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) setPinned(undefined)
+          }}
+        >
+          <p className={classes.neighboursHeading}>
+            {subjectNode.title}: {neighbours.length} linked{' '}
+            {neighbours.length === 1 ? 'note' : 'notes'}
+          </p>
+          <ScrollArea className={classes.neighboursScroll}>
+            <ul className={classes.neighboursList}>
+              {neighbours.map((node) => (
+                <li key={node.path}>
+                  {onOpen === undefined ? (
+                    <span className={classes.neighbour}>{node.title}</span>
+                  ) : (
+                    <Pressable
+                      size="none"
+                      className={classes.neighbour}
+                      onClick={() => onOpen(node.path)}
+                      onFocus={() => setListFocus(node.path)}
+                      onBlur={() => setListFocus(undefined)}
+                    >
+                      {node.title}
+                    </Pressable>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </ScrollArea>
+        </nav>
+      )}
+    </div>
+  )
+}
+
+export { nodeRadius }

@@ -13,8 +13,27 @@ export { readBookmarks } from './bookmarks.js'
 export { extractBacklinkContext } from './backlink-context.js'
 export { resolveLinkPath } from './links.js'
 export { slugify } from './slug.js'
+export {
+  graphFolders,
+  graphOf,
+  layoutGraph,
+  localGraph,
+  neighboursOf,
+  nodeRadius,
+  simulateGraph,
+  topFolder,
+} from './graph.js'
 export { collectSortingSpecs, parseSortingSpec, readFolderIcons } from './nav-config.js'
 
+export type {
+  GraphEdge,
+  GraphLayoutOptions,
+  GraphNode,
+  GraphOfOptions,
+  GraphPoint,
+  GraphSimulation,
+  VaultGraph,
+} from './graph.js'
 export type {
   ReadVaultOptions,
   VaultBacklink,

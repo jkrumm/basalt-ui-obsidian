@@ -22,6 +22,9 @@ export type { NoteViewProps } from './render/note-view.js'
 export { useObsidianMarkdown } from './render/use-obsidian-markdown.js'
 export type { ObsidianMarkdownConfig } from './render/use-obsidian-markdown.js'
 
+export { VaultGraph } from './graph/vault-graph.js'
+export type { VaultGraphProps } from './graph/vault-graph.js'
+
 export { VaultNav } from './nav/vault-nav.js'
 export type { VaultNavProps } from './nav/vault-nav.js'
 export { Backlinks } from './nav/backlinks.js'
