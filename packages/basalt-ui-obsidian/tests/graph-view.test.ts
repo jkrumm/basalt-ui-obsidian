@@ -1,7 +1,15 @@
 import { describe, expect, test } from 'bun:test'
 
 import type { GraphNode } from '../src/core/graph.js'
-import { claimLabel, fitView, hitTest, screenRadius, toScreen, zoomAt } from '../src/graph/view.js'
+import {
+  claimLabel,
+  clampLabel,
+  fitView,
+  hitTest,
+  screenRadius,
+  toScreen,
+  zoomAt,
+} from '../src/graph/view.js'
 
 const node = (degree: number): GraphNode => ({ path: 'a.md', title: 'a', folder: '', degree })
 
@@ -69,6 +77,19 @@ describe('claimLabel', () => {
     expect(claimLabel(taken, { x: 50, y: 0, w: 50, h: 10 })).toBe(true)
     expect(claimLabel(taken, { x: 0, y: 10, w: 50, h: 10 })).toBe(true)
     expect(taken).toHaveLength(3)
+  })
+})
+
+describe('clampLabel', () => {
+  test('slides a title that overhangs either side back inside the canvas', () => {
+    expect(clampLabel({ x: -30, y: 5, w: 80, h: 10 }, 400).x).toBe(0)
+    expect(clampLabel({ x: 350, y: 5, w: 80, h: 10 }, 400).x).toBe(320)
+  })
+
+  test('leaves a title that fits where it is', () => {
+    const box = { x: 100, y: 5, w: 80, h: 10 }
+
+    expect(clampLabel(box, 400)).toBe(box)
   })
 })
 

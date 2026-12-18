@@ -109,6 +109,12 @@ export function claimLabel(taken: LabelBox[], box: LabelBox): boolean {
   return true
 }
 
+/** `box` slid sideways to lie inside a canvas `width` wide; a box wider than the canvas is left at the left edge. */
+export function clampLabel(box: LabelBox, width: number): LabelBox {
+  const x = Math.max(0, Math.min(box.x, width - box.w))
+  return x === box.x ? box : { ...box, x }
+}
+
 export function toScreen(view: GraphView, point: GraphPoint): GraphPoint {
   return { x: point.x * view.k + view.x, y: point.y * view.k + view.y }
 }

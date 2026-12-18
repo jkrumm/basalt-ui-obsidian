@@ -25,6 +25,7 @@ import type { GraphNode, VaultGraph as VaultGraphData } from '../core/graph.js'
 import classes from './vault-graph.module.css'
 import {
   claimLabel,
+  clampLabel,
   fitView,
   hitTest,
   MAX_ZOOM,
@@ -327,13 +328,16 @@ export function VaultGraph({
       const at = toScreen(view, point)
       const y = at.y + screenRadius(view, node) + 4
       const w = ctx.measureText(text).width + LABEL_GAP
-      const box = { x: at.x - w / 2, y, w, h: textHeight + LABEL_GAP / 2 }
+      // Off the canvas: nothing to read, and nothing to claim. At the side: slid in, so it is not cut.
+      if (at.x < 0 || at.x > size.width || y > size.height) continue
+      const box = clampLabel({ x: at.x - w / 2, y, w, h: textHeight + LABEL_GAP / 2 }, size.width)
       if (!claimLabel(taken, box)) continue
+      const x = box.x + w / 2
       ctx.globalAlpha = 1
       ctx.strokeStyle = palette.canvas
-      ctx.strokeText(text, at.x, y)
+      ctx.strokeText(text, x, y)
       ctx.fillStyle = named ? palette.ink : palette.inkMuted
-      ctx.fillText(text, at.x, y)
+      ctx.fillText(text, x, y)
     }
     ctx.globalAlpha = 1
   }, [size, simulation, shown, adjacency, folders, active, focusIndex, labelZoom, scheme])
