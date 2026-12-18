@@ -104,7 +104,9 @@ export function NoteView({ note, toc, readingProgress, header }: NoteViewProps) 
         {...(toc !== undefined && { toc })}
         {...(readingProgress !== undefined && { readingProgress })}
       >
-        {header !== undefined && <div className={classes.header}>{header}</div>}
+        {header !== undefined && header !== null && header !== false && (
+          <div className={classes.header}>{header}</div>
+        )}
         <div className={classes.body}>
           {/* oxlint-disable-next-line basalt/untrusted-markdown -- the body is the owner's own vault text, not model output; the Obsidian markers must survive the sanitizer (trusted tier) */}
           <Markdown {...markdownProps} contentTrust="trusted">

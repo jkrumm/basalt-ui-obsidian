@@ -177,6 +177,8 @@ function useFetchedImage(
     void load()
     return () => {
       cancelled = true
+      // The blob URL below is revoked, so a result keyed to this src must not outlive it (A -> B -> A).
+      setLoaded(undefined)
       if (objectUrl !== undefined) URL.revokeObjectURL(objectUrl)
     }
   }, [src, fromPath, fetchImage])

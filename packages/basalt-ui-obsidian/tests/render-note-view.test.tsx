@@ -82,6 +82,17 @@ describe('NoteView — header slot', () => {
     expect(container.querySelectorAll('[data-testid="chips"]')).toHaveLength(1)
   })
 
+  test('an empty header (null) draws no wrapper', async () => {
+    const { container } = render(
+      <VaultProvider index={makeIndex([NOTE])}>
+        <NoteView note={NOTE} header={null} />
+      </VaultProvider>,
+    )
+
+    expect(await screen.findByText('Some body text.')).toBeDefined()
+    expect(container.querySelector('[class*="header"]')).toBeNull()
+  })
+
   test('without a header nothing extra is drawn', async () => {
     render(
       <VaultProvider index={makeIndex([NOTE])}>
