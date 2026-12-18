@@ -329,7 +329,7 @@ export function VaultGraph({
       const y = at.y + screenRadius(view, node) + 4
       const w = ctx.measureText(text).width + LABEL_GAP
       // Off the canvas: nothing to read, and nothing to claim. At the side: slid in, so it is not cut.
-      if (at.x < 0 || at.x > size.width || y > size.height) continue
+      if (at.x < 0 || at.x > size.width || y + textHeight < 0 || y > size.height) continue
       const box = clampLabel({ x: at.x - w / 2, y, w, h: textHeight + LABEL_GAP / 2 }, size.width)
       if (!claimLabel(taken, box)) continue
       const x = box.x + w / 2
