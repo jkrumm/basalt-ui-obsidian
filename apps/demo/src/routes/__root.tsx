@@ -21,10 +21,12 @@ import { Spinner } from 'basalt-ui/ui/skeleton'
 import { VaultProvider, encodeSlugPath, localBookmarkStore } from 'basalt-ui-obsidian'
 import type { VaultHrefResolver, VaultLinkRenderer } from 'basalt-ui-obsidian'
 import { SidebarPanels } from '../components/sidebar-panels'
+import { TabStrip } from '../components/tab-strip'
 import { VAULT_NAV } from '../lib/nav'
 import { useVaultIndexQuery } from '../lib/vault-data'
 import { renderVaultIcon } from '../lib/vault-icons'
 import { VaultPalette } from '../lib/vault-palette'
+import { decodeSlugPath } from '../lib/slug-path'
 
 // Mirrors VaultProvider's own default (context.tsx) explicitly, so the URL shape stays a documented
 // contract of this app's routing rather than an implicit package default.
@@ -36,20 +38,6 @@ const hrefFor: VaultHrefResolver = (note, anchor) => {
   if (anchor === undefined || anchor === '') return base
   const heading = note.headings.find((h) => h.text.toLowerCase() === anchor.toLowerCase())
   return `${base}#${heading?.slug ?? anchor}`
-}
-
-/** Inverse of {@link encodeSlugPath} — recovers a vault slug from an encoded pathname. */
-function decodeSlugPath(pathname: string): string {
-  return pathname
-    .split('/')
-    .map((segment) => {
-      try {
-        return decodeURIComponent(segment)
-      } catch {
-        return segment
-      }
-    })
-    .join('/')
 }
 
 const renderLink: VaultLinkRenderer = (href, children) => <Link to={href as never}>{children}</Link>
@@ -112,6 +100,7 @@ function RootLayout() {
           },
         ]}
       >
+        <TabStrip activePath={activePath} />
         <Outlet />
         <VaultPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
       </AppShell>

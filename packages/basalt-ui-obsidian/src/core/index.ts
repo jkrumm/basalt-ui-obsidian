@@ -14,6 +14,21 @@ export { extractBacklinkContext } from './backlink-context.js'
 export { diffLines } from './diff.js'
 export { gitNoteHistory } from './history-git.js'
 export { resolveLinkPath } from './links.js'
+export {
+  activate,
+  activeTab,
+  back,
+  closeOtherTabs,
+  closeTab,
+  EMPTY_TABS,
+  forward,
+  moveTab,
+  openNote,
+  pin,
+  pruneTabs,
+  reopenClosed,
+  tabPath,
+} from './tabs.js'
 export { slugify } from './slug.js'
 export {
   filterGraph,
@@ -42,6 +57,7 @@ export type {
 } from './graph.js'
 export type { BookmarkMatch } from './bookmark-match.js'
 export type { DiffLine } from './diff.js'
+export type { NoteTab, TabsState } from './tabs.js'
 export type { NoteHistory, Revision } from './history.js'
 export type {
   ReadVaultOptions,

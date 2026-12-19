@@ -82,6 +82,11 @@ export type { RecentView } from './panels/use-recently-viewed.js'
 export { VaultSearchPanel } from './panels/search-panel.js'
 export type { VaultSearchPanelProps } from './panels/search-panel.js'
 
+export { NoteTabs } from './tabs/note-tabs.js'
+export type { NoteTabsProps } from './tabs/note-tabs.js'
+export { localTabsStore, useNoteTabs } from './tabs/use-note-tabs.js'
+export type { TabsStore, UseNoteTabs, UseNoteTabsOptions } from './tabs/use-note-tabs.js'
+
 export {
   createObsidianImageComponent,
   createObsidianLinkComponent,

@@ -1,0 +1,4 @@
+project: basalt-ui-obsidian
+kind: Added
+body: 'Note tabs: `NoteTabs` draws the open notes with pin, reorder, close, reopen and back and forward per tab, over `useNoteTabs`, a `TabsStore` (`localTabsStore()` by default) and the pure tab operations in the core. The `basalt-ui` peer is now `^3.36.0`.'
+time: 2026-12-19T22:30:00.000000+01:00

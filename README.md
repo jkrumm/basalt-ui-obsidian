@@ -4,7 +4,7 @@ Read an Obsidian vault on the web. A framework-free parser plus a React
 reader built on [basalt-ui](https://github.com/jkrumm/basalt-ui).
 
 One package on npm, `basalt-ui-obsidian`: the React parts at
-`.` (peers on `basalt-ui` `^3.29.0`, Base UI and Tailwind 4, no Mantine) and a
+`.` (peers on `basalt-ui` `^3.36.0`, Base UI and Tailwind 4, no Mantine) and a
 framework-free core at `./core`, `./core/remark` and `./core/search` (the parser,
 the remark plugins, the MiniSearch index; zero React, zero DOM).
 
@@ -259,6 +259,29 @@ const store: BookmarkStore = {
   subscribe: (listener) => (listeners.add(listener), () => listeners.delete(listener)),
 }
 ```
+
+## Tabs
+
+`NoteTabs` draws the open notes as a tab strip with back, forward and "reopen closed tab". Tabs
+pin, reorder (drag, or Alt and the arrow keys) and close (their button, Delete, a middle click).
+The route stays the host's: give it the path of the note on screen and show the one it asks for.
+
+```tsx
+<NoteTabs activePath={note?.path} onOpen={(path) => navigate(hrefForPath(path))} />
+```
+
+A route change pushes onto the active tab's own history. A second tab is the host's gesture (a
+Cmd or Ctrl click on a link, say): write it to the store, then navigate. The demo does this.
+
+```ts
+const store = localTabsStore()
+store.write(openNote(store.read(), path, { newTab: true })) // openNote from 'basalt-ui-obsidian/core'
+```
+
+Tabs are per device by default (`localTabsStore()`, key `basalt-ui-obsidian:tabs`). A host that keeps
+them on its server passes its own `store`: `read` returns the same object until it changes and what
+was last written, `write` notifies every subscriber, and the state is loaded before the strip
+mounts. `useNoteTabs` gives the same state and actions to a strip of your own.
 
 ## Note history
 
