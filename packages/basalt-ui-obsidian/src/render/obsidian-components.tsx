@@ -23,7 +23,7 @@ import type {
 } from '../context.js'
 import { LinkPreview } from './link-preview.js'
 import { MathView } from './math-view.js'
-import { NoteEmbed } from './note-embed.js'
+import { NoteEmbed, useEmbedsDrawn } from './note-embed.js'
 import classes from './obsidian-components.module.css'
 
 type BlockquoteProps = JSX.IntrinsicElements['blockquote'] & ExtraProps
@@ -308,11 +308,12 @@ type SpanOptions = {
  * `span` — `remarkObsidianTag` marks an inline `#tag` with `dataTag`; it draws as a quiet,
  * monospaced token. `remarkObsidianMath` marks inline math with `dataMath`; it draws as MathML.
  * `remarkObsidianWikilink` marks an embed of a file that is not a note with `dataEmbed="file"`; the
- * vault's `renderEmbed` draws it, else a chip with the file name, a link when `resolveEmbed` gives a
+ * vault's `renderEmbed` draws it (not inside a link preview or past the embed depth), else a chip with the file name, a link when `resolveEmbed` gives a
  * URL. Any other span (a footnote's, say) falls through untouched.
  */
 export function createObsidianSpanComponent({ renderEmbed, resolveEmbed }: SpanOptions) {
   return function ObsidianSpan({ node, children, ...rest }: SpanProps) {
+    const embedsDrawn = useEmbedsDrawn()
     const props = node?.properties
     if (props?.['dataMath'] === 'inline') {
       return <MathView tex={mathSource(node)} block={false} />
@@ -343,7 +344,8 @@ export function createObsidianSpanComponent({ renderEmbed, resolveEmbed }: SpanO
         ...(typeof anchor === 'string' && { anchor }),
         ...(size !== undefined && { size }),
       }
-      if (renderEmbed !== undefined) return <>{renderEmbed(embed)}</>
+      // A link preview, or an embed nested too deep, shows text, not the host's viewer: the chip.
+      if (renderEmbed !== undefined && embedsDrawn) return <>{renderEmbed(embed)}</>
       const href = resolveEmbed?.(target, fromPath)
       return (
         <span {...rest} data-embed="file" className={classes.fileEmbed}>

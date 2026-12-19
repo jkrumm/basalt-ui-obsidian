@@ -38,6 +38,11 @@ export function EmbedRoot({
   return <EmbedTrailContext value={value}>{children}</EmbedTrailContext>
 }
 
+/** Whether an embed here may draw its content: false inside `NoEmbeds` and below `MAX_EMBED_DEPTH` nested embeds. */
+export function useEmbedsDrawn(): boolean {
+  return use(EmbedTrailContext).depth < MAX_EMBED_DEPTH
+}
+
 /** Draws every note embed under it as its title link only: a link preview shows text, not more embeds. */
 export function NoEmbeds({ children }: { readonly children: ReactNode }) {
   const value = useMemo<EmbedTrail>(() => ({ depth: MAX_EMBED_DEPTH, paths: [] }), [])

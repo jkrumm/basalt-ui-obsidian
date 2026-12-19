@@ -108,7 +108,7 @@ drawing or PDF viewer, the host does:
 `size` is the `|300x200` of the embed (`|300` gives a width only), `anchor` the text after `#`. The
 embed is inline (a `span`): keep the returned node valid inside a paragraph. Without `renderEmbed` it is
 a chip with the file name, a link when `resolveEmbed` returns a URL. Image embeds stay on
-`resolveEmbed`. Keep `renderEmbed` stable: a new identity re-renders every note body.
+`resolveEmbed`. It is not called inside a link preview, which shows the chip. Keep `renderEmbed` stable: a new identity re-renders every note body.
 
 `graphOf(index, { attachments: ['.excalidraw'] })` gives each attachment of a listed extension that a
 note embeds a node (`kind: 'attachment'`, the file name as its title) and an edge from every note that

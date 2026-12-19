@@ -7,7 +7,11 @@ import { join } from 'node:path'
 import { VaultProvider } from '../src/context.js'
 import type { VaultProviderProps } from '../src/context.js'
 import { readVault } from '../src/core/index.js'
+import { Markdown } from 'basalt-ui/content'
+
+import { NoEmbeds } from '../src/render/note-embed.js'
 import { NoteView } from '../src/render/note-view.js'
+import { useObsidianMarkdown } from '../src/render/use-obsidian-markdown.js'
 
 const dir = await mkdtemp(join(tmpdir(), 'embed-slot-'))
 afterAll(() => rm(dir, { recursive: true, force: true }))
@@ -26,6 +30,16 @@ for (const [name, text] of Object.entries(FILES)) {
   await writeFile(join(dir, name), text)
 }
 const index = await readVault(dir)
+
+/** The body of a link preview, as `LinkPreview` draws it, minus the popover. */
+function PreviewBody({ path, text }: { readonly path: string; readonly text: string }) {
+  const markdownProps = useObsidianMarkdown({ path, linkPreviews: false })
+  return (
+    <Markdown {...markdownProps} contentTrust="trusted">
+      {text}
+    </Markdown>
+  )
+}
 
 function draw(path: string, props: Partial<VaultProviderProps> = {}): HTMLElement {
   const note = index.byPath.get(path)
@@ -69,6 +83,20 @@ describe('renderEmbed', () => {
         anchor: 'page=2',
       },
     ])
+  })
+
+  test('inside a link preview (NoEmbeds) the viewer is not called and the chip is drawn', () => {
+    const renderEmbed = mock(() => <svg data-testid="drawn" />)
+    const { container } = render(
+      <VaultProvider index={index} renderEmbed={renderEmbed}>
+        <NoEmbeds>
+          <PreviewBody path="Notes/a.md" text="![[drawing.excalidraw]]" />
+        </NoEmbeds>
+      </VaultProvider>,
+    )
+
+    expect(renderEmbed).not.toHaveBeenCalled()
+    expect(container.querySelector('[data-embed="file"]')?.textContent).toBe('drawing.excalidraw')
   })
 
   test('without it the embed is a chip with the file name', () => {
