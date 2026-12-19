@@ -268,3 +268,93 @@
 .titleMuted {
   color: var(--basalt-ink-muted);
 }
+
+/* A favourite's star (`bookmark-toggle.tsx`). Square, 44px where the pointer is coarse. */
+[data-favourite-toggle] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  min-height: 28px;
+  border: none;
+  border-radius: var(--basalt-radius-chip);
+  background-color: transparent;
+  color: var(--basalt-ink-muted);
+  cursor: pointer;
+  transition: background-color var(--basalt-dur-fast) var(--basalt-ease);
+}
+
+[data-favourite-toggle]:hover {
+  background-color: var(--basalt-hover);
+  color: var(--basalt-ink);
+}
+
+[data-favourite-toggle][aria-pressed='true'] {
+  color: var(--basalt-ink);
+}
+
+[data-favourite-toggle]:focus-visible {
+  outline: 2px solid var(--basalt-ink-muted);
+  outline-offset: -2px;
+}
+
+@media (pointer: coarse) {
+  [data-favourite-toggle] {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+/* A favourites row with its remove button beside it: the row takes the free width. */
+.removable {
+  display: flex;
+  align-items: center;
+}
+
+.removable > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Hidden until the row is hovered or focused on a desktop; always drawn where the pointer is coarse. */
+[data-favourite-remove] {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  min-height: 28px;
+  border: none;
+  border-radius: var(--basalt-radius-chip);
+  background-color: transparent;
+  color: var(--basalt-ink-muted);
+  cursor: pointer;
+  opacity: 0;
+  transition:
+    opacity var(--basalt-dur-fast) var(--basalt-ease),
+    background-color var(--basalt-dur-fast) var(--basalt-ease);
+}
+
+.removable:hover [data-favourite-remove],
+.removable:focus-within [data-favourite-remove],
+[data-favourite-remove]:focus-visible {
+  opacity: 1;
+}
+
+[data-favourite-remove]:hover {
+  background-color: var(--basalt-hover);
+  color: var(--basalt-ink);
+}
+
+[data-favourite-remove]:focus-visible {
+  outline: 2px solid var(--basalt-ink-muted);
+  outline-offset: -2px;
+}
+
+@media (pointer: coarse) {
+  [data-favourite-remove] {
+    opacity: 1;
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

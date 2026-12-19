@@ -13,12 +13,12 @@
  * you are reading without leaving it. Before the five routes existed they had no desktop entry
  * point at all.
  */
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { createRootRoute, Link, Outlet, useRouterState } from '@tanstack/react-router'
 import { EmptyState } from 'basalt-ui/page'
 import { AppShell } from 'basalt-ui/shell'
 import { Spinner } from 'basalt-ui/ui/skeleton'
-import { VaultProvider, encodeSlugPath } from 'basalt-ui-obsidian'
+import { VaultProvider, encodeSlugPath, localBookmarkStore } from 'basalt-ui-obsidian'
 import type { VaultHrefResolver, VaultLinkRenderer } from 'basalt-ui-obsidian'
 import { SidebarPanels } from '../components/sidebar-panels'
 import { VAULT_NAV } from '../lib/nav'
@@ -58,6 +58,12 @@ function RootLayout() {
   const { data: index, isLoading, isError, error } = useVaultIndexQuery()
   const pathname = useRouterState({ select: (state) => state.location.pathname })
   const [paletteOpen, setPaletteOpen] = useState(false)
+  // Favourites are per device here: the vault's own bookmarks are the list until the first change.
+  // Built once the index is in (the store's seed is fixed at its first call).
+  const bookmarks = useMemo(
+    () => (index === undefined ? undefined : localBookmarkStore(index.bookmarks)),
+    [index],
+  )
 
   if (isLoading) {
     return (
@@ -89,6 +95,7 @@ function RootLayout() {
       hrefFor={hrefFor}
       renderLink={renderLink}
       renderIcon={renderVaultIcon}
+      {...(bookmarks !== undefined && { bookmarks })}
     >
       <AppShell
         brand={{ name: 'Brain' }}

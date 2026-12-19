@@ -26,5 +26,6 @@ declare const classes: {
   readonly titleMuted: string
   readonly nested: string
   readonly inert: string
+  readonly removable: string
 }
 export default classes

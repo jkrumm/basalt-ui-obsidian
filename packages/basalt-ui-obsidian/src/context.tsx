@@ -18,6 +18,7 @@
 import { createContext, use, useMemo } from 'react'
 import type { ReactNode } from 'react'
 import type { VaultIndex, VaultNote } from './core/index.js'
+import type { BookmarkStore } from './panels/use-bookmarks.js'
 
 /** Turns a resolved note (plus an optional heading anchor) into an href. */
 export type VaultHrefResolver = (note: VaultNote, anchor?: string) => string
@@ -64,6 +65,8 @@ export type VaultContextValue = {
   readonly resolveEmbed: ((target: string, fromPath: string) => string | undefined) | undefined
   /** `undefined` when the consumer supplied none — images then draw straight from their `src`. */
   readonly fetchImage: VaultImageFetcher | undefined
+  /** `undefined` when the consumer supplied none — favourites are then read-only. */
+  readonly bookmarks: BookmarkStore | undefined
 }
 
 const VaultContext = createContext<VaultContextValue | undefined>(undefined)
@@ -95,6 +98,12 @@ export type VaultProviderProps = {
    * identity reloads every image.
    */
   readonly fetchImage?: VaultImageFetcher
+  /**
+   * Where favourites are stored and changed. Default: none, and the bookmarks panel is read-only
+   * (`index.bookmarks`) with no add or remove control. Keep it stable (memoise it): a new identity
+   * resubscribes every reader.
+   */
+  readonly bookmarks?: BookmarkStore
   readonly children: ReactNode
 }
 
@@ -133,6 +142,7 @@ export function VaultProvider({
   renderChevron,
   resolveEmbed,
   fetchImage,
+  bookmarks,
   children,
 }: VaultProviderProps) {
   const value = useMemo<VaultContextValue>(() => {
@@ -145,12 +155,19 @@ export function VaultProvider({
       renderChevron,
       resolveEmbed,
       fetchImage,
+      // Bound once here, so a store built from a class works and the hook's subscribe stays stable.
+      bookmarks: bookmarks && {
+        read: () => bookmarks.read(),
+        add: (bookmark) => bookmarks.add(bookmark),
+        remove: (match) => bookmarks.remove(match),
+        subscribe: (listener) => bookmarks.subscribe(listener),
+      },
       resolveWikilink: (target, fromPath, anchor) => {
         const note = index.resolve(target, fromPath)
         return note === undefined ? undefined : href(note, anchor)
       },
     }
-  }, [index, hrefFor, renderLink, renderIcon, renderChevron, resolveEmbed, fetchImage])
+  }, [index, hrefFor, renderLink, renderIcon, renderChevron, resolveEmbed, fetchImage, bookmarks])
 
   return <VaultContext value={value}>{children}</VaultContext>
 }

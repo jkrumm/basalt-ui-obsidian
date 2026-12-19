@@ -1,0 +1,48 @@
+/**
+ * `BookmarkToggle` — the star that adds a note to the favourites and takes it out again. It reads
+ * `useBookmarks()`, so it draws nothing when `VaultProvider` has no `bookmarks` store: a read-only
+ * reader has no star to press. Its look is
+ * `panel.module.css`'s `[data-favourite-toggle]`. The glyph is inline SVG, the `TaskCheckboxGlyph` pattern, so the
+ * package takes no icon library.
+ */
+import { Pressable } from 'basalt-ui/ui/button'
+import { useBookmarks } from './use-bookmarks.js'
+
+export type BookmarkToggleProps = {
+  /** Vault-relative path of the note, as `VaultNote.path`. */
+  readonly path: string
+}
+
+function StarGlyph({ filled }: { readonly filled: boolean }) {
+  return (
+    <svg
+      width={16}
+      height={16}
+      viewBox="0 0 24 24"
+      fill={filled ? 'currentColor' : 'none'}
+      stroke="currentColor"
+      strokeWidth={1.5}
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <path d="M12 3.5l2.6 5.3l5.9.85l-4.25 4.15l1 5.85L12 16.9l-5.25 2.75l1-5.85L3.5 9.65l5.9-.85z" />
+    </svg>
+  )
+}
+
+export function BookmarkToggle({ path }: BookmarkToggleProps) {
+  const { writable, has, toggle } = useBookmarks()
+  if (!writable) return null
+  const on = has(path)
+  return (
+    <Pressable
+      size="none"
+      data-favourite-toggle=""
+      aria-pressed={on}
+      aria-label={on ? 'Remove from favourites' : 'Add to favourites'}
+      onClick={() => void toggle(path)}
+    >
+      <StarGlyph filled={on} />
+    </Pressable>
+  )
+}

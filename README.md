@@ -109,6 +109,60 @@ The graph fills its parent: give that parent a height. `layoutGraph`, `localGrap
 A server imports only `basalt-ui-obsidian/core` (and `/core/remark`, `/core/search`).
 It needs none of the React peers; they are all optional.
 
+## Favourites
+
+`VaultProvider` takes an optional `bookmarks` store. Without it the reader is read-only: the bookmarks panel
+shows `index.bookmarks` (what Obsidian wrote) and draws no button. With one, `BookmarkToggle` (a star for
+`NoteView`'s `header`) adds and removes a note, and every file and folder row of the panel gets a remove button.
+
+```tsx
+<VaultProvider index={index} bookmarks={store}>
+  <NoteView note={note} header={<BookmarkToggle path={note.path} />} />
+  <VaultBookmarksPanel />
+</VaultProvider>
+```
+
+The store is a port; keep it stable (module-level or memoised):
+
+```ts
+type BookmarkStore = {
+  read(): readonly VaultBookmark[] // the same array until the list changes
+  add(bookmark: VaultBookmark): void | Promise<void>
+  remove(match: { path: string } | { query: string }): void | Promise<void>
+  subscribe(listener: () => void): () => void // call every listener after a change
+}
+```
+
+`useBookmarks()` returns `{ items, writable, has(path), toggle(path) }` for a toggle of your own. Two stores a
+host can build:
+
+- **Per device.** `localBookmarkStore(index.bookmarks)` keeps the list in `localStorage`, starting from the vault's
+  own bookmarks until the first change. The demo does this.
+- **A vault file.** On a server that holds the vault, `addBookmark(dir, bookmark)` and `removeBookmark(dir, { path })`
+  (`basalt-ui-obsidian/core`) edit `.obsidian/bookmarks.json`, which Obsidian reads back. They edit the raw JSON,
+  so unknown keys and entries stay, the file keeps its indent, and the write goes through a temp file and a rename.
+  A server store puts them behind its own route and the browser's `BookmarkStore` calls it:
+
+```ts
+const listeners = new Set<() => void>()
+let list: readonly VaultBookmark[] = index.bookmarks
+
+const store: BookmarkStore = {
+  read: () => list,
+  add: async (bookmark) => {
+    await fetch('/api/favourites', { method: 'POST', body: JSON.stringify(bookmark) }) // server: addBookmark(dir, bookmark)
+    list = [...list, bookmark]
+    for (const listener of listeners) listener()
+  },
+  remove: async (match) => {
+    await fetch('/api/favourites', { method: 'DELETE', body: JSON.stringify(match) }) // server: removeBookmark(dir, match)
+    list = await (await fetch('/api/favourites')).json()
+    for (const listener of listeners) listener()
+  },
+  subscribe: (listener) => (listeners.add(listener), () => listeners.delete(listener)),
+}
+```
+
 ## Design
 
 Obsidian's markdown dialect has no complete, maintained npm implementation. The

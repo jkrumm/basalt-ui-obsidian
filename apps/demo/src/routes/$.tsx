@@ -7,7 +7,14 @@ import { useEffect, useMemo } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { Card } from 'basalt-ui/ui/card'
 import { EmptyState, Page, Section } from 'basalt-ui/page'
-import { Backlinks, NoteView, VaultGraph, recordNoteView, useVault } from 'basalt-ui-obsidian'
+import {
+  Backlinks,
+  BookmarkToggle,
+  NoteView,
+  VaultGraph,
+  recordNoteView,
+  useVault,
+} from 'basalt-ui-obsidian'
 import { graphOf } from 'basalt-ui-obsidian/core'
 import type { VaultNote } from 'basalt-ui-obsidian/core'
 import { useOpenNote } from '../lib/open-note'
@@ -82,7 +89,7 @@ function NotePage() {
   return (
     <Page>
       <div className="flex flex-col gap-8">
-        <NoteView note={note} />
+        <NoteView note={note} header={<BookmarkToggle path={note.path} />} />
         <Backlinks path={note.path} />
         {graph.nodes.some((n) => n.path === note.path && n.degree > 0) && (
           <Section title="Graph">

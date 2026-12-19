@@ -3,11 +3,14 @@
  * `file` bookmark (rendered as an inert, dimmed "missing" row rather than silently dropped or
  * crashing), and the empty-vault-bookmarks explanatory line.
  */
-import { describe, expect, test } from 'bun:test'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, test } from 'bun:test'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import type { VaultBookmark, VaultIndex, VaultNote } from '../src/core/index.js'
 import { VaultProvider } from '../src/context.js'
+import { BookmarkToggle } from '../src/panels/bookmark-toggle.js'
 import { VaultBookmarksPanel } from '../src/panels/bookmarks-panel.js'
+import { localBookmarkStore } from '../src/panels/use-bookmarks.js'
+import type { BookmarkStore } from '../src/panels/use-bookmarks.js'
 
 function note(path: string, title: string): VaultNote {
   const basename = path.slice(path.lastIndexOf('/') + 1, -3)
@@ -98,5 +101,98 @@ describe('VaultBookmarksPanel', () => {
 
     expect(screen.getByText('Favorites')).toBeDefined()
     expect(screen.queryByText('Alpha')).toBeNull()
+  })
+})
+
+/** An in-memory store: the port a host implements, with its own subscribe. */
+function memoryStore(initial: readonly VaultBookmark[]): BookmarkStore {
+  let list = initial
+  const listeners = new Set<() => void>()
+  const set = (next: readonly VaultBookmark[]): void => {
+    list = next
+    for (const listener of listeners) listener()
+  }
+  return {
+    read: () => list,
+    add: (bookmark) => set([...list, bookmark]),
+    remove: (match) =>
+      set(list.filter((b) => !('path' in match && 'path' in b && b.path === match.path))),
+    subscribe: (listener) => {
+      listeners.add(listener)
+      return () => listeners.delete(listener)
+    },
+  }
+}
+
+describe('favourites behind a BookmarkStore', () => {
+  afterEach(cleanup)
+
+  function renderWithStore(store: BookmarkStore | undefined) {
+    const alpha = note('a.md', 'Alpha')
+    const index = buildIndex([alpha], [])
+    return render(
+      <VaultProvider index={index} {...(store !== undefined && { bookmarks: store })}>
+        <BookmarkToggle path="a.md" />
+        <VaultBookmarksPanel />
+      </VaultProvider>,
+    )
+  }
+
+  test('with a store the toggle adds a note and the panel lists it', () => {
+    renderWithStore(memoryStore([]))
+
+    expect(screen.getByText(/No favourites yet/)).toBeDefined()
+    expect(screen.queryByText('Alpha')).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add to favourites' }))
+
+    expect(screen.getByText('Alpha')).toBeDefined()
+    const pressed = screen.getAllByRole('button', { name: 'Remove from favourites' })[0]
+    expect(pressed?.getAttribute('aria-pressed')).toBe('true')
+  })
+
+  test('the toggle removes a note that is already a favourite', () => {
+    renderWithStore(memoryStore([{ type: 'file', path: 'a.md' }]))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove from favourites' }))
+
+    expect(screen.queryByText('Alpha')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Add to favourites' })).toBeDefined()
+  })
+
+  test('the remove button removes a row from the panel', () => {
+    renderWithStore(memoryStore([{ type: 'file', path: 'a.md' }]))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Alpha from favourites' }))
+
+    expect(screen.queryByText('Alpha')).toBeNull()
+  })
+
+  test('without a store no button is drawn', () => {
+    const alpha = note('a.md', 'Alpha')
+    render(
+      <VaultProvider index={buildIndex([alpha], [{ type: 'file', path: 'a.md' }])}>
+        <BookmarkToggle path="a.md" />
+        <VaultBookmarksPanel />
+      </VaultProvider>,
+    )
+
+    expect(screen.getByText('Alpha')).toBeDefined()
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+
+  test('localBookmarkStore starts from the vault bookmarks and keeps changes on the device', () => {
+    localStorage.removeItem('basalt:basalt-ui-obsidian:favourites')
+    const store = localBookmarkStore([{ type: 'file', path: 'a.md' }])
+    expect(store.read()).toEqual([{ type: 'file', path: 'a.md' }])
+
+    store.add({ type: 'file', path: 'b.md' })
+    expect(store.read().map((b) => (b.type === 'file' ? b.path : ''))).toEqual(['a.md', 'b.md'])
+    expect(JSON.parse(localStorage.getItem('basalt:basalt-ui-obsidian:favourites') ?? '{}').v).toBe(
+      1,
+    )
+
+    store.remove({ path: 'a.md' })
+    expect(store.read()).toEqual([expect.objectContaining({ path: 'b.md' })])
   })
 })

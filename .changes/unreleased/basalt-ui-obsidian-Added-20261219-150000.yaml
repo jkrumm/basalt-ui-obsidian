@@ -1,0 +1,4 @@
+project: basalt-ui-obsidian
+kind: Added
+body: "Favourites you can change. VaultProvider takes bookmarks, a BookmarkStore (read, add, remove, subscribe) that a host builds over a vault file or its own server; localBookmarkStore keeps a per-device list. BookmarkToggle is a star for NoteView's header, useBookmarks gives items, has and toggle, and the bookmarks panel shows a remove button on every file and folder row when a store is given. addBookmark and removeBookmark in ./core edit .obsidian/bookmarks.json in place, keeping unknown entries and the file's indent. Without a store nothing changes."
+time: 2026-12-19T15:00:00.000+01:00

@@ -1,5 +1,7 @@
 /**
- * `VaultBookmarksPanel` — renders `VaultIndex.bookmarks` (Obsidian's own bookmarks pane) recursively.
+ * `VaultBookmarksPanel` — renders the favourites recursively: `VaultIndex.bookmarks` (Obsidian's own
+ * bookmarks pane), or the `VaultProvider` `bookmarks` store's list when the host gave one, in which
+ * case every file and folder row also has a remove button.
  * Four bookmark kinds, four treatments — see `VaultBookmarkNode` below for each. A `group` nests
  * arbitrarily; every other kind is a leaf.
  *
@@ -10,6 +12,7 @@
  * to survive; a reordered or edited bookmarks.json invalidating some stale collapsed keys is a
  * harmless no-op (an unknown key in the set just never matches a `nodeKey` again).
  */
+import type { ReactNode } from 'react'
 import type { VaultBookmark, VaultTreeNode } from '../core/index.js'
 import { persisted, useControl } from 'basalt-ui'
 import { Pressable } from 'basalt-ui/ui/button'
@@ -17,6 +20,7 @@ import { useVault } from '../context.js'
 import { countNotes, folderNoteOf, parseStoredPaths } from '../nav/vault-nav.js'
 import { NoteRow } from './note-list.js'
 import classes from './panel.module.css'
+import { useBookmarks } from './use-bookmarks.js'
 
 export type VaultBookmarksPanelProps = {
   readonly activePath?: string
@@ -62,6 +66,55 @@ type VaultBookmarkNodeProps = {
   readonly activePath: string | undefined
   readonly onNavigate: (() => void) | undefined
   readonly onOpenSearch: ((query: string) => void) | undefined
+  /** Removes a file or folder bookmark; `undefined` when the reader is read-only. */
+  readonly onRemove: ((path: string) => void) | undefined
+}
+
+function RemoveButton({
+  label,
+  onRemove,
+}: {
+  readonly label: string
+  readonly onRemove: () => void
+}) {
+  return (
+    <Pressable
+      size="none"
+      data-favourite-remove=""
+      aria-label={`Remove ${label} from favourites`}
+      onClick={onRemove}
+    >
+      <svg
+        width={14}
+        height={14}
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={2}
+        strokeLinecap="round"
+        aria-hidden
+      >
+        <path d="M6 6l12 12M18 6L6 18" />
+      </svg>
+    </Pressable>
+  )
+}
+
+/** A row with its remove button beside it, when the reader can remove. */
+function Removable({
+  children,
+  remove,
+}: {
+  readonly children: ReactNode
+  readonly remove: ReactNode
+}) {
+  if (remove === null) return children
+  return (
+    <div className={classes.removable}>
+      {children}
+      {remove}
+    </div>
+  )
 }
 
 function VaultBookmarkNode({
@@ -72,8 +125,12 @@ function VaultBookmarkNode({
   activePath,
   onNavigate,
   onOpenSearch,
+  onRemove,
 }: VaultBookmarkNodeProps) {
   const { index } = useVault()
+  const removeButton = (path: string, label: string): ReactNode =>
+    onRemove === undefined ? null : <RemoveButton label={label} onRemove={() => onRemove(path)} />
+
   if (bookmark.type === 'group') {
     const isCollapsed = collapsed.has(nodeKey)
     return (
@@ -102,6 +159,7 @@ function VaultBookmarkNode({
                 activePath={activePath}
                 onNavigate={onNavigate}
                 onOpenSearch={onOpenSearch}
+                onRemove={onRemove}
               />
             ))}
           </div>
@@ -118,20 +176,24 @@ function VaultBookmarkNode({
       // actually wants to see.
       const label = bookmark.title ?? basenameOf(bookmark.path)
       return (
-        <div className={`${classes.row} ${classes.inert}`}>
-          <span className={`${classes.title} ${classes.titleMuted}`}>{label}</span>
-          <span className={classes.meta}>missing</span>
-        </div>
+        <Removable remove={removeButton(bookmark.path, label)}>
+          <div className={`${classes.row} ${classes.inert}`}>
+            <span className={`${classes.title} ${classes.titleMuted}`}>{label}</span>
+            <span className={classes.meta}>missing</span>
+          </div>
+        </Removable>
       )
     }
     return (
-      <div>
-        <NoteRow
-          note={note}
-          active={note.path === activePath}
-          {...(onNavigate !== undefined && { onNavigate })}
-        />
-      </div>
+      <Removable remove={removeButton(bookmark.path, bookmark.title ?? note.title)}>
+        <div>
+          <NoteRow
+            note={note}
+            active={note.path === activePath}
+            {...(onNavigate !== undefined && { onNavigate })}
+          />
+        </div>
+      </Removable>
     )
   }
 
@@ -141,23 +203,27 @@ function VaultBookmarkNode({
     const folderNote = node !== undefined ? folderNoteOf(node) : undefined
     if (folderNote !== undefined) {
       return (
-        <div>
-          <NoteRow
-            note={folderNote}
-            active={folderNote.path === activePath}
-            meta={count}
-            {...(onNavigate !== undefined && { onNavigate })}
-          />
-        </div>
+        <Removable remove={removeButton(bookmark.path, bookmark.title ?? folderNote.title)}>
+          <div>
+            <NoteRow
+              note={folderNote}
+              active={folderNote.path === activePath}
+              meta={count}
+              {...(onNavigate !== undefined && { onNavigate })}
+            />
+          </div>
+        </Removable>
       )
     }
     // No folder note — there is no folder route in this package, so the row is informational only.
     const label = bookmark.title ?? basenameOf(bookmark.path)
     return (
-      <div className={`${classes.row} ${classes.inert}`}>
-        <span className={classes.title}>{label}</span>
-        <span className={classes.meta}>{count}</span>
-      </div>
+      <Removable remove={removeButton(bookmark.path, label)}>
+        <div className={`${classes.row} ${classes.inert}`}>
+          <span className={classes.title}>{label}</span>
+          <span className={classes.meta}>{count}</span>
+        </div>
+      </Removable>
     )
   }
 
@@ -175,7 +241,8 @@ export function VaultBookmarksPanel({
   onNavigate,
   onOpenSearch,
 }: VaultBookmarksPanelProps) {
-  const { index } = useVault()
+  const { items, writable } = useBookmarks()
+  const { bookmarks: store } = useVault()
   const [collapsedList] = useControl(collapsedStore)
   const collapsed: ReadonlySet<string> = new Set(collapsedList)
 
@@ -186,15 +253,23 @@ export function VaultBookmarksPanel({
     collapsedStore.set([...next])
   }
 
-  if (index.bookmarks.length === 0) {
+  // A folder bookmark has no toggle (the star is per note), so removal goes to the store by path.
+  const onRemove =
+    writable && store !== undefined ? (path: string) => void store.remove({ path }) : undefined
+
+  if (items.length === 0) {
     return (
-      <div className={classes.emptyLabel}>Bookmarks come from Obsidian's own bookmarks pane.</div>
+      <div className={classes.emptyLabel}>
+        {writable
+          ? 'No favourites yet. Star a note to add it here.'
+          : "Bookmarks come from Obsidian's own bookmarks pane."}
+      </div>
     )
   }
 
   return (
     <div>
-      {index.bookmarks.map((bookmark, i) => (
+      {items.map((bookmark, i) => (
         <VaultBookmarkNode
           key={String(i)}
           bookmark={bookmark}
@@ -204,6 +279,7 @@ export function VaultBookmarksPanel({
           activePath={activePath}
           onNavigate={onNavigate}
           onOpenSearch={onOpenSearch}
+          onRemove={onRemove}
         />
       ))}
     </div>
