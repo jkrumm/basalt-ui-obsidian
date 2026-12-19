@@ -48,7 +48,7 @@ describe('vaultData', () => {
     writeFileSync(join(root, 'nested', 'vault', 'note.md'), '# Note\n\nA body.\n')
     git('init', '-q')
     git('add', '-A')
-    git('commit', '-q', '-m', 'add')
+    git('-c', 'commit.gpgsign=false', 'commit', '-q', '-m', 'add')
 
     const notes = await emittedNotes(join(root, 'nested', 'vault'))
     expect(notes.map((note) => note.path)).toEqual(['note.md'])
