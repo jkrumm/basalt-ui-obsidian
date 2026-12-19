@@ -15,6 +15,7 @@
  */
 import { useMemo } from 'react'
 import {
+  remarkObsidianBlockId,
   remarkObsidianCallout,
   remarkObsidianHighlight,
   remarkObsidianImageSize,
@@ -79,6 +80,7 @@ export function useObsidianMarkdown({ path }: ObsidianMarkdownConfig): ObsidianM
       remarkObsidianCallout,
       remarkObsidianHighlight,
       remarkObsidianTag,
+      remarkObsidianBlockId,
     ],
     [resolveWikilink, resolveEmbed, path],
   )

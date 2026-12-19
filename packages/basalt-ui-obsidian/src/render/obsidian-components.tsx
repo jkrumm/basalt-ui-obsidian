@@ -363,12 +363,20 @@ export const OBSIDIAN_FENCE_RENDERERS: FenceRenderers = {
  * comment above basalt's `LinkRenderer` in `markdown.tsx` for why dropping `rest` breaks GFM
  * footnote back-links.
  */
+/** `mdast-util-to-hast` percent-encodes the `^` of a block link (`/Note#%5Eid`). */
+const BLOCK_FRAGMENT_RE = /#%5E/i
+
+function decodeBlockFragment(href: string): string {
+  return href.replace(BLOCK_FRAGMENT_RE, '#^')
+}
+
 export function createObsidianLinkComponent(renderLink: VaultLinkRenderer) {
   return function ObsidianLink({ href, children, node, ...rest }: LinkProps) {
     if (href === undefined) return <span {...rest}>{children}</span>
 
     const isWikilink = node?.properties?.['dataWikilink'] !== undefined
-    if (isWikilink) return renderLink(href, children)
+    if (isWikilink)
+      return renderLink(BLOCK_FRAGMENT_RE.test(href) ? decodeBlockFragment(href) : href, children)
 
     const external = href.startsWith('http://') || href.startsWith('https://')
     return (

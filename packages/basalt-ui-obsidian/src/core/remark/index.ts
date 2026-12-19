@@ -8,6 +8,8 @@ export type { RemarkObsidianWikilinkOptions } from './wikilink.js'
 
 export { remarkObsidianImageSize } from './image-size.js'
 
+export { remarkObsidianBlockId } from './block-id.js'
+
 export { remarkObsidianHighlight } from './highlight.js'
 
 export { remarkObsidianTag } from './tag.js'

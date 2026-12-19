@@ -99,7 +99,7 @@ export const CONSTRUCTS: readonly Construct[] = [
   },
   {
     id: 'block-ref',
-    status: 'failing',
+    status: 'pass',
     check: ({ container, target }) => {
       expect(container.querySelector('a[href$="#^para"]')).toBeTruthy()
       const paragraph = target.querySelector('[id="^para"]')
