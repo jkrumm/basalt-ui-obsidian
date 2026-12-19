@@ -160,7 +160,7 @@ export const CONSTRUCTS: readonly Construct[] = [
   },
   {
     id: 'highlight',
-    status: 'failing',
+    status: 'pass',
     check: ({ container }) => {
       expect(container.querySelector('mark')?.textContent).toBe('marked')
       expect(container.textContent).not.toContain('==')

@@ -16,6 +16,7 @@
 import { useMemo } from 'react'
 import {
   remarkObsidianCallout,
+  remarkObsidianHighlight,
   remarkObsidianImageSize,
   remarkObsidianWikilink,
 } from '../core/remark/index.js'
@@ -42,8 +43,16 @@ export type ObsidianMarkdownConfig = {
  * `<Markdown {...x} contentTrust="trusted">`. */
 export type ObsidianMarkdownProps = Pick<
   Extract<MarkdownProps, { contentTrust: 'trusted' }>,
-  'remarkPlugins' | 'components' | 'fenceRenderers'
+  'remarkPlugins' | 'components' | 'fenceRenderers' | 'sanitize'
 >
+
+/**
+ * What the sanitizer lets through beyond basalt-ui's own allow-list (the callout and wikilink
+ * markers): a module-level constant, since `Markdown` memoizes its pipeline on it.
+ */
+const OBSIDIAN_SANITIZE: NonNullable<ObsidianMarkdownProps['sanitize']> = {
+  allowTags: ['mark'],
+}
 
 export function useObsidianMarkdown({ path }: ObsidianMarkdownConfig): ObsidianMarkdownProps {
   const { resolveWikilink, resolveEmbed, renderLink, fetchImage } = useVault()
@@ -65,6 +74,7 @@ export function useObsidianMarkdown({ path }: ObsidianMarkdownConfig): ObsidianM
       ],
       remarkObsidianImageSize,
       remarkObsidianCallout,
+      remarkObsidianHighlight,
     ],
     [resolveWikilink, resolveEmbed, path],
   )
@@ -93,5 +103,6 @@ export function useObsidianMarkdown({ path }: ObsidianMarkdownConfig): ObsidianM
     remarkPlugins,
     components,
     fenceRenderers: OBSIDIAN_FENCE_RENDERERS,
+    sanitize: OBSIDIAN_SANITIZE,
   }
 }

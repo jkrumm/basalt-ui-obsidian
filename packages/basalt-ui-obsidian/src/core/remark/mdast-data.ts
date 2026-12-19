@@ -24,6 +24,7 @@ export type ObsidianCalloutData = {
  * does. So `./core` compiles alone, without `@types/hast`, and beside the React parts.
  */
 interface ObsidianData {
+  hName?: string | undefined
   hProperties?:
     | { [name: string]: boolean | number | string | null | undefined | Array<string | number> }
     | undefined
