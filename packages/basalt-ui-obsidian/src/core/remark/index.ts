@@ -1,7 +1,7 @@
 /**
  * `basalt-ui-obsidian/core/remark` — unified/remark plugins for the Obsidian-flavored markdown
- * syntax `readVault` doesn't otherwise touch: wikilinks, the pipe-encoded image size hint,
- * callouts and highlights. Framework-free — operate on mdast only, no assumptions about the eventual renderer.
+ * syntax `readVault` doesn't otherwise touch: wikilinks and note embeds, the pipe-encoded image size
+ * hint, callouts, highlights, inline tags, block ids and math. Framework-free — operate on mdast only, no assumptions about the eventual renderer.
  */
 export { remarkObsidianWikilink } from './wikilink.js'
 export type { RemarkObsidianWikilinkOptions } from './wikilink.js'

@@ -1,10 +1,10 @@
 /**
  * `useObsidianMarkdown` — the props basalt-ui's `<Markdown>` needs to render one note's body:
- * the three Obsidian remark plugins (`basalt-ui-obsidian/core/remark`) wired to this note's own
- * `path`, the `blockquote`/`a`/`img`/`td`/`th`/`li`/`input` overrides that read what those plugins
+ * the Obsidian remark plugins (`basalt-ui-obsidian/core/remark`) wired to this note's own `path`, the
+ * `blockquote`/`a`/`img`/`td`/`th`/`li`/`input`/`span`/`div` overrides that read what those plugins
  * (or, for the plain GFM shapes, react-markdown itself) wrote, the `dataview`/`dataviewjs` fence
- * renderer. basalt-ui 3's sanitizer already allow-lists the Obsidian `data-*` attributes the
- * plugins write, so no sanitize extension is needed.
+ * renderer. basalt-ui 3's sanitizer allow-lists the callout and wikilink `data-*` attributes; the
+ * rest (`mark`, tags, embeds, math) go in as `sanitize` additions.
  *
  * Every returned value is `useMemo`'d on the inputs that can change it: `remarkPlugins` and the `a`
  * override on `[resolveWikilink, resolveEmbed, path]`/`[renderLink]`, `components` on the link override,

@@ -82,6 +82,13 @@ describe('remarkObsidianMath', () => {
     expect(node).toMatchObject({ type: 'text', value: '&amp;amp; and ' })
   })
 
+  test('a $$…$$ run inside a line of text is one inline formula, no stray dollars', () => {
+    const [before, math, after] = children('Energy: $$E=mc^2$$ done.')
+    expect(before).toMatchObject({ type: 'text', value: 'Energy: ' })
+    expect(math).toMatchObject({ children: [{ value: 'E=mc^2' }] })
+    expect(after).toMatchObject({ type: 'text', value: ' done.' })
+  })
+
   test('two formulas in one line are two spans', () => {
     const maths = children('$a$ and $b$').filter((node) => node.type === 'emphasis')
     expect(maths).toHaveLength(2)

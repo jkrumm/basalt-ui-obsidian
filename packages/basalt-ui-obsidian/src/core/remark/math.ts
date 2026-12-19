@@ -112,7 +112,19 @@ function inlineSpans(raw: string): Span[] {
       continue
     }
     const next = raw[index + 1]
-    if (char !== '$' || next === undefined || next === '$' || SPACE_RE.test(next)) {
+    // `$$…$$` inside a line of text is one inline formula, never a stray dollar sign.
+    if (char === '$' && next === '$') {
+      const close = raw.indexOf('$$', index + 2)
+      const tex = close === -1 ? '' : raw.slice(index + 2, close)
+      if (tex.trim() === '') {
+        index += 2
+        continue
+      }
+      spans.push({ start: index, end: close + 2, tex: tex.trim() })
+      index = close + 2
+      continue
+    }
+    if (char !== '$' || next === undefined || SPACE_RE.test(next)) {
       index += 1
       continue
     }

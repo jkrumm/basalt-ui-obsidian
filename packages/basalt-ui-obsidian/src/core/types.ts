@@ -45,7 +45,10 @@ export type VaultNote = {
   readonly body: string
   readonly headings: readonly VaultHeading[]
   readonly links: readonly VaultLink[]
-  /** Normalized `frontmatter.tags` — always a string array, regardless of the source YAML shape. */
+  /**
+   * Normalized `frontmatter.tags` followed by the inline `#tags` of the body (`#project/alpha`, nested names
+   * whole, no leading `#`), each once — always a string array, regardless of the source YAML shape.
+   */
   readonly tags: readonly string[]
   /**
    * Filesystem `mtime` (epoch milliseconds, rounded to an integer) of the note's file on disk —
@@ -120,7 +123,7 @@ export type VaultIndex = {
   readonly bySlug: ReadonlyMap<string, VaultNote>
   /** Target note path -> every link that resolves to it. */
   readonly backlinks: ReadonlyMap<string, readonly VaultBacklink[]>
-  /** Tag -> vault-relative paths of the notes carrying it. */
+  /** Tag -> vault-relative paths of the notes carrying it, as a frontmatter tag or an inline `#tag`. */
   readonly tags: ReadonlyMap<string, readonly string[]>
   readonly tree: VaultTreeNode
   /** Every entry from `.obsidian/bookmarks.json`, gated on `useObsidianPluginConfig` — see {@link readBookmarks}. */
