@@ -41,6 +41,24 @@
   color: var(--basalt-ink-muted);
 }
 
+/* A note embed: its title link, then the embedded text set off from the page by a hairline. */
+.embed {
+  margin-block: calc(var(--basalt-space) * 4);
+  padding-inline-start: calc(var(--basalt-space) * 4);
+  border-inline-start: 1px solid var(--basalt-hairline);
+}
+
+.embedTitle {
+  font-family: var(--basalt-font-mono);
+  font-size: var(--basalt-text-micro);
+  letter-spacing: var(--basalt-tracking-label);
+  text-transform: uppercase;
+}
+
+.embedBody {
+  margin-block-start: calc(var(--basalt-space) * 2);
+}
+
 /* `NoteView`'s `header` slot: the host's own block between the title and the body. */
 .header {
   margin-bottom: calc(var(--basalt-space) * 6);

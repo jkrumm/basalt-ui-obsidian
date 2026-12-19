@@ -13,6 +13,7 @@ import { ArticleLayout } from 'basalt-ui/page'
 import type { VaultNote } from '../core/index.js'
 import { stripComments } from '../core/slice.js'
 
+import { EmbedRoot } from './note-embed.js'
 import classes from './obsidian-components.module.css'
 import { useObsidianMarkdown } from './use-obsidian-markdown.js'
 
@@ -109,10 +110,12 @@ export function NoteView({ note, toc, readingProgress, header }: NoteViewProps) 
           <div className={classes.header}>{header}</div>
         )}
         <div className={classes.body}>
-          {/* oxlint-disable-next-line basalt/untrusted-markdown -- the body is the owner's own vault text, not model output; the Obsidian markers must survive the sanitizer (trusted tier); no basalt-ui gap */}
-          <Markdown {...markdownProps} contentTrust="trusted">
-            {body}
-          </Markdown>
+          <EmbedRoot path={note.path}>
+            {/* oxlint-disable-next-line basalt/untrusted-markdown -- the body is the owner's own vault text, not model output; the Obsidian markers must survive the sanitizer (trusted tier); no basalt-ui gap */}
+            <Markdown {...markdownProps} contentTrust="trusted">
+              {body}
+            </Markdown>
+          </EmbedRoot>
         </div>
       </ArticleLayout>
     </div>

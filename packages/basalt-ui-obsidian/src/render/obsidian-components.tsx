@@ -15,6 +15,7 @@ import type { ExtraProps, FenceRenderers } from 'basalt-ui/content'
 import { Callout } from 'basalt-ui/page'
 
 import type { VaultImageFetcher, VaultLinkRenderer } from '../context.js'
+import { NoteEmbed } from './note-embed.js'
 import classes from './obsidian-components.module.css'
 
 type BlockquoteProps = JSX.IntrinsicElements['blockquote'] & ExtraProps
@@ -25,6 +26,7 @@ type TableHeaderCellProps = JSX.IntrinsicElements['th'] & ExtraProps
 type ListItemProps = JSX.IntrinsicElements['li'] & ExtraProps
 type CheckboxProps = JSX.IntrinsicElements['input'] & ExtraProps
 type SpanProps = JSX.IntrinsicElements['span'] & ExtraProps
+type DivProps = JSX.IntrinsicElements['div'] & ExtraProps
 
 /** A hard cap under which `remarkObsidianImageSize`'s width hint means "inline icon" rather than
  * "a real embedded image" — the vault's own inline icons run 28–56px; this floor gives real
@@ -289,6 +291,20 @@ export function ObsidianSpan({ node, children, ...rest }: SpanProps) {
     )
   }
   return <span {...rest}>{children}</span>
+}
+
+/**
+ * `div` — `remarkObsidianWikilink` turns a paragraph holding only a note embed into a `div` marked
+ * `data-embed="note"`; it draws as {@link NoteEmbed}. Any other div falls through untouched.
+ */
+export function ObsidianDiv({ node, children, ...rest }: DivProps) {
+  const props = node?.properties
+  const path = props?.['dataEmbedPath']
+  if (props?.['dataEmbed'] === 'note' && typeof path === 'string') {
+    const anchor = props['dataEmbedAnchor']
+    return <NoteEmbed path={path} anchor={typeof anchor === 'string' ? anchor : undefined} />
+  }
+  return <div {...rest}>{children}</div>
 }
 
 function TaskCheckboxGlyph({ checked }: { readonly checked: boolean }) {

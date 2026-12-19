@@ -70,7 +70,7 @@ export const CONSTRUCTS: readonly Construct[] = [
   },
   {
     id: 'embed-note',
-    status: 'failing',
+    status: 'pass',
     check: ({ container }) => {
       const embed = container.querySelector('[data-embed="note"]')
       expect(embed).toBeTruthy()
@@ -80,7 +80,7 @@ export const CONSTRUCTS: readonly Construct[] = [
   },
   {
     id: 'embed-heading',
-    status: 'failing',
+    status: 'pass',
     check: ({ container }) => {
       const text = container.textContent ?? ''
       expect(text).toContain('second text')
@@ -89,7 +89,7 @@ export const CONSTRUCTS: readonly Construct[] = [
   },
   {
     id: 'embed-block',
-    status: 'failing',
+    status: 'pass',
     check: ({ container }) => {
       const text = container.textContent ?? ''
       expect(text).toContain('block text')

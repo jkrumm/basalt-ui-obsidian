@@ -2,7 +2,10 @@
  * `remarkObsidianWikilink` — replaces `[[target]]` / `[[target|alias]]` / `[[target#heading]]`
  * text with mdast `link` nodes, using a consumer-supplied `resolve` callback to turn the link
  * target into a URL. An `![[image.svg]]` embed becomes an `image` node when `resolveEmbed` returns
- * a URL for it; every other embed (a note, or no resolver) is treated like a plain link.
+ * a URL for it. A note embed (`![[Note]]`, `![[Note#Heading]]`, `![[Note#^id]]`) alone in its paragraph,
+ * when `resolveNotePath` names the note, turns that paragraph into a `div` marked
+ * `data-embed="note"` (with `data-embed-path` and `data-embed-anchor`) whose one child is the plain
+ * link, so a renderer without an embed part still shows a link. Every other embed is a plain link.
  *
  * An unresolved link (the callback returns `undefined`) is replaced with a plain `text` node —
  * the simpler of the two options this library considered (the other being a `link`-shaped node
@@ -11,6 +14,7 @@
  * re-run the same `resolve` callback itself.
  */
 import { findAndReplace } from 'mdast-util-find-and-replace'
+import { visit } from 'unist-util-visit'
 import type { Image, Link, PhrasingContent, Root } from 'mdast'
 
 import { WIKILINK_RE as WIKILINK_SOURCE } from '../links.js'
@@ -32,7 +36,15 @@ export type RemarkObsidianWikilinkOptions = {
   readonly resolve: (target: string, anchor?: string) => string | undefined
   /** Maps an embedded image file's target to the URL serving it, or `undefined` to leave it be. */
   readonly resolveEmbed?: (target: string) => string | undefined
+  /**
+   * Maps a note embed's target to the vault path of the note it names, or `undefined` when there is
+   * none. Without it every note embed stays a plain link.
+   */
+  readonly resolveNotePath?: (target: string) => string | undefined
 }
+
+/** The note embeds the replacer produced, so the paragraph pass can find them by identity. */
+type NoteEmbedMarks = WeakMap<Link, { readonly path: string; readonly anchor: string | undefined }>
 
 const IMAGE_TARGET_RE = /\.(png|jpe?g|gif|svg|webp|avif)$/i
 /** An embed alias that is a display size (`300`, `300x200`) rather than a description. */
@@ -49,7 +61,10 @@ function embedAlt(target: string, alias: string | undefined): string {
   return SIZE_ALIAS_RE.test(alias) ? `|${alias}` : alias
 }
 
-function createReplacer({ resolve, resolveEmbed }: RemarkObsidianWikilinkOptions) {
+function createReplacer(
+  { resolve, resolveEmbed, resolveNotePath }: RemarkObsidianWikilinkOptions,
+  embeds: NoteEmbedMarks,
+) {
   return (
     fullMatch: string,
     targetGroup: string | undefined,
@@ -80,14 +95,35 @@ function createReplacer({ resolve, resolveEmbed }: RemarkObsidianWikilinkOptions
       children: [{ type: 'text', value: displayText }],
       data: { hProperties: { dataWikilink: '' } },
     }
+    if (fullMatch.startsWith('!')) {
+      const path = resolveNotePath?.(target)
+      if (path !== undefined) embeds.set(link, { path, anchor })
+    }
     return link
   }
 }
 
 export function remarkObsidianWikilink(options: RemarkObsidianWikilinkOptions) {
-  const replace = createReplacer(options)
+  const embeds: NoteEmbedMarks = new WeakMap()
+  const replace = createReplacer(options, embeds)
 
   return (tree: Root): void => {
     findAndReplace(tree, [[WIKILINK_RE, replace]])
+    visit(tree, 'paragraph', (paragraph) => {
+      const [only] = paragraph.children
+      const embed =
+        paragraph.children.length === 1 && only?.type === 'link' ? embeds.get(only) : undefined
+      if (embed === undefined) return
+      paragraph.data = {
+        ...paragraph.data,
+        hName: 'div',
+        hProperties: {
+          ...paragraph.data?.hProperties,
+          dataEmbed: 'note',
+          dataEmbedPath: embed.path,
+          ...(embed.anchor !== undefined && { dataEmbedAnchor: embed.anchor }),
+        },
+      }
+    })
   }
 }

@@ -30,6 +30,7 @@ import {
   OBSIDIAN_FENCE_RENDERERS,
   createObsidianImageComponent,
   ObsidianBlockquote,
+  ObsidianDiv,
   ObsidianListItem,
   ObsidianSpan,
   ObsidianTableCell,
@@ -55,11 +56,14 @@ export type ObsidianMarkdownProps = Pick<
  */
 const OBSIDIAN_SANITIZE: NonNullable<ObsidianMarkdownProps['sanitize']> = {
   allowTags: ['mark'],
-  allowAttrs: { span: ['data-tag'] },
+  allowAttrs: {
+    span: ['data-tag'],
+    div: ['data-embed', 'data-embed-path', 'data-embed-anchor'],
+  },
 }
 
 export function useObsidianMarkdown({ path }: ObsidianMarkdownConfig): ObsidianMarkdownProps {
-  const { resolveWikilink, resolveEmbed, renderLink, fetchImage } = useVault()
+  const { index, resolveWikilink, resolveEmbed, renderLink, fetchImage } = useVault()
 
   // unified's `PluggableList` expects the ATTACHER itself (a bare plugin function it calls to
   // produce the transformer, or a `[plugin, options]` tuple) — NOT an already-invoked transformer.
@@ -74,6 +78,7 @@ export function useObsidianMarkdown({ path }: ObsidianMarkdownConfig): ObsidianM
         {
           resolve: (target: string, anchor?: string) => resolveWikilink(target, path, anchor),
           resolveEmbed: (target: string) => resolveEmbed?.(target, path),
+          resolveNotePath: (target: string) => index.resolve(target, path)?.path,
         },
       ],
       remarkObsidianImageSize,
@@ -82,7 +87,7 @@ export function useObsidianMarkdown({ path }: ObsidianMarkdownConfig): ObsidianM
       remarkObsidianTag,
       remarkObsidianBlockId,
     ],
-    [resolveWikilink, resolveEmbed, path],
+    [index, resolveWikilink, resolveEmbed, path],
   )
 
   const linkComponent = useMemo(() => createObsidianLinkComponent(renderLink), [renderLink])
@@ -102,6 +107,7 @@ export function useObsidianMarkdown({ path }: ObsidianMarkdownConfig): ObsidianM
       li: ObsidianListItem,
       input: ObsidianTaskCheckbox,
       span: ObsidianSpan,
+      div: ObsidianDiv,
     }),
     [linkComponent, imageComponent],
   )

@@ -1,0 +1,92 @@
+/**
+ * `NoteEmbed` — draws `![[Note]]`, `![[Note#Heading]]` and `![[Note#^id]]`: a title link to the
+ * embedded note, then the part of its body `sliceNote` cuts, rendered by the same Obsidian pipeline.
+ *
+ * An embed can hold embeds, so a context counts the way down: past `MAX_EMBED_DEPTH`, or for a note
+ * already being drawn higher up (a cycle, a note embedding itself), only the title link is drawn.
+ */
+import { createContext, use, useMemo } from 'react'
+import type { ReactNode } from 'react'
+import { Markdown } from 'basalt-ui/content'
+
+import { useVault } from '../context.js'
+import { sliceNote, stripComments } from '../core/slice.js'
+import classes from './obsidian-components.module.css'
+import { useObsidianMarkdown } from './use-obsidian-markdown.js'
+
+/** How many embeds may enclose one another: the note's own embeds, and the embeds inside those. */
+export const MAX_EMBED_DEPTH = 2
+
+type EmbedTrail = {
+  /** Embeds enclosing this point. */
+  readonly depth: number
+  /** The vault paths being drawn, outermost first. */
+  readonly paths: readonly string[]
+}
+
+const EmbedTrailContext = createContext<EmbedTrail>({ depth: 0, paths: [] })
+
+/** Marks `path` as the note being drawn, so an embed of it further down is refused. */
+export function EmbedRoot({
+  path,
+  children,
+}: {
+  readonly path: string
+  readonly children: ReactNode
+}) {
+  const value = useMemo<EmbedTrail>(() => ({ depth: 0, paths: [path] }), [path])
+  return <EmbedTrailContext value={value}>{children}</EmbedTrailContext>
+}
+
+export type NoteEmbedProps = {
+  /** Vault path of the embedded note. */
+  readonly path: string
+  /** The `#heading` or `#^id` the embed names, without its `#`. */
+  readonly anchor?: string | undefined
+}
+
+function EmbeddedBody({ path, markdown }: { readonly path: string; readonly markdown: string }) {
+  const markdownProps = useObsidianMarkdown({ path })
+  return (
+    // oxlint-disable-next-line basalt/untrusted-markdown -- the embedded body is the owner's own vault text, as in NoteView; no basalt-ui gap
+    <Markdown {...markdownProps} contentTrust="trusted">
+      {markdown}
+    </Markdown>
+  )
+}
+
+export function NoteEmbed({ path, anchor }: NoteEmbedProps) {
+  const { index, hrefFor, renderLink } = useVault()
+  const trail = use(EmbedTrailContext)
+  const next = useMemo<EmbedTrail>(
+    () => ({ depth: trail.depth + 1, paths: [...trail.paths, path] }),
+    [trail, path],
+  )
+  const note = index.byPath.get(path)
+  if (note === undefined) return null
+
+  // A block id is an address, not a name: the title shows a heading but never a `^id`.
+  const named = anchor !== undefined && anchor !== '' && !anchor.startsWith('^')
+  const label = named ? `${note.title} > ${anchor}` : note.title
+  const title = renderLink(hrefFor(note, anchor), label)
+  const refused = trail.depth >= MAX_EMBED_DEPTH || trail.paths.includes(path)
+  const slice = refused ? undefined : sliceNote(stripComments(note.body), anchor)
+
+  return (
+    <div
+      data-embed="note"
+      data-embed-path={path}
+      {...(anchor !== undefined && anchor !== '' && { 'data-embed-anchor': anchor })}
+      className={classes.embed}
+    >
+      <div className={classes.embedTitle}>{title}</div>
+      {slice !== undefined && slice.trim() !== '' && (
+        <div className={classes.embedBody}>
+          <EmbedTrailContext value={next}>
+            <EmbeddedBody path={path} markdown={slice} />
+          </EmbedTrailContext>
+        </div>
+      )}
+    </div>
+  )
+}
