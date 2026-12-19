@@ -272,7 +272,7 @@ describe('filterGraph', () => {
     expect(
       filterGraph(graph, { folders: ['Areas'], tags: ['a'] }).nodes.map((n) => n.path),
     ).toEqual(['Areas/d.md'])
-    expect(filterGraph(graph, {})).toEqual(graph)
+    expect(filterGraph(graph, {})).toBe(graph)
   })
 })
 

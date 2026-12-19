@@ -183,6 +183,7 @@ function bareTag(tag: string): string {
  * narrows. Both lists given: a note must pass both.
  */
 export function filterGraph(graph: VaultGraph, filter: GraphFilter): VaultGraph {
+  if (filter.folders === undefined && filter.tags === undefined) return graph
   const folders = filter.folders === undefined ? undefined : new Set(filter.folders)
   const wanted = filter.tags?.map(bareTag)
   const carries = (node: GraphNode): boolean =>

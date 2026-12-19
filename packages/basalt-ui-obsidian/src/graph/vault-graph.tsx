@@ -171,8 +171,42 @@ function clip(title: string): string {
   return title.length > TITLE_MAX ? `${title.slice(0, TITLE_MAX - 1)}…` : title
 }
 
+/** Same notes (path, title, folder, degree) and same links, whatever the objects holding them. */
+function sameGraph(a: VaultGraphData, b: VaultGraphData): boolean {
+  if (a === b) return true
+  if (a.nodes.length !== b.nodes.length || a.edges.length !== b.edges.length) return false
+  return (
+    a.nodes.every((node, i) => {
+      const other = b.nodes[i]
+      return (
+        other !== undefined &&
+        node.path === other.path &&
+        node.title === other.title &&
+        node.folder === other.folder &&
+        node.degree === other.degree
+      )
+    }) &&
+    a.edges.every((edge, i) => {
+      const other = b.edges[i]
+      return other !== undefined && edge.from === other.from && edge.to === other.to
+    })
+  )
+}
+
+/**
+ * `graph` itself, or the last graph with the same notes and links: a host that rebuilds the graph
+ * object on every change of a setting (a search, a slider) must not lay the picture out afresh, which
+ * would drop a dragged note and the reader's pan.
+ */
+function useSameGraph(graph: VaultGraphData): VaultGraphData {
+  const [kept, setKept] = useState(graph)
+  // Adjusting state while rendering: React re-renders at once with the new graph.
+  if (!sameGraph(kept, graph)) setKept(graph)
+  return kept
+}
+
 export function VaultGraph({
-  graph,
+  graph: given,
   focus,
   depth = 1,
   folders: folderOrder,
@@ -188,6 +222,7 @@ export function VaultGraph({
   label = 'Note graph',
   className,
 }: VaultGraphProps) {
+  const graph = useSameGraph(given)
   const shown = useMemo(
     () => (focus === undefined ? graph : localGraph(graph, focus, depth)),
     [graph, focus, depth],
