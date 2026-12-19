@@ -5,7 +5,7 @@ import type { VaultHeading } from './types.js'
 // CommonMark's optional closing sequence must be preceded by WHITESPACE (`## Foo ##`). The looser
 // `\s*#*\s*$` also ate a hash that is part of the text — `# Learning C#` extracted `Learning C`,
 // which then corrupted the slug and silently broke `[[Note#Learning C#]]` anchor resolution.
-const HEADING_RE = /^(#{1,6})\s+(.+?)(?:\s+#+)?\s*$/
+export const HEADING_RE = /^(#{1,6})\s+(.+?)(?:\s+#+)?\s*$/
 const FENCE_RE = /^\s*(```|~~~)/
 
 export function extractHeadings(body: string): VaultHeading[] {

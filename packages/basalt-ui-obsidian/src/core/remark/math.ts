@@ -27,6 +27,16 @@ const BLOCK_RE = /^\$\$([\s\S]+?)\$\$$/
 const SPACE_RE = /\s/
 const DIGIT_RE = /\d/
 const ESCAPE_RE = /\\([!-/:-@[-`{-~])/g
+const ENTITY_RE = /&(amp|lt|gt|quot|apos);/g
+const ENTITIES: Readonly<Record<string, string>> = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+}
+/** What markdown drops from the start of a continuation line: blockquote markers and indentation. */
+const CONTINUATION_RE = /\n[ \t>]*/g
 
 type Span = { readonly start: number; readonly end: number; readonly tex: string }
 
@@ -104,14 +114,21 @@ export function remarkObsidianMath() {
 
     visit(tree, 'text', (node, index, parent) => {
       if (parent === undefined || index === undefined || isMathNode(parent)) return
-      const raw = rawOf(node, text)
-      if (raw === undefined) return
+      const source = rawOf(node, text)
+      if (source === undefined) return
+      // The parsed value has no `> ` or indent on its continuation lines; the source slice does.
+      const raw = source.replace(CONTINUATION_RE, '\n')
       const spans = inlineSpans(raw)
       if (spans.length === 0) return
 
-      // Text between spans: as parsed when the source had no escapes, else the source unescaped.
+      // Text between spans: as parsed when the source needs no decoding, else the source with its
+      // escapes and the common character references decoded.
       const plain = (piece: string): string =>
-        raw === node.value ? piece : piece.replace(ESCAPE_RE, '$1')
+        raw === node.value
+          ? piece
+          : piece
+              .replace(ESCAPE_RE, '$1')
+              .replace(ENTITY_RE, (_, name: string) => ENTITIES[name] ?? '')
       const pieces: (Text | Emphasis)[] = []
       let cursor = 0
       for (const span of spans) {

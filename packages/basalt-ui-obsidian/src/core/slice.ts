@@ -3,6 +3,7 @@
  * drops Obsidian's `%%comment%%` syntax, and `sliceNote` cuts the part of a note an embed shows
  * (the whole note, one heading's section, or one block). Framework-free: text in, text out.
  */
+import { HEADING_RE } from './headings.js'
 import { FENCE_RE } from './text-utils.js'
 
 const COMMENT_MARK = '%%'
@@ -74,7 +75,6 @@ export function stripComments(body: string): string {
   return lines.join('\n')
 }
 
-const HEADING_LINE_RE = /^(#{1,6})[ \t]+(.*?)[ \t]*#*[ \t]*$/
 const LIST_ITEM_RE = /^(\s*)(?:[-*+]|\d+[.)])[ \t]/
 
 function normalizeHeading(text: string): string {
@@ -103,7 +103,7 @@ function sliceHeading(lines: readonly string[], heading: string): string | undef
   let depth = 0
   for (const [index, line] of lines.entries()) {
     if (!prose.has(index)) continue
-    const match = HEADING_LINE_RE.exec(line)
+    const match = HEADING_RE.exec(line)
     if (match === null) continue
     const level = match[1]?.length ?? 0
     if (start === -1) {

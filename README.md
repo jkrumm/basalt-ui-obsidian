@@ -90,18 +90,18 @@ the server.
 `basalt-ui-obsidian/core/remark`; the helpers (`sliceNote`, `stripComments`, `extractInlineTags`) are in
 the core.
 
-| Construct                           | Written as                                        | Drawn as                                                                                                       |
-| ----------------------------------- | ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Callout, fold                       | `> [!tip]`, `> [!faq]-`                           | basalt-ui's `Callout`, closed when folded                                                                      |
-| Highlight                           | `==text==`                                        | `<mark>`                                                                                                       |
-| Comment                             | `%%text%%`, also across lines                     | dropped; kept inside code                                                                                      |
-| Tag                                 | `#project/alpha`                                  | a token with `data-tag`; joins `note.tags` and `index.tags`, nested names whole                                |
-| Alias                               | `aliases: [Short]` in frontmatter                 | `[[Short]]` resolves to the note, link text as typed                                                           |
-| Block reference                     | `text ^id`, `[[Note#^id]]`                        | the block gets `id="^id"`, the link lands on it                                                                |
-| Note embed                          | `![[Note]]`, `![[Note#Heading]]`, `![[Note#^id]]` | a title link, then the note, the heading's section or the block; two levels deep, a cycle shows its link only  |
-| Math                                | `$a^2$`, `$$…$$`                                  | MathML by [temml](https://temml.org), loaded on first use, no stylesheet                                       |
-| Properties                          | frontmatter keys                                  | with `showProperties`, a list under the title: every key but `title`, `description`, `date`, `tags`, `aliases` |
-| Task, footnote, Mermaid, image size | `- [x]`, `[^1]`, a `mermaid` fence, `![[pic.png   | 120]]`                                                                                                         | as before |
+| Construct                           | Written as                                                      | Drawn as                                                                                                       |
+| ----------------------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Callout, fold                       | `> [!tip]`, `> [!faq]-`                                         | basalt-ui's `Callout`, closed when folded                                                                      |
+| Highlight                           | `==text==`                                                      | `<mark>`                                                                                                       |
+| Comment                             | `%%text%%`, also across lines                                   | dropped; kept inside code                                                                                      |
+| Tag                                 | `#project/alpha`                                                | a token with `data-tag`; joins `note.tags` and `index.tags`, nested names whole                                |
+| Alias                               | `aliases: [Short]` in frontmatter                               | `[[Short]]` resolves to the note, link text as typed                                                           |
+| Block reference                     | `text ^id`, `[[Note#^id]]`                                      | the block gets `id="^id"`, the link lands on it                                                                |
+| Note embed                          | `![[Note]]`, `![[Note#Heading]]`, `![[Note#^id]]`               | a title link, then the note, the heading's section or the block; two levels deep, a cycle shows its link only  |
+| Math                                | `$a^2$`, `$$…$$`                                                | MathML by [temml](https://temml.org), loaded on first use, no stylesheet                                       |
+| Properties                          | frontmatter keys                                                | with `showProperties`, a list under the title: every key but `title`, `description`, `date`, `tags`, `aliases` |
+| Task, footnote, Mermaid, image size | `- [x]`, `[^1]`, a `mermaid` fence, an image embed with a width | as before                                                                                                      |
 
 An embed of a drawing or a PDF, a hover preview, a tag index page and Dataview results are not drawn
 (a `dataview` fence shows its query).

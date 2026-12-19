@@ -48,6 +48,16 @@ describe('remarkObsidianMath', () => {
     expect(children('a \\$b\\$ c')).toMatchObject([{ type: 'text', value: 'a $b$ c' }])
   })
 
+  test('text around inline math in a blockquote carries no quote markers or entities', () => {
+    const quote = run('> [!tip]\n> Use $x$ now\n> second &amp; line').children[0]
+    const paragraph = (quote as { children: Paragraph[] }).children[0] as Paragraph
+    const text = paragraph.children
+      .filter((node) => node.type === 'text')
+      .map((node) => (node as { value: string }).value)
+      .join('|')
+    expect(text).toBe('[!tip]\nUse | now\nsecond & line')
+  })
+
   test('two formulas in one line are two spans', () => {
     const maths = children('$a$ and $b$').filter((node) => node.type === 'emphasis')
     expect(maths).toHaveLength(2)

@@ -93,6 +93,13 @@ describe('sliceNote', () => {
     expect(sliceNote(BODY, '^nope')).toBeUndefined()
   })
 
+  test('a # that ends the heading text is part of it, a closing sequence is not', () => {
+    expect(sliceNote('## Learning C#\n\nc text\n\n## Next ##\n\nn text', 'Learning C#')).toContain(
+      'c text',
+    )
+    expect(sliceNote('## Next ##\n\nn text', 'Next')).toBe('\nn text')
+  })
+
   test('a heading or id inside a fence is no anchor', () => {
     expect(sliceNote('```\n## Second\n```\n', 'Second')).toBeUndefined()
   })
