@@ -43,7 +43,7 @@ function draw(note: VaultNote, props: Partial<NoteViewProps> = {}): HTMLElement 
 describe('Obsidian parity', () => {
   for (const { construct, note } of cases) {
     const run = async (): Promise<void> => {
-      const container = draw(note, construct.props as Partial<NoteViewProps>)
+      const container = draw(note, construct.props)
       const target = draw(targetNote)
       await construct.check({ container, target, index })
     }

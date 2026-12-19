@@ -3,13 +3,15 @@
  * `vault/` (`<id>.md`) that links or embeds `Target.md`. Obsidian's documented behaviour is the
  * oracle; the markup and expectations are the plan's.
  *
- * `status: 'failing'` marks a construct whose check fails today. The test runs it under
+ * A construct marked `'failing'` is one whose check fails today. The test runs it under
  * `test.failing`: it passes while the check fails and turns red the day the reader gets the
- * construct right, which forces the row that fixes it to flip the status.
+ * construct right, which forces the row that fixes it to flip the status. A construct the reader
+ * already gets right is marked `'pass'`.
  */
 import { expect } from 'bun:test'
 import { fireEvent, waitFor, within } from '@testing-library/react'
 import type { VaultIndex } from '../../src/core/index.js'
+import type { NoteViewProps } from '../../src/render/note-view.js'
 
 export type ConstructView = {
   /** The construct's own note, drawn by `NoteView`. */
@@ -22,8 +24,8 @@ export type ConstructView = {
 export type Construct = {
   readonly id: string
   readonly status: 'pass' | 'failing'
-  /** Extra `NoteView` props the construct needs (`showProperties` does not exist yet). */
-  readonly props?: Readonly<Record<string, unknown>>
+  /** Extra `NoteView` props the construct needs. */
+  readonly props?: Readonly<Partial<Omit<NoteViewProps, 'note'>>>
   readonly check: (view: ConstructView) => void | Promise<void>
 }
 
@@ -178,10 +180,11 @@ export const CONSTRUCTS: readonly Construct[] = [
   },
   {
     id: 'properties',
-    status: 'failing',
+    status: 'pass',
     props: { showProperties: true },
     check: ({ container }) => {
-      const list = container.querySelector('dl[data-properties]')
+      // `Facts` takes no attributes of its own, so the marker sits on the wrapper around its `dl`.
+      const list = container.querySelector('[data-properties] dl')
       expect(list).toBeTruthy()
       for (const key of ['status', 'rating', 'related']) {
         expect(findByOwnText(list as HTMLElement, 'dt', key)).toBeTruthy()

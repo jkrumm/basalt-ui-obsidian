@@ -14,6 +14,7 @@ import type { VaultNote } from '../core/index.js'
 import { stripComments } from '../core/slice.js'
 
 import { EmbedRoot } from './note-embed.js'
+import { NoteProperties } from './note-properties.js'
 import classes from './obsidian-components.module.css'
 import { useObsidianMarkdown } from './use-obsidian-markdown.js'
 
@@ -42,6 +43,12 @@ export type NoteViewProps = {
    * region and takes the body's measure.
    */
   readonly header?: ReactNode
+  /**
+   * Draw the note's frontmatter as a list of properties under the title, above `header`: every key
+   * but `title`, `description`, `date`, `tags` and `aliases`. Default `false`, so a page that draws
+   * its own properties is unchanged.
+   */
+  readonly showProperties?: boolean
 }
 
 /** `frontmatter.date` may already be a native `Date` — the `yaml` parser resolves ISO date
@@ -95,7 +102,13 @@ function stripDuplicateLeadingHeading(body: string, title: string): string {
   return withoutLeadingBlankLines.slice(match[0].length).replace(/^\s*\n+/, '')
 }
 
-export function NoteView({ note, toc, readingProgress, header }: NoteViewProps) {
+export function NoteView({
+  note,
+  toc,
+  readingProgress,
+  header,
+  showProperties = false,
+}: NoteViewProps) {
   const markdownProps = useObsidianMarkdown({ path: note.path })
   const body = stripDuplicateLeadingHeading(stripComments(note.body), note.title)
 
@@ -106,6 +119,7 @@ export function NoteView({ note, toc, readingProgress, header }: NoteViewProps) 
         {...(toc !== undefined && { toc })}
         {...(readingProgress !== undefined && { readingProgress })}
       >
+        {showProperties && <NoteProperties note={note} />}
         {header !== undefined && header !== null && header !== false && (
           <div className={classes.header}>{header}</div>
         )}

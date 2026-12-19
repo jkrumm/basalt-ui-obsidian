@@ -65,6 +65,11 @@
   margin-block: calc(var(--basalt-space) * 4);
 }
 
+/* `NoteView`'s properties list, between the title and the body. */
+.properties {
+  margin-bottom: calc(var(--basalt-space) * 6);
+}
+
 /* `NoteView`'s `header` slot: the host's own block between the title and the body. */
 .header {
   margin-bottom: calc(var(--basalt-space) * 6);
