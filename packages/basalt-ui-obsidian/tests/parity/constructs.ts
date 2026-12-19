@@ -27,14 +27,15 @@ export type Construct = {
   readonly check: (view: ConstructView) => void | Promise<void>
 }
 
-/** Whether `text` is drawn: an element holds it as its own text and sits under no closed `details`
- * and no `hidden` element. */
+/** Whether `text` is drawn: an element holds it as its own text and either sits in a `summary`, which
+ * a closed `details` always draws, or sits under no closed `details` and no `hidden` element. */
 function drawn(root: HTMLElement, text: string): boolean {
   return Array.from(root.querySelectorAll('*')).some(
     (el) =>
       Array.from(el.childNodes).some(
         (node) => node.nodeType === Node.TEXT_NODE && (node.textContent ?? '').includes(text),
-      ) && el.closest('details:not([open]), [hidden]') === null,
+      ) &&
+      (el.closest('summary') !== null || el.closest('details:not([open]), [hidden]') === null),
   )
 }
 
@@ -55,7 +56,7 @@ export const CONSTRUCTS: readonly Construct[] = [
   },
   {
     id: 'callout-fold',
-    status: 'failing',
+    status: 'pass',
     check: ({ container }) => {
       expect(drawn(container, 'Why closed?')).toBe(true)
       expect(drawn(container, 'Hidden answer')).toBe(false)
