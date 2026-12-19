@@ -26,8 +26,8 @@ export function isMathNode(node: { readonly data?: unknown }): boolean {
 const BLOCK_RE = /^\$\$([\s\S]+?)\$\$$/
 const SPACE_RE = /\s/
 const DIGIT_RE = /\d/
-const ESCAPE_RE = /\\([!-/:-@[-`{-~])/g
-const ENTITY_RE = /&(amp|lt|gt|quot|apos);/g
+/** A backslash escape or one of the common character references, decoded in one pass so a decoded `&` is never read as the start of a reference. */
+const DECODE_RE = /\\([!-/:-@[-`{-~])|&(amp|lt|gt|quot|apos);/g
 const ENTITIES: Readonly<Record<string, string>> = {
   amp: '&',
   lt: '<',
@@ -35,6 +35,10 @@ const ENTITIES: Readonly<Record<string, string>> = {
   quot: '"',
   apos: "'",
 }
+function decode(_match: string, escaped?: string, entity?: string): string {
+  return escaped ?? ENTITIES[entity ?? ''] ?? ''
+}
+
 /** What markdown drops from the start of a continuation line: blockquote markers and indentation. */
 const CONTINUATION_RE = /\n[ \t>]*/g
 
@@ -105,7 +109,7 @@ export function remarkObsidianMath() {
     if (text === undefined) return
 
     visit(tree, 'paragraph', (paragraph) => {
-      const raw = rawOf(paragraph, text)?.trim()
+      const raw = rawOf(paragraph, text)?.replace(CONTINUATION_RE, '\n').trim()
       const tex = raw === undefined ? undefined : BLOCK_RE.exec(raw)?.[1]?.trim()
       if (tex === undefined || tex === '' || tex.includes('$$')) return
       paragraph.children = [{ type: 'text', value: tex }]
@@ -124,11 +128,7 @@ export function remarkObsidianMath() {
       // Text between spans: as parsed when the source needs no decoding, else the source with its
       // escapes and the common character references decoded.
       const plain = (piece: string): string =>
-        raw === node.value
-          ? piece
-          : piece
-              .replace(ESCAPE_RE, '$1')
-              .replace(ENTITY_RE, (_, name: string) => ENTITIES[name] ?? '')
+        raw === node.value ? piece : piece.replace(DECODE_RE, decode)
       const pieces: (Text | Emphasis)[] = []
       let cursor = 0
       for (const span of spans) {

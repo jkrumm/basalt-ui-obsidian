@@ -58,6 +58,17 @@ describe('remarkObsidianMath', () => {
     expect(text).toBe('[!tip]\nUse | now\nsecond & line')
   })
 
+  test('a display formula in a blockquote keeps no quote markers', () => {
+    const quote = run('> $$\n> x^2\n> $$').children[0] as { children: Paragraph[] }
+    expect(quote.children[0]?.children).toMatchObject([{ type: 'text', value: 'x^2' }])
+    expect(quote.children[0]?.data).toMatchObject({ hProperties: { dataMath: 'block' } })
+  })
+
+  test('an escaped ampersand is not decoded twice', () => {
+    const node = children('\\&amp;amp; and $x$')[0]
+    expect(node).toMatchObject({ type: 'text', value: '&amp;amp; and ' })
+  })
+
   test('two formulas in one line are two spans', () => {
     const maths = children('$a$ and $b$').filter((node) => node.type === 'emphasis')
     expect(maths).toHaveLength(2)
