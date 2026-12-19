@@ -31,4 +31,4 @@ FROM "Projects"
 SORT date DESC
 ```
 
-Status: the review takes 25 minutes on average. The three-goal limit stops the list from growing; the rest wait in [[Career]] or [[Pets]] until they matter.
+Status: the review takes 20 minutes on average since the checklist got shorter. The three-goal limit stops the list from growing; the rest wait in [[Career]] or [[Pets]] until they matter.

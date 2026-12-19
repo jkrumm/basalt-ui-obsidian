@@ -25,4 +25,4 @@ flowchart LR
 
 Costs are planned with the [[Budget Template]] and booked under [[Finances]]. Meals during the work come from the freezer, see [[Recipes]]. The dust-heavy days are scheduled around [[Family]] visits.
 
-Status: worktop ordered, delivery in three weeks.
+Status: worktop delivered, the old top comes out next weekend.
