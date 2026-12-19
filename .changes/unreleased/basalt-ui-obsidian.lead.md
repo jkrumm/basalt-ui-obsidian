@@ -1,3 +1,3 @@
-# See your vault as a graph
+# Authenticated images and a calmer graph
 
-`VaultGraph` draws the note graph on a canvas, and `graphOf` and `localGraph` in `basalt-ui-obsidian/core` build it from a vault index. Wikilinks in frontmatter now count as links, so backlinks find them, and a mention's context reads as plain text. `VaultNav` now draws on basalt-ui's `Tree`: read the Changed notes before you upgrade.
+`NoteView` takes a header slot under the title, and `VaultProvider` takes `fetchImage`, so an image behind a bearer token renders. `VaultGraph` keeps a folder's colour when another folder is hidden and stops drawing titles on top of each other.
