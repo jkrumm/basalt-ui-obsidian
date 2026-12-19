@@ -32,13 +32,21 @@ export type VaultBundleTreeNode = {
 
 export type VaultBundle = {
   /** Bumped whenever the shape changes, so a stale cached bundle is detectable rather than fatal. */
-  readonly version: 2
+  readonly version: 3
   readonly notes: readonly VaultNote[]
   readonly backlinks: Readonly<Record<string, readonly VaultBacklink[]>>
   readonly tags: Readonly<Record<string, readonly string[]>>
   readonly tree: VaultBundleTreeNode
   /** Added in version 2 — see `fromVaultBundle`'s `bundle.bookmarks ?? []` for the pre-2 fallback. */
   readonly bookmarks: readonly VaultBookmark[]
+  /** Added in version 3 — see `fromVaultBundle`'s `bundle.attachments ?? []` for the pre-3 fallback. */
+  readonly attachments: readonly string[]
+}
+
+/** What `fromVaultBundle` still reads: a version 2 bundle, which has no `attachments`. */
+export type VaultBundleV2 = Omit<VaultBundle, 'version' | 'attachments'> & {
+  readonly version: 2
+  readonly attachments?: undefined
 }
 
 function stripTree(node: VaultTreeNode): VaultBundleTreeNode {
@@ -70,16 +78,17 @@ function relinkTree(
 
 export function toVaultBundle(index: VaultIndex): VaultBundle {
   return {
-    version: 2,
+    version: 3,
     notes: index.notes,
     backlinks: Object.fromEntries(index.backlinks),
     tags: Object.fromEntries(index.tags),
     tree: stripTree(index.tree),
     bookmarks: index.bookmarks,
+    attachments: index.attachments,
   }
 }
 
-export function fromVaultBundle(bundle: VaultBundle): VaultIndex {
+export function fromVaultBundle(bundle: VaultBundle | VaultBundleV2): VaultIndex {
   // Backfilled here rather than left to each consumer: the type says `mtime: number`, but a
   // stale pre-version-2 cached bundle can hand back `undefined`. A version-2 bundle is the
   // common case, so this is one pass over ~100 objects, which is cheaper than every future
@@ -92,6 +101,9 @@ export function fromVaultBundle(bundle: VaultBundle): VaultIndex {
   const bySlug = new Map(notes.map((note) => [note.slug, note]))
   const paths = [...byPath.keys()]
   const aliases = aliasMapOf(notes)
+  // The same cached-bundle tolerance as `bookmarks`: a version 2 bundle has no attachments, so no
+  // embed of a file resolves and nothing is drawn for one.
+  const attachments = bundle.attachments ?? []
 
   return {
     notes,
@@ -103,9 +115,13 @@ export function fromVaultBundle(bundle: VaultBundle): VaultIndex {
     // The demo app precaches `vault.json` in a service worker, so a client can rehydrate a bundle
     // built before this field existed — tolerate that instead of crashing on a stale cache.
     bookmarks: bundle.bookmarks ?? [],
+    attachments,
     resolve(target: string, fromPath: string): VaultNote | undefined {
       const resolvedPath = resolveLinkPath(target, fromPath, paths, aliases)
       return resolvedPath !== undefined ? byPath.get(resolvedPath) : undefined
+    },
+    resolveFile(target: string, fromPath: string): string | undefined {
+      return resolveLinkPath(target, fromPath, attachments)
     },
   }
 }

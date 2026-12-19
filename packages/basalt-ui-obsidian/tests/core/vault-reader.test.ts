@@ -249,3 +249,70 @@ describe('readVault', () => {
     })
   })
 })
+
+describe('readVault attachments', () => {
+  let root: string
+
+  beforeEach(async () => {
+    root = await mkdtemp(join(tmpdir(), 'ovc-attach-'))
+  })
+
+  afterEach(async () => {
+    await rm(root, { recursive: true, force: true })
+  })
+
+  test('lists every non-note file, sorted, and resolves an embed of one', async () => {
+    await writeNote(root, 'Notes/a.md', 'Drawing: ![[drawing.excalidraw]] and [[b]]')
+    await writeNote(root, 'Notes/b.md', 'B')
+    await writeNote(root, 'Drawings/drawing.excalidraw', '{}')
+
+    const index = await readVault(root)
+
+    expect(index.attachments).toEqual(['Drawings/drawing.excalidraw'])
+    const embed = index.byPath.get('Notes/a.md')?.links[0]
+    expect(embed?.embed).toBe(true)
+    expect(embed?.resolvedPath).toBe('Drawings/drawing.excalidraw')
+    expect(index.resolveFile('Drawing.Excalidraw', 'Notes/a.md')).toBe(
+      'Drawings/drawing.excalidraw',
+    )
+    expect(index.resolveFile('Drawings/drawing.excalidraw', 'Notes/a.md')).toBe(
+      'Drawings/drawing.excalidraw',
+    )
+    expect(index.resolveFile('missing.pdf', 'Notes/a.md')).toBeUndefined()
+  })
+
+  test('skips dotfiles, hidden and ignored folders, and keeps backlinks and the tree to notes', async () => {
+    await writeNote(root, 'a.md', '![[x.pdf]]')
+    await writeNote(root, 'x.pdf', 'pdf')
+    await writeNote(root, '.DS_Store', '')
+    await writeNote(root, '.obsidian/app.json', '{"userIgnoreFilters":["Private/"]}')
+    await writeNote(root, 'Private/secret.png', 'png')
+    await writeNote(root, 'node_modules/pkg/index.js', '')
+    await writeNote(root, 'b/y.png', 'png')
+
+    const index = await readVault(root)
+
+    expect(index.attachments).toEqual(['b/y.png', 'x.pdf'])
+    expect(index.backlinks.has('x.pdf')).toBe(false)
+    expect(index.tree.children?.map((child) => child.path)).toEqual(['a.md'])
+  })
+
+  test('a note wins over an attachment of the same name', async () => {
+    await writeNote(root, 'a.md', '![[Drawing.excalidraw]]')
+    await writeNote(root, 'Drawing.excalidraw.md', 'plugin note')
+    await writeNote(root, 'Drawing.excalidraw', '{}')
+
+    const index = await readVault(root)
+
+    expect(index.byPath.get('a.md')?.links[0]?.resolvedPath).toBe('Drawing.excalidraw.md')
+  })
+
+  test('a plain link to an attachment stays dead', async () => {
+    await writeNote(root, 'a.md', '[[x.pdf]]')
+    await writeNote(root, 'x.pdf', 'pdf')
+
+    const index = await readVault(root)
+
+    expect(index.byPath.get('a.md')?.links[0]?.resolvedPath).toBeUndefined()
+  })
+})

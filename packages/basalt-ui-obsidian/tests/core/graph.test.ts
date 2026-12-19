@@ -414,3 +414,72 @@ describe('forces and pinning', () => {
     expect(Math.hypot(simulation.points[0]!.x, simulation.points[0]!.y)).toBeLessThan(900)
   })
 })
+
+describe('graphOf attachments', () => {
+  let root: string
+
+  beforeEach(async () => {
+    root = await mkdtemp(join(tmpdir(), 'ovc-graph-attach-'))
+  })
+
+  afterEach(async () => {
+    await rm(root, { recursive: true, force: true })
+  })
+
+  async function drawingVault(): Promise<VaultIndex> {
+    await writeNote(root, 'Notes/a.md', '![[drawing.excalidraw]] ![[photo.png]]')
+    await writeNote(root, 'Notes/b.md', '![[drawing.excalidraw]]')
+    await writeNote(root, 'Drawings/drawing.excalidraw', '{}')
+    await writeNote(root, 'Drawings/photo.png', 'png')
+    return readVault(root)
+  }
+
+  test('draws an attachment of a chosen extension that a note embeds', async () => {
+    const graph = graphOf(await drawingVault(), { attachments: ['.excalidraw'] })
+
+    expect(graph.nodes.map((node) => node.path)).toEqual([
+      'Drawings/drawing.excalidraw',
+      'Notes/a.md',
+      'Notes/b.md',
+    ])
+    expect(graph.edges.map((edge) => [edge.from, edge.to])).toEqual([
+      ['Notes/a.md', 'Drawings/drawing.excalidraw'],
+      ['Notes/b.md', 'Drawings/drawing.excalidraw'],
+    ])
+    const drawing = graph.nodes.find((node) => node.kind === 'attachment')
+    expect(drawing).toMatchObject({
+      title: 'drawing.excalidraw',
+      folder: 'Drawings',
+      degree: 2,
+    })
+  })
+
+  test('draws no attachment by default', async () => {
+    const graph = graphOf(await drawingVault())
+
+    expect(graph.nodes.map((node) => node.path)).toEqual(['Notes/a.md', 'Notes/b.md'])
+    expect(graph.edges).toEqual([])
+    expect(graph.nodes.every((node) => node.kind === 'note')).toBe(true)
+  })
+
+  test('one note embedding one drawing gives 2 nodes and 1 edge, none without the option', async () => {
+    await writeNote(root, 'Notes/a.md', '![[drawing.excalidraw]]')
+    await writeNote(root, 'Drawings/drawing.excalidraw', '{}')
+    const index = await readVault(root)
+
+    const withDrawings = graphOf(index, { attachments: ['.excalidraw'] })
+    expect([withDrawings.nodes.length, withDrawings.edges.length]).toEqual([2, 1])
+    const without = graphOf(index)
+    expect([without.nodes.length, without.edges.length]).toEqual([1, 0])
+  })
+
+  test('exclude drops an attachment path too', async () => {
+    const graph = graphOf(await drawingVault(), {
+      attachments: ['.EXCALIDRAW'],
+      exclude: ['Drawings/'],
+    })
+
+    expect(graph.nodes.map((node) => node.path)).toEqual(['Notes/a.md', 'Notes/b.md'])
+    expect(graph.edges).toEqual([])
+  })
+})

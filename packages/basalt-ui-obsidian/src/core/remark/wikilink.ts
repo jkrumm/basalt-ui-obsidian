@@ -5,7 +5,10 @@
  * a URL for it. A note embed (`![[Note]]`, `![[Note#Heading]]`, `![[Note#^id]]`) alone in its paragraph,
  * when `resolveNotePath` names the note, turns that paragraph into a `div` marked
  * `data-embed="note"` (with `data-embed-path` and `data-embed-anchor`) whose one child is the plain
- * link, so a renderer without an embed part still shows a link. Every other embed is a plain link.
+ * link, so a renderer without an embed part still shows a link. An embed of a file that is not a note
+ * or an image (`![[drawing.excalidraw]]`), when `resolveFilePath` names the file, becomes a `span`
+ * marked `data-embed="file"` (with `data-embed-path`, `data-embed-target`, and `data-embed-anchor` /
+ * `data-embed-size` when written, and `data-embed-from` when `fromPath` is given) whose one child is the file name. Every other embed is a plain link.
  *
  * An unresolved link (the callback returns `undefined`) is replaced with a plain `text` node —
  * the simpler of the two options this library considered (the other being a `link`-shaped node
@@ -15,7 +18,7 @@
  */
 import { findAndReplace } from 'mdast-util-find-and-replace'
 import { visit } from 'unist-util-visit'
-import type { Image, Link, PhrasingContent, Root } from 'mdast'
+import type { Emphasis, Image, Link, PhrasingContent, Root } from 'mdast'
 
 import { WIKILINK_RE as WIKILINK_SOURCE } from '../links.js'
 import './mdast-data.js'
@@ -43,6 +46,14 @@ export type RemarkObsidianWikilinkOptions = {
    * preview the note; a note embed with a path is drawn as a block, and without one stays a link.
    */
   readonly resolveNotePath?: (target: string) => string | undefined
+  /**
+   * Maps an embed's target to the vault path of the attachment it names (a file that is not a
+   * note), or `undefined` when there is none. Asked only for an embed that names no note and is not
+   * an image. Without it a file embed is a plain link, or text when `resolve` finds no note.
+   */
+  readonly resolveFilePath?: (target: string) => string | undefined
+  /** The vault path of the note being rendered; a file embed carries it, so its renderer need not close over it. */
+  readonly fromPath?: string
 }
 
 /** The hast properties of a wikilink: its marker, and the note it names when there is one. */
@@ -74,7 +85,13 @@ function embedAlt(target: string, alias: string | undefined): string {
 }
 
 function createReplacer(
-  { resolve, resolveEmbed, resolveNotePath }: RemarkObsidianWikilinkOptions,
+  {
+    resolve,
+    resolveEmbed,
+    resolveNotePath,
+    resolveFilePath,
+    fromPath,
+  }: RemarkObsidianWikilinkOptions,
   embeds: NoteEmbedMarks,
 ) {
   return (
@@ -93,6 +110,29 @@ function createReplacer(
       if (src !== undefined) {
         const image: Image = { type: 'image', url: src, alt: embedAlt(target, alias) }
         return image
+      }
+    }
+
+    if (fullMatch.startsWith('!') && !IMAGE_TARGET_RE.test(target) && target !== '') {
+      const filePath =
+        resolveNotePath?.(target) === undefined ? resolveFilePath?.(target) : undefined
+      if (filePath !== undefined) {
+        const embed: Emphasis = {
+          type: 'emphasis',
+          children: [{ type: 'text', value: lastSegment(filePath) }],
+          data: {
+            hName: 'span',
+            hProperties: {
+              dataEmbed: 'file',
+              dataEmbedPath: filePath,
+              dataEmbedTarget: target,
+              ...(fromPath !== undefined ? { dataEmbedFrom: fromPath } : {}),
+              ...(anchor ? { dataEmbedAnchor: anchor } : {}),
+              ...(alias !== undefined && SIZE_ALIAS_RE.test(alias) ? { dataEmbedSize: alias } : {}),
+            },
+          },
+        }
+        return embed
       }
     }
 

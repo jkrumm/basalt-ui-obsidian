@@ -41,6 +41,17 @@
   color: var(--basalt-ink-muted);
 }
 
+/* An embed of a file with no host viewer: the file name as a chip, quiet and mono like a tag. */
+.fileEmbed {
+  display: inline-block;
+  padding: 0 calc(var(--basalt-space) * 2);
+  border: 1px solid var(--basalt-hairline);
+  border-radius: var(--basalt-radius-chip);
+  font-family: var(--basalt-font-mono);
+  font-size: var(--basalt-text-sm);
+  color: var(--basalt-ink-muted);
+}
+
 /* A note embed: its title link, then the embedded text set off from the page by a hairline. */
 .embed {
   margin-block: calc(var(--basalt-space) * 4);

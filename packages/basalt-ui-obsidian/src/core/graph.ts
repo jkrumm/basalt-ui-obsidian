@@ -19,9 +19,9 @@ import {
 import type { Simulation, SimulationNodeDatum } from 'd3-force'
 import type { VaultIndex } from './types.js'
 
-/** One note in the graph. */
+/** One note or attachment in the graph. */
 export type GraphNode = {
-  /** Vault-relative path of the note. */
+  /** Vault-relative path of the note or attachment. */
   readonly path: string
   readonly title: string
   /** First path segment when the note sits in a folder, else `''` (a note at the vault root). */
@@ -33,6 +33,12 @@ export type GraphNode = {
    * compiling; `graphOf` always fills it.
    */
   readonly tags?: readonly string[]
+  /**
+   * `'attachment'` for a file that is not a note (see {@link GraphOfOptions.attachments}), else
+   * `'note'`. Optional so a host that builds nodes itself keeps compiling; absent reads as a note;
+   * `graphOf` always fills it.
+   */
+  readonly kind?: 'note' | 'attachment'
 }
 
 /** One link between two notes, `from` the note that holds it. */
@@ -55,6 +61,13 @@ export type GraphOfOptions = {
    * folder, an exact vault-relative path drops one note. A link to or from one is dropped with it.
    */
   readonly exclude?: readonly string[]
+  /**
+   * File extensions, with the dot (`['.excalidraw']`), whose attachments the graph draws: each one
+   * a note embeds gets a node (`kind: 'attachment'`, the file name as its title) and an edge from
+   * every note that embeds it. Compared case-insensitively. Default: none, and an attachment is not
+   * in the graph. `exclude` applies to attachment paths too.
+   */
+  readonly attachments?: readonly string[]
 }
 
 function excluder(entries: readonly string[]): (path: string) => boolean {
@@ -73,17 +86,30 @@ export function topFolder(path: string): string {
 /**
  * Every note as a node and every resolved link between two distinct notes as an edge. A dead link
  * and a link to the note itself draw nothing; several links from one note to another make one edge.
+ * With `options.attachments`, an attachment of a chosen extension that a note links is a node too.
  */
 export function graphOf(index: VaultIndex, options: GraphOfOptions = {}): VaultGraph {
   const excluded = excluder(options.exclude ?? [])
   const notes = index.notes.filter((note) => !excluded(note.path))
   const present = new Set(notes.map((note) => note.path))
+  const extensions = (options.attachments ?? []).map((extension) => extension.toLowerCase())
+  const drawsAttachment = (path: string): boolean => {
+    if (excluded(path)) return false
+    const lower = path.toLowerCase()
+    return extensions.some((extension) => lower.endsWith(extension))
+  }
+  const attachmentPaths = new Set(index.attachments)
+  const shownAttachments = new Set<string>()
 
   const edgeByKey = new Map<string, { from: string; to: string; embed: boolean }>()
   for (const note of notes) {
     for (const link of note.links) {
       const to = link.resolvedPath
-      if (to === undefined || to === note.path || !present.has(to)) continue
+      if (to === undefined || to === note.path) continue
+      if (!present.has(to)) {
+        if (!attachmentPaths.has(to) || !drawsAttachment(to)) continue
+        shownAttachments.add(to)
+      }
       const key = `${note.path}\0${to}`
       const known = edgeByKey.get(key)
       if (known === undefined) edgeByKey.set(key, { from: note.path, to, embed: link.embed })
@@ -109,7 +135,18 @@ export function graphOf(index: VaultIndex, options: GraphOfOptions = {}): VaultG
       folder: topFolder(note.path),
       degree: neighbours.get(note.path)?.size ?? 0,
       tags: note.tags,
+      kind: 'note',
     }))
+    .concat(
+      [...shownAttachments].map((path): GraphNode => ({
+        path,
+        title: path.slice(path.lastIndexOf('/') + 1),
+        folder: topFolder(path),
+        degree: neighbours.get(path)?.size ?? 0,
+        tags: [],
+        kind: 'attachment',
+      })),
+    )
     .toSorted((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
 
   const edges = [...edgeByKey.values()].toSorted((a, b) =>

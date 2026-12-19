@@ -7,7 +7,7 @@
  * rest (`mark`, tags, embeds, math) go in as `sanitize` additions.
  *
  * Every returned value is `useMemo`'d on the inputs that can change it: `remarkPlugins` and the `a`
- * override on `[resolveWikilink, resolveEmbed, path]`/`[renderLink, linkPreview, linkPreviews]`, `components` on the link override,
+ * override on `[resolveWikilink, resolveEmbed, path]`/`[renderLink, linkPreview, linkPreviews]`, `components` on the link, image and span (`[renderEmbed, resolveEmbed]`) overrides,
  * `fenceRenderers` is a module-level constant. `<Markdown>` feeds
  * `components`/`remarkPlugins` straight into `React.memo`-gated streaming block renderers (see the
  * module JSDoc + the `fenceRenderers` prop doc in basalt's `markdown.tsx`), so an inline
@@ -30,10 +30,10 @@ import {
   createObsidianLinkComponent,
   OBSIDIAN_FENCE_RENDERERS,
   createObsidianImageComponent,
+  createObsidianSpanComponent,
   ObsidianBlockquote,
   ObsidianDiv,
   ObsidianListItem,
-  ObsidianSpan,
   ObsidianTableCell,
   ObsidianTableHeaderCell,
   ObsidianTaskCheckbox,
@@ -61,7 +61,16 @@ const OBSIDIAN_SANITIZE: NonNullable<ObsidianMarkdownProps['sanitize']> = {
   allowTags: ['mark'],
   allowAttrs: {
     a: ['data-wikilink-path', 'data-wikilink-anchor'],
-    span: ['data-tag', 'data-math'],
+    span: [
+      'data-tag',
+      'data-math',
+      'data-embed',
+      'data-embed-path',
+      'data-embed-target',
+      'data-embed-from',
+      'data-embed-anchor',
+      'data-embed-size',
+    ],
     div: ['data-embed', 'data-embed-path', 'data-embed-anchor', 'data-math'],
   },
 }
@@ -70,7 +79,8 @@ export function useObsidianMarkdown({
   path,
   linkPreviews = true,
 }: ObsidianMarkdownConfig): ObsidianMarkdownProps {
-  const { index, resolveWikilink, resolveEmbed, renderLink, fetchImage, linkPreview } = useVault()
+  const { index, resolveWikilink, resolveEmbed, renderEmbed, renderLink, fetchImage, linkPreview } =
+    useVault()
 
   // unified's `PluggableList` expects the ATTACHER itself (a bare plugin function it calls to
   // produce the transformer, or a `[plugin, options]` tuple) — NOT an already-invoked transformer.
@@ -88,6 +98,8 @@ export function useObsidianMarkdown({
           resolve: (target: string, anchor?: string) => resolveWikilink(target, path, anchor),
           resolveEmbed: (target: string) => resolveEmbed?.(target, path),
           resolveNotePath: (target: string) => index.resolve(target, path)?.path,
+          resolveFilePath: (target: string) => index.resolveFile(target, path),
+          fromPath: path,
         },
       ],
       remarkObsidianImageSize,
@@ -109,6 +121,11 @@ export function useObsidianMarkdown({
     [fetchImage, path],
   )
 
+  const spanComponent = useMemo(
+    () => createObsidianSpanComponent({ renderEmbed, resolveEmbed }),
+    [renderEmbed, resolveEmbed],
+  )
+
   const components = useMemo<NonNullable<ObsidianMarkdownProps['components']>>(
     () => ({
       blockquote: ObsidianBlockquote,
@@ -118,10 +135,10 @@ export function useObsidianMarkdown({
       th: ObsidianTableHeaderCell,
       li: ObsidianListItem,
       input: ObsidianTaskCheckbox,
-      span: ObsidianSpan,
+      span: spanComponent,
       div: ObsidianDiv,
     }),
-    [linkComponent, imageComponent],
+    [linkComponent, imageComponent, spanComponent],
   )
 
   return {

@@ -18,7 +18,10 @@ export type VaultLink = {
   readonly alias?: string
   /** Whether the link had a leading `!` (an embed). */
   readonly embed: boolean
-  /** Vault-relative path of the resolved target note. `undefined` means a dead link. */
+  /**
+   * Vault-relative path of the resolved target: a note, or, for an embed that names no note, an
+   * attachment (see `VaultIndex.attachments`). `undefined` means a dead link.
+   */
   readonly resolvedPath?: string
 }
 
@@ -128,6 +131,12 @@ export type VaultIndex = {
   readonly tree: VaultTreeNode
   /** Every entry from `.obsidian/bookmarks.json`, gated on `useObsidianPluginConfig` — see {@link readBookmarks}. */
   readonly bookmarks: readonly VaultBookmark[]
+  /**
+   * Vault-relative paths of every file that is not a note (`Drawings/drawing.excalidraw`, a PDF, an
+   * image), sorted: not a dotfile, not under a hard-skipped, hidden or ignored folder. Backlinks, the
+   * tree and search stay notes only; an embed of one resolves to it, and `graphOf` can draw it.
+   */
+  readonly attachments: readonly string[]
 
   /**
    * Resolves a raw wikilink `target` (as written, `.md` optional) from the note at `fromPath`.
@@ -136,6 +145,14 @@ export type VaultIndex = {
    * the shortest path. Returns `undefined` when nothing matches (a dead link).
    */
   resolve(target: string, fromPath: string): VaultNote | undefined
+
+  /**
+   * Resolves an attachment `target` (`drawing.excalidraw`, `Drawings/drawing.excalidraw`) from the
+   * note at `fromPath` to its vault-relative path: the same rules as `resolve` (case-insensitive, a
+   * bare name by basename, a `/`-qualified one by path suffix, same folder then shortest wins), over
+   * `attachments`. `undefined` when no attachment matches.
+   */
+  resolveFile(target: string, fromPath: string): string | undefined
 }
 
 /** Options for {@link readVault}. */

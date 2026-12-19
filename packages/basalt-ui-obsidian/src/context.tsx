@@ -43,6 +43,23 @@ export type VaultImageFetcher = (src: string, fromPath: string) => Promise<Blob 
  * chevron. Kept so a consumer that passes it still compiles. */
 export type VaultChevronRenderer = () => ReactNode
 
+/** What a `renderEmbed` is asked to draw: one embed of a file that is not a note. */
+export type VaultEmbed = {
+  /** The target as written, `drawing.excalidraw`. */
+  readonly target: string
+  /** Vault-relative path of the file it resolves to. */
+  readonly path: string
+  /** Vault-relative path of the note holding the embed. */
+  readonly fromPath: string
+  /** The `#anchor` text, when written (`![[doc.pdf#page=3]]`). */
+  readonly anchor?: string
+  /** The `|300x200` display size, when written; `|300` gives only a width. */
+  readonly size?: { readonly width?: number; readonly height?: number }
+}
+
+/** Draws an embed of a file that is not a note — see `VaultProviderProps.renderEmbed`. */
+export type VaultEmbedRenderer = (embed: VaultEmbed) => ReactNode
+
 /** A link preview's hover delay, in milliseconds. Present only when the vault turned previews on. */
 export type VaultLinkPreview = { readonly delay: number }
 
@@ -75,6 +92,8 @@ export type VaultContextValue = {
   ) => string | undefined
   /** `undefined` when the consumer supplied none — image embeds then stay text. */
   readonly resolveEmbed: ((target: string, fromPath: string) => string | undefined) | undefined
+  /** `undefined` when the consumer supplied none — a file embed is then a chip with the file name. */
+  readonly renderEmbed: VaultEmbedRenderer | undefined
   /** `undefined` when the consumer supplied none — images then draw straight from their `src`. */
   readonly fetchImage: VaultImageFetcher | undefined
   /** `undefined` unless the consumer turned previews on — a wikilink is then a plain link. */
@@ -104,6 +123,14 @@ export type VaultProviderProps = {
    * Default: none, and the embed renders as text — this package serves no vault files.
    */
   readonly resolveEmbed?: (target: string, fromPath: string) => string | undefined
+  /**
+   * Draws an embed of a file that is not a note or an image (`![[drawing.excalidraw]]`) that
+   * resolves to a vault attachment: the host's viewer for it (this package holds the slot, not a
+   * drawing viewer). Default: none, and the embed is a chip with the file name, a link when
+   * `resolveEmbed` gives it a URL. Keep it stable (a module-level or `useCallback` one): a new
+   * identity re-renders every note body.
+   */
+  readonly renderEmbed?: VaultEmbedRenderer
   /**
    * Loads an image's bytes when its URL needs a header the browser's own `<img>` request cannot
    * send (a bearer token). Every image a note draws, an embed or a relative one, goes through it
@@ -161,6 +188,7 @@ export function VaultProvider({
   renderIcon,
   renderChevron,
   resolveEmbed,
+  renderEmbed,
   fetchImage,
   bookmarks,
   preview,
@@ -176,6 +204,7 @@ export function VaultProvider({
       renderIcon,
       renderChevron,
       resolveEmbed,
+      renderEmbed,
       fetchImage,
       linkPreview: previewDelay === undefined ? undefined : { delay: previewDelay },
       // Bound once here, so a store built from a class works and the hook's subscribe stays stable.
@@ -197,6 +226,7 @@ export function VaultProvider({
     renderIcon,
     renderChevron,
     resolveEmbed,
+    renderEmbed,
     fetchImage,
     bookmarks,
     previewDelay,

@@ -84,6 +84,36 @@ index carries no bodies passes them as `given`:
 `extractBacklinkContext` from `basalt-ui-obsidian/core` cuts those context lines on
 the server.
 
+## Embeds and attachments
+
+`readVault` also lists `index.attachments`: every vault-relative path of a file that is not a note,
+sorted (dotfiles, hidden, hard-skipped and ignored folders left out). `index.resolveFile(target, fromPath)`
+resolves a name or path suffix to one, by the rules of a wikilink. An embed that names no note
+(`![[drawing.excalidraw]]`) gets that path as its `resolvedPath`; a plain link to a file stays dead, and
+backlinks, the tree and search stay notes only. The bundle is `version: 3` with `attachments`;
+`fromVaultBundle` still reads a version 2 bundle, with none.
+
+An embed of a file that is not a note or an image goes to `renderEmbed`; this package draws no
+drawing or PDF viewer, the host does:
+
+```tsx
+<VaultProvider
+  index={index}
+  renderEmbed={({ target, path, fromPath, anchor, size }) =>
+    path.endsWith('.excalidraw') ? <DrawingView path={path} size={size} /> : null
+  }
+/>
+```
+
+`size` is the `|300x200` of the embed (`|300` gives a width only), `anchor` the text after `#`. The
+embed is inline (a `span`): keep the returned node valid inside a paragraph. Without `renderEmbed` it is
+a chip with the file name, a link when `resolveEmbed` returns a URL. Image embeds stay on
+`resolveEmbed`. Keep `renderEmbed` stable: a new identity re-renders every note body.
+
+`graphOf(index, { attachments: ['.excalidraw'] })` gives each attachment of a listed extension that a
+note embeds a node (`kind: 'attachment'`, the file name as its title) and an edge from every note that
+embeds it; the default is none.
+
 ## Hover preview
 
 `<VaultProvider preview>` opens a linked note's opening text beside its wikilink: after 400 ms of

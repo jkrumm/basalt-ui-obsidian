@@ -14,7 +14,13 @@ import type { JSX } from 'react'
 import type { ExtraProps, FenceRenderers } from 'basalt-ui/content'
 import { Callout } from 'basalt-ui/page'
 
-import type { VaultImageFetcher, VaultLinkPreview, VaultLinkRenderer } from '../context.js'
+import type {
+  VaultEmbed,
+  VaultEmbedRenderer,
+  VaultImageFetcher,
+  VaultLinkPreview,
+  VaultLinkRenderer,
+} from '../context.js'
 import { LinkPreview } from './link-preview.js'
 import { MathView } from './math-view.js'
 import { NoteEmbed } from './note-embed.js'
@@ -285,24 +291,68 @@ export function ObsidianListItem({ node: _node, className, ...rest }: ListItemPr
   )
 }
 
+/** `300x200` or `300` as a display size; anything else is none. */
+function embedSizeOf(value: unknown): VaultEmbed['size'] {
+  if (typeof value !== 'string') return undefined
+  const [width, height] = value.split('x').map(Number)
+  if (width === undefined || !Number.isFinite(width)) return undefined
+  return height === undefined || !Number.isFinite(height) ? { width } : { width, height }
+}
+
+type SpanOptions = {
+  readonly renderEmbed: VaultEmbedRenderer | undefined
+  readonly resolveEmbed: ((target: string, fromPath: string) => string | undefined) | undefined
+}
+
 /**
  * `span` — `remarkObsidianTag` marks an inline `#tag` with `dataTag`; it draws as a quiet,
  * monospaced token. `remarkObsidianMath` marks inline math with `dataMath`; it draws as MathML.
- * Any other span (a footnote's, say) falls through untouched.
+ * `remarkObsidianWikilink` marks an embed of a file that is not a note with `dataEmbed="file"`; the
+ * vault's `renderEmbed` draws it, else a chip with the file name, a link when `resolveEmbed` gives a
+ * URL. Any other span (a footnote's, say) falls through untouched.
  */
-export function ObsidianSpan({ node, children, ...rest }: SpanProps) {
-  if (node?.properties?.['dataMath'] === 'inline') {
-    return <MathView tex={mathSource(node)} block={false} />
+export function createObsidianSpanComponent({ renderEmbed, resolveEmbed }: SpanOptions) {
+  return function ObsidianSpan({ node, children, ...rest }: SpanProps) {
+    const props = node?.properties
+    if (props?.['dataMath'] === 'inline') {
+      return <MathView tex={mathSource(node)} block={false} />
+    }
+    const tag = props?.['dataTag']
+    if (typeof tag === 'string') {
+      return (
+        <span {...rest} data-tag={tag} className={classes.tag}>
+          {children}
+        </span>
+      )
+    }
+    const path = props?.['dataEmbedPath']
+    const target = props?.['dataEmbedTarget']
+    const fromPath = props?.['dataEmbedFrom']
+    if (
+      props?.['dataEmbed'] === 'file' &&
+      typeof path === 'string' &&
+      typeof target === 'string' &&
+      typeof fromPath === 'string'
+    ) {
+      const anchor = props['dataEmbedAnchor']
+      const size = embedSizeOf(props['dataEmbedSize'])
+      const embed: VaultEmbed = {
+        target,
+        path,
+        fromPath,
+        ...(typeof anchor === 'string' && { anchor }),
+        ...(size !== undefined && { size }),
+      }
+      if (renderEmbed !== undefined) return <>{renderEmbed(embed)}</>
+      const href = resolveEmbed?.(target, fromPath)
+      return (
+        <span {...rest} data-embed="file" className={classes.fileEmbed}>
+          {href === undefined ? children : <a href={href}>{children}</a>}
+        </span>
+      )
+    }
+    return <span {...rest}>{children}</span>
   }
-  const tag = node?.properties?.['dataTag']
-  if (typeof tag === 'string') {
-    return (
-      <span {...rest} data-tag={tag} className={classes.tag}>
-        {children}
-      </span>
-    )
-  }
-  return <span {...rest}>{children}</span>
 }
 
 /**

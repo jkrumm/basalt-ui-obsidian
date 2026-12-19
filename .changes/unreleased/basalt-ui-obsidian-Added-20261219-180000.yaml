@@ -1,0 +1,4 @@
+project: basalt-ui-obsidian
+kind: Added
+body: 'An embed of a file that is not a note (`![[drawing.excalidraw]]`) resolves to the attachment: `readVault` lists `attachments`, `VaultIndex.resolveFile` looks one up, and the bundle is version 3 (version 2 still loads). VaultProvider takes `renderEmbed` to draw such an embed, else a chip with the file name; `graphOf(index, { attachments: [''.excalidraw''] })` draws chosen attachment types as graph nodes.'
+time: 2026-12-19T18:00:00.000000+01:00

@@ -29,12 +29,13 @@ import type { ReadVaultOptions, VaultBacklink, VaultIndex, VaultLink, VaultNote 
 
 const MD_EXTENSION_LENGTH = '.md'.length
 
-async function collectMarkdownPaths(
+async function collectPaths(
   dir: string,
   isIgnored: (relPath: string) => boolean,
   pruneIgnoredFiles: boolean,
-): Promise<string[]> {
+): Promise<{ readonly markdown: string[]; readonly attachments: string[] }> {
   const paths: string[] = []
+  const attachments: string[] = []
 
   async function walk(absDir: string, relDir: string): Promise<void> {
     const entries = await readdir(absDir, { withFileTypes: true })
@@ -48,7 +49,12 @@ async function collectMarkdownPaths(
         continue
       }
 
-      if (!entry.isFile() || !entry.name.endsWith('.md')) continue
+      if (!entry.isFile()) continue
+      if (!entry.name.endsWith('.md')) {
+        // An attachment is any other file the vault shows: not a dotfile (`.DS_Store`), not ignored.
+        if (!entry.name.startsWith('.') && !isIgnored(relPath)) attachments.push(relPath)
+        continue
+      }
       // `pruneIgnoredFiles` is false only when plugin-config awareness is on — see the module doc.
       // In that mode an individually-ignored FILE is still collected here, and `isIgnored` is
       // re-applied later to decide what actually lands in the public index.
@@ -58,7 +64,7 @@ async function collectMarkdownPaths(
   }
 
   await walk(dir, '')
-  return paths
+  return { markdown: paths, attachments: attachments.toSorted() }
 }
 
 type PendingNote = {
@@ -105,7 +111,11 @@ export async function readVault(dir: string, options: ReadVaultOptions = {}): Pr
   const icons = useObsidianPluginConfig ? await readFolderIcons(dir) : new Map<string, string>()
   const bookmarks = useObsidianPluginConfig ? await readBookmarks(dir) : []
 
-  const relPaths = await collectMarkdownPaths(dir, isIgnored, !useObsidianPluginConfig)
+  const { markdown: relPaths, attachments } = await collectPaths(
+    dir,
+    isIgnored,
+    !useObsidianPluginConfig,
+  )
 
   const allPending: PendingNote[] = []
   for (const relPath of relPaths) {
@@ -126,7 +136,10 @@ export async function readVault(dir: string, options: ReadVaultOptions = {}): Pr
 
   const notes: VaultNote[] = pending.map((note) => {
     const links: VaultLink[] = note.rawLinks.map((raw) => {
-      const resolvedPath = resolveLinkPath(raw.target, note.path, allPaths, aliases)
+      // A note first; an embed that names no note may name an attachment (a drawing, a PDF).
+      const resolvedPath =
+        resolveLinkPath(raw.target, note.path, allPaths, aliases) ??
+        (raw.embed ? resolveLinkPath(raw.target, note.path, attachments) : undefined)
       return { ...raw, ...(resolvedPath !== undefined ? { resolvedPath } : {}) }
     })
 
@@ -150,7 +163,9 @@ export async function readVault(dir: string, options: ReadVaultOptions = {}): Pr
   const backlinks = new Map<string, VaultBacklink[]>()
   for (const note of notes) {
     for (const link of note.links) {
+      // Backlinks stay notes only: an embedded attachment has no page to list them on.
       if (link.resolvedPath === undefined || link.resolvedPath === note.path) continue
+      if (!byPath.has(link.resolvedPath)) continue
 
       const entry: VaultBacklink = { from: note.path, link }
       const existing = backlinks.get(link.resolvedPath)
@@ -175,6 +190,7 @@ export async function readVault(dir: string, options: ReadVaultOptions = {}): Pr
     backlinks,
     tags,
     bookmarks,
+    attachments,
     tree: buildTree(notes, {
       icons,
       order: useObsidianPluginConfig ? collectSortingSpecs(allPending) : new Map(),
@@ -182,6 +198,9 @@ export async function readVault(dir: string, options: ReadVaultOptions = {}): Pr
     resolve(target: string, fromPath: string): VaultNote | undefined {
       const resolvedPath = resolveLinkPath(target, fromPath, allPaths, aliases)
       return resolvedPath !== undefined ? byPath.get(resolvedPath) : undefined
+    },
+    resolveFile(target: string, fromPath: string): string | undefined {
+      return resolveLinkPath(target, fromPath, attachments)
     },
   }
 }

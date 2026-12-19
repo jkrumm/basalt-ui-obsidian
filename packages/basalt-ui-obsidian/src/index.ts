@@ -12,6 +12,8 @@ export { encodeSlugPath, useVault, VaultProvider } from './context.js'
 export type {
   VaultChevronRenderer,
   VaultContextValue,
+  VaultEmbed,
+  VaultEmbedRenderer,
   VaultHrefResolver,
   VaultImageFetcher,
   VaultLinkRenderer,

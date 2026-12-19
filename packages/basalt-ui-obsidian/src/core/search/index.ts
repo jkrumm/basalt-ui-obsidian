@@ -9,7 +9,7 @@ export { buildSearchIndex, loadSearchIndex, serializeSearchIndex } from './build
 export type { SearchDocument } from './build-index.js'
 
 export { fromVaultBundle, toVaultBundle } from './bundle.js'
-export type { VaultBundle } from './bundle.js'
+export type { VaultBundle, VaultBundleV2 } from './bundle.js'
 
 export { foldDiacritics } from './fold-diacritics.js'
 export { highlightSegments } from './highlight.js'

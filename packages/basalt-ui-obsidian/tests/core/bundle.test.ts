@@ -82,6 +82,47 @@ describe('toVaultBundle / fromVaultBundle', () => {
     expect(rehydrated.bookmarks).toEqual([])
   })
 
+  test('a version 2 bundle (no attachments field) still loads with attachments empty', () => {
+    const a = note({ path: 'a.md', slug: 'a' })
+    const v2 = {
+      version: 2 as const,
+      notes: [a],
+      backlinks: {},
+      tags: {},
+      tree: { name: '', path: '', kind: 'folder' as const, children: [] },
+      bookmarks: [],
+    }
+
+    const rehydrated = fromVaultBundle(v2)
+
+    expect(rehydrated.attachments).toEqual([])
+    expect(rehydrated.resolveFile('x.pdf', 'a.md')).toBeUndefined()
+    expect(rehydrated.byPath.get('a.md')).toBeDefined()
+  })
+
+  test('attachments round trip through a version 3 bundle', () => {
+    const a = note({ path: 'a.md', slug: 'a' })
+    const index: VaultIndex = {
+      notes: [a],
+      byPath: new Map([[a.path, a]]),
+      bySlug: new Map([[a.slug, a]]),
+      backlinks: new Map(),
+      tags: new Map(),
+      bookmarks: [],
+      attachments: ['Drawings/drawing.excalidraw'],
+      tree: { name: '', path: '', kind: 'folder', children: [] },
+      resolve: () => undefined,
+      resolveFile: () => undefined,
+    }
+
+    const bundle = toVaultBundle(index)
+    expect(bundle.version).toBe(3)
+
+    const rehydrated = fromVaultBundle(JSON.parse(JSON.stringify(bundle)) as VaultBundle)
+    expect(rehydrated.attachments).toEqual(['Drawings/drawing.excalidraw'])
+    expect(rehydrated.resolveFile('drawing.excalidraw', 'a.md')).toBe('Drawings/drawing.excalidraw')
+  })
+
   test('a note with a missing mtime (pre-version-2 bundle) is backfilled to 0 on rehydration', () => {
     const a = note({ path: 'a.md', slug: 'a', mtime: undefined as unknown as number })
     const staleBundle = {
