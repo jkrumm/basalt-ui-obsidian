@@ -37,8 +37,8 @@ export default defineConfig({
         name: 'Brain — Vault Reader',
         shortName: 'Brain',
         description: 'A read-only, offline-capable reader for an Obsidian vault.',
-        // Light content over the dark UI, drawn under the iOS status bar (basalt-ui >= 3.27.0).
-        statusBarStyle: 'black-translucent',
+        // The bar follows the page's scheme, drawn under the iOS status bar (basalt-ui >= 3.27.0).
+        statusBarStyle: 'default',
         display: 'standalone',
         icons: [
           { src: '/favicon.svg', type: 'image/svg+xml', rel: 'icon' },

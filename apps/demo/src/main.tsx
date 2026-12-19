@@ -49,7 +49,7 @@ if (!root) throw new Error('root element not found')
 
 createRoot(root).render(
   <StrictMode>
-    <BasaltProvider link={defaults.link} scheme="dark">
+    <BasaltProvider link={defaults.link} scheme="auto">
       <RouterProvider router={router} />
     </BasaltProvider>
   </StrictMode>,
