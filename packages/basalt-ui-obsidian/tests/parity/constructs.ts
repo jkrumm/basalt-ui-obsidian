@@ -35,7 +35,8 @@ function drawn(root: HTMLElement, text: string): boolean {
       Array.from(el.childNodes).some(
         (node) => node.nodeType === Node.TEXT_NODE && (node.textContent ?? '').includes(text),
       ) &&
-      (el.closest('summary') !== null || el.closest('details:not([open]), [hidden]') === null),
+      el.closest('[hidden]') === null &&
+      (el.closest('summary') !== null || el.closest('details:not([open])') === null),
   )
 }
 
