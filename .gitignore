@@ -1,4 +1,5 @@
 node_modules/
+.alchemy/
 local.mk
 dist/
 .DS_Store

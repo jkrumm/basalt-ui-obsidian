@@ -250,6 +250,8 @@ OBSIDIAN_VAULT_FIXTURE=/path/to/vault bun test
 
 ## Hosting
 
+A public demo runs at <https://vault.basalt-ui.com>, built from `sample-vault/` and deployed to a Cloudflare Worker through Alchemy (`infra/alchemy.run.ts`) on every push to master that touches the app, the package, the sample vault or `infra/` (`.github/workflows/deploy.yml`). `make verify-public` checks it serves the pushed commit. The private reader on the Mac mini is separate:
+
 `apps/demo` runs as `brain-web`, always-on on the Mac mini — a static site,
 not a dev server. Caddy serves `apps/demo/dist` with `file_server` on a loopback
 `:7733` listener (the `:7733` block of dotfiles `config/Caddyfile`, which also owns the

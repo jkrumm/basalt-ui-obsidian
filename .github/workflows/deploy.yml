@@ -1,0 +1,56 @@
+name: Deploy
+
+# vault.basalt-ui.com: the reader over sample-vault/, as a Cloudflare Worker through Alchemy
+# (infra/alchemy.run.ts). Push to master deploys stage `prod`. Secrets: CLOUDFLARE_API_TOKEN,
+# CLOUDFLARE_ACCOUNT_ID. The dev host's own deploy (make deploy) is separate and unchanged.
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'apps/demo/**'
+      - 'packages/**'
+      - 'sample-vault/**'
+      - 'infra/**'
+      - 'Makefile'
+      - 'bun.lock'
+      - 'package.json'
+      - '.github/workflows/deploy.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One run at a time, never cancelled: a half-finished deploy must finish.
+concurrency:
+  group: deploy-prod
+  cancel-in-progress: false
+
+env:
+  DO_NOT_TRACK: '1'
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          # Full history: the sample vault's commit times come from `git log`.
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      - name: Build
+        run: VAULT_HISTORY=1 make build
+      - name: Nothing private in the build
+        run: "! grep -rIl SourceRoot apps/demo/dist"
+      - name: Deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        # --force: Alchemy skips an unchanged tree, but the built assets are not tracked files.
+        run: bun run alchemy deploy infra/alchemy.run.ts --stage prod --yes --force
+      - name: Verify
+        run: make verify-public

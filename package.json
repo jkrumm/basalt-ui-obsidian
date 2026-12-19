@@ -3,12 +3,14 @@
   "private": true,
   "workspaces": [
     "packages/*",
-    "apps/*"
+    "apps/*",
+    "infra"
   ],
   "type": "module",
   "scripts": {
-    "fmt": "oxfmt --ignore-path=.gitignore packages apps *.json *.md",
-    "fmt:check": "oxfmt --check --ignore-path=.gitignore packages apps *.json *.md",
+    "alchemy": "bun --bun infra/node_modules/.bin/alchemy",
+    "fmt": "oxfmt --ignore-path=.gitignore packages apps infra *.json *.md",
+    "fmt:check": "oxfmt --check --ignore-path=.gitignore packages apps infra *.json *.md",
     "format": "bun run fmt",
     "lint": "basalt-ui lint",
     "lint:basalt": "oxlint . && basalt-ui lint && basalt-ui doctor && basalt-ui sync --check",

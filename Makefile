@@ -1,4 +1,4 @@
-.PHONY: help build up refresh typegen check deploy verify version release release-dry
+.PHONY: help build up refresh typegen check deploy verify verify-public version release release-dry
 .DEFAULT_GOAL := help
 
 DEMO_DIR := apps/demo
@@ -82,6 +82,16 @@ verify: ## Probe the served site on the loopback URL and assert the served bundl
 		echo "    served:       $$SERVED"; \
 		exit 1; \
 	fi
+
+verify-public: ## Probe https://vault.basalt-ui.com/ and assert it serves this commit's build (30 tries, 10 s apart: a new Worker answers a plain 404 for about a minute). READ-ONLY; CI runs it after the Alchemy deploy.
+	@WANT=$$(git rev-parse HEAD); GOT=; \
+	for i in $$(seq 1 30); do \
+		curl -fsS -o /dev/null https://vault.basalt-ui.com/ 2>/dev/null \
+			&& GOT=$$(curl -fsS https://vault.basalt-ui.com/commit.txt 2>/dev/null | tr -d '[:space:]') \
+			&& [ "$$GOT" = "$$WANT" ] && { echo "✓ vault.basalt-ui.com serves $$WANT"; exit 0; }; \
+		sleep 10; \
+	done; \
+	echo "✗ vault.basalt-ui.com does not serve $$WANT (last commit.txt: $$GOT)" >&2; exit 1
 
 version: ## Print the commit sha the served bundle was built from (one line). READ-ONLY; non-zero when the site does not answer or serves no commit.txt.
 	@# The door falls back to index.html (SPA) for a missing file with a 200, so the

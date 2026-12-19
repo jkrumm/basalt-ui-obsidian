@@ -28,7 +28,7 @@ import classes from '../components/graph-frame.module.css'
 // detector. Diacritics are a strong signal on their own; the stopword count catches German prose
 // that happens to carry none (e.g. a title-only umlaut-free page). Good enough to fix `lang` for
 // the vault's German notes (e.g. `Areas/Health/Ernährungsplan`) without a new dependency.
-const DEFAULT_TITLE = 'Brain — Vault Reader'
+const DEFAULT_TITLE = 'Vault Reader'
 const DEFAULT_LANG = 'en'
 
 const GERMAN_STOPWORD_RE =
@@ -72,7 +72,7 @@ function NotePage() {
   // and the iOS home-screen app switcher.
   useEffect(() => {
     if (!note) return
-    document.title = `${note.title} — Brain`
+    document.title = `${note.title} — Vault`
     document.documentElement.lang = detectLang(note)
     return () => {
       document.title = DEFAULT_TITLE

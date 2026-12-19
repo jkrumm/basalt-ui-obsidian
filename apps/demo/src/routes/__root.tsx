@@ -98,7 +98,7 @@ function RootLayout() {
       {...(bookmarks !== undefined && { bookmarks })}
     >
       <AppShell
-        brand={{ name: 'Brain' }}
+        brand={{ name: 'Vault' }}
         nav={VAULT_NAV}
         search={{ onOpen: () => setPaletteOpen(true) }}
         // A note page sets its own `document.title` (`routes/$.tsx`); the shell leaves it alone.

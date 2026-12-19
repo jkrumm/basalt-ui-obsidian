@@ -38,6 +38,12 @@
       }
     },
     {
+      "files": ["infra/alchemy.run.ts"],
+      "rules": {
+        "import/no-default-export": "off"
+      }
+    },
+    {
       "files": ["**/tests/**"],
       "rules": {
         "no-console": "off",

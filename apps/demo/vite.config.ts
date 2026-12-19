@@ -34,8 +34,8 @@ export default defineConfig({
     ...basalt({
       themeColor: 'auto',
       app: {
-        name: 'Brain — Vault Reader',
-        shortName: 'Brain',
+        name: 'Vault Reader',
+        shortName: 'Vault',
         description: 'A read-only, offline-capable reader for an Obsidian vault.',
         // The bar follows the page's scheme, drawn under the iOS status bar (basalt-ui >= 3.27.0).
         statusBarStyle: 'default',
