@@ -26,4 +26,4 @@ Seven and a half hours is the target. Anything under six shows up in mood and tr
 
 Sleep affects [[Fitness]], [[Career]] and [[Nutrition]]. The yearly sleep check is part of [[Checkups]]. See the pattern each week in the [[Weekly Review]].
 
-Status: average of 7h05 over the last month.
+Status: average of 7h20 over the last month since the screens-off rule.

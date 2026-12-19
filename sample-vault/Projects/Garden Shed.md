@@ -27,4 +27,4 @@ The old shed leans, leaks and smells of damp. The plan is a timber shed of 2.4 b
 
 The shed kit and base come to about 1,900 EUR, tracked in [[Finances]] with the [[Budget Template]]. The leftover timber feeds the [[Composting Guide]] bins. Recurring upkeep (oil the wood each autumn) lives in [[Home Maintenance]], and progress is reviewed every Sunday in the [[Weekly Review]].
 
-Status: the kit is chosen and the base is not started. The shed shows up again in [[2026-12-02]] and in the dead-end [[Greenhouse Idea]].
+Status: the kit is ordered and the gravel is delivered; the slab base is next. The shed shows up again in [[2026-12-02]] and in the dead-end [[Greenhouse Idea]].

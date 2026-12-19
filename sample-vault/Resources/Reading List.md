@@ -27,4 +27,4 @@ The queue that feeds the evening routine in [[Sleep]] and the learning goals in 
 - Two novels and one biography
 - Notes from the shelves live in [[Podcast Notes]] when they come from audio instead
 
-Status: 14 books so far, goal 20. See also [[Hiking Trails]] for the guidebooks and [[Budget Template]] for the yearly book spend.
+Status: 16 books so far, goal 20. See also [[Hiking Trails]] for the guidebooks and [[Budget Template]] for the yearly book spend.
