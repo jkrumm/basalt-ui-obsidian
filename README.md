@@ -150,9 +150,7 @@ let list: readonly VaultBookmark[] = index.bookmarks
 const store: BookmarkStore = {
   read: () => list,
   add: async (bookmark) => {
-    if (
-      list.some((b) => b.type === bookmark.type && JSON.stringify(b) === JSON.stringify(bookmark))
-    )
+    if (list.some((b) => b.type === 'file' && bookmark.type === 'file' && b.path === bookmark.path))
       return
     await fetch('/api/favourites', { method: 'POST', body: JSON.stringify(bookmark) }) // server: addBookmark(dir, bookmark)
     list = [...list, bookmark]
