@@ -1,0 +1,4 @@
+project: basalt-ui-obsidian
+kind: Added
+body: 'A note renders the Obsidian constructs it used to drop: ==highlights==, %%comments%%, nested #tags (also in index.tags), aliases as link targets, ^block ids and [[Note#^id]] links, note, heading and block embeds, and $math$ as MathML; NoteView showProperties lists the frontmatter under the title.'
+time: 2026-12-19T16:33:05.287387+01:00
