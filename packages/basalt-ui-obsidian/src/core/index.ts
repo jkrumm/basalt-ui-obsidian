@@ -11,6 +11,8 @@
 export { readVault } from './vault-reader.js'
 export { addBookmark, readBookmarks, removeBookmark } from './bookmarks.js'
 export { extractBacklinkContext } from './backlink-context.js'
+export { diffLines } from './diff.js'
+export { gitNoteHistory } from './history-git.js'
 export { resolveLinkPath } from './links.js'
 export { slugify } from './slug.js'
 export {
@@ -39,6 +41,8 @@ export type {
   VaultGraph,
 } from './graph.js'
 export type { BookmarkMatch } from './bookmark-match.js'
+export type { DiffLine } from './diff.js'
+export type { NoteHistory, Revision } from './history.js'
 export type {
   ReadVaultOptions,
   VaultBacklink,

@@ -1,7 +1,9 @@
 /**
  * `vaultData` — reads an Obsidian vault directory at build/dev time and serves it to the browser
  * as two fetchable static JSON assets: the `VaultBundle` (`vault.json`) and a serialized MiniSearch
- * index (`search-index.json`). The browser has no filesystem, so this is the only place `readVault`
+ * index (`search-index.json`). With `VAULT_HISTORY=1` a third, `history.json`, carries the newest
+ * revisions of every note the vault's git history holds two or more of; off by default, so a large
+ * vault's build stays small and no older text is published unasked. The browser has no filesystem, so this is the only place `readVault`
  * ever runs.
  *
  * Fetchable static JSON (not a virtual module) on purpose: the service worker can precache it
@@ -23,7 +25,7 @@
 import { execFile } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
-import { readVault } from 'basalt-ui-obsidian/core'
+import { gitNoteHistory, readVault } from 'basalt-ui-obsidian/core'
 import {
   buildSearchIndex,
   serializeSearchIndex,
@@ -39,11 +41,15 @@ const SAMPLE_VAULT_DIR = fileURLToPath(new URL('../../../sample-vault', import.m
 
 const VAULT_ASSET_NAME = 'vault.json'
 const SEARCH_ASSET_NAME = 'search-index.json'
+const HISTORY_ASSET_NAME = 'history.json'
+
+const HISTORY_REVISIONS = 5
+/** Notes read at once: each revision is a git process. */
+const HISTORY_BATCH = 8
 
 type VaultData = {
-  readonly vaultJson: string
-  readonly searchJson: string
-  readonly noteCount: number
+  /** File name -> JSON body, each served in dev and emitted by the build. */
+  readonly assets: ReadonlyMap<string, string>
 }
 
 /** A git timestamp line from `--pretty=format:%ct` — seconds since the epoch, on its own line. */
@@ -102,7 +108,32 @@ async function gitEditTimes(vaultDir: string): Promise<ReadonlyMap<string, numbe
   return times
 }
 
-async function loadVaultData(vaultDir: string): Promise<VaultData> {
+/** `{ [path]: { id, at, subject, text }[] }`, newest first, for the notes with two or more revisions. */
+async function historyJson(vaultDir: string, paths: readonly string[]): Promise<string> {
+  const history = gitNoteHistory(vaultDir)
+
+  async function revisionsOf(path: string) {
+    const revisions = await history.list(path)
+    if (revisions.length < 2) return undefined
+    const kept = await Promise.all(
+      revisions.slice(0, HISTORY_REVISIONS).map(async ({ id, at, subject }) => ({
+        id,
+        at,
+        subject,
+        text: await history.read(path, id),
+      })),
+    )
+    return [path, kept] as const
+  }
+
+  const found = []
+  for (let start = 0; start < paths.length; start += HISTORY_BATCH) {
+    found.push(...(await Promise.all(paths.slice(start, start + HISTORY_BATCH).map(revisionsOf))))
+  }
+  return JSON.stringify(Object.fromEntries(found.filter((entry) => entry !== undefined)))
+}
+
+async function loadVaultData(vaultDir: string, withHistory: boolean): Promise<VaultData> {
   const index = await readVault(vaultDir)
   const editTimes = await gitEditTimes(vaultDir)
 
@@ -116,11 +147,15 @@ async function loadVaultData(vaultDir: string): Promise<VaultData> {
     return edited === undefined ? note : { ...note, mtime: edited }
   })
 
-  return {
-    vaultJson: JSON.stringify({ ...bundle, notes }),
-    searchJson: serializeSearchIndex(buildSearchIndex(index)),
-    noteCount: index.notes.length,
+  const assets = new Map([
+    [VAULT_ASSET_NAME, JSON.stringify({ ...bundle, notes })],
+    [SEARCH_ASSET_NAME, serializeSearchIndex(buildSearchIndex(index))],
+  ])
+  if (withHistory) {
+    const paths = index.notes.map((note) => note.path)
+    assets.set(HISTORY_ASSET_NAME, await historyJson(vaultDir, paths))
   }
+  return { assets }
 }
 
 export type VaultDataOptions = {
@@ -133,10 +168,17 @@ export function vaultData(options: VaultDataOptions = {}): Plugin {
   const vaultDir: string =
     configured === undefined || configured === '' ? SAMPLE_VAULT_DIR : configured
 
+  const withHistory = process.env['VAULT_HISTORY'] === '1'
+  const served = new Set([
+    VAULT_ASSET_NAME,
+    SEARCH_ASSET_NAME,
+    ...(withHistory ? [HISTORY_ASSET_NAME] : []),
+  ])
+
   // Lazy + memoized per plugin instance — see the module doc's invalidation note.
   let dataPromise: Promise<VaultData> | undefined
   function getData(): Promise<VaultData> {
-    dataPromise ??= loadVaultData(vaultDir)
+    dataPromise ??= loadVaultData(vaultDir, withHistory)
     return dataPromise
   }
 
@@ -144,29 +186,23 @@ export function vaultData(options: VaultDataOptions = {}): Plugin {
     name: 'basalt-ui-obsidian-demo:vault-data',
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
-        if (req.url === `/${VAULT_ASSET_NAME}`) {
-          void getData().then(({ vaultJson }) => {
-            res.setHeader('Content-Type', 'application/json')
-            res.end(vaultJson)
-            return undefined
-          }, next)
+        const name = req.url?.slice(1)
+        if (name === undefined || !served.has(name)) {
+          next()
           return
         }
-        if (req.url === `/${SEARCH_ASSET_NAME}`) {
-          void getData().then(({ searchJson }) => {
-            res.setHeader('Content-Type', 'application/json')
-            res.end(searchJson)
-            return undefined
-          }, next)
-          return
-        }
-        next()
+        void getData().then(({ assets }) => {
+          res.setHeader('Content-Type', 'application/json')
+          res.end(assets.get(name))
+          return undefined
+        }, next)
       })
     },
     async generateBundle() {
-      const { vaultJson, searchJson } = await getData()
-      this.emitFile({ type: 'asset', fileName: VAULT_ASSET_NAME, source: vaultJson })
-      this.emitFile({ type: 'asset', fileName: SEARCH_ASSET_NAME, source: searchJson })
+      const { assets } = await getData()
+      for (const [fileName, source] of assets) {
+        this.emitFile({ type: 'asset', fileName, source })
+      }
     },
   }
 }

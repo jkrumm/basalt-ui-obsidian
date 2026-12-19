@@ -260,6 +260,29 @@ const store: BookmarkStore = {
 }
 ```
 
+## Note history
+
+`NoteHistory` (in `basalt-ui-obsidian/core`) is a read-only port over a note's earlier texts. The
+package never writes a revision.
+
+```ts
+type Revision = { id: string; at: number; subject?: string; author?: string } // at: epoch ms
+type NoteHistory = {
+  list(path: string): Promise<readonly Revision[]> // newest first
+  read(path: string, id: string): Promise<string> // the whole file text at that revision
+}
+```
+
+`gitNoteHistory(vaultDir)` implements it over the git repository the vault is in (the vault may be a
+subfolder): `git log --follow` for the list, so a renamed note keeps its revisions, and `git show` for a
+text. It needs `git` on the host, and `read` takes only an id that `list` returns for that path.
+`diffLines(before, after)` returns the lines as `same`, `added` or `removed`.
+
+A server that exposes history puts `list` and `read` behind its own routes, checks who may read an
+older text (it can hold what was since removed) and gives the browser a `NoteHistory` that calls them.
+The demo bakes `history.json` (the newest 5 revisions of each note with two or more) only when built
+with `VAULT_HISTORY=1`.
+
 ## Design
 
 Obsidian's markdown dialect has no complete, maintained npm implementation. The
