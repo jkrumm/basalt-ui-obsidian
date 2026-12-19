@@ -43,6 +43,11 @@ content-only path — it rebuilds `apps/demo/dist` from `VAULT_DIR`, which an un
 LaunchAgent runs it every 5 minutes when the vault's git HEAD moves. There is no rollback step:
 reverting means rebuilding the previous revision and running `make refresh`.
 
+The public demo, `https://vault.basalt-ui.com` (the reader over `sample-vault/`), is a separate path: a
+Cloudflare Worker through Alchemy (`infra/alchemy.run.ts`), deployed by `.github/workflows/deploy.yml` on a
+push to master that touches the app, the package, the sample vault or `infra/`, and proved by
+`make verify-public`. The factory's `deploy` and `verify` stay the dev host's.
+
 ## Verify & Monitor
 
 - **Health URL:** `http://127.0.0.1:7733/` (loopback only; Caddy fronts it externally). `make verify`
@@ -72,7 +77,8 @@ reverting means rebuilding the previous revision and running `make refresh`.
   `build-id.txt` yet) — it is not a pass; don't treat it as one.
 - The cache policy lives in the `:7733` block of dotfiles `config/Caddyfile`: `/`, `index.html`,
   `vault.json`, `search-index.json` and `sw.js` are `no-cache` on purpose (rewritten in place, or the
-  PWA never sees an update); only hashed `/assets/` are immutable. Change it there, not here.
+  PWA never sees an update); only hashed `/assets/` are immutable. Change it there, and in
+  `apps/demo/public/_headers`, which carries the same policy for the public Worker: both move together.
 
 <!-- basalt:begin 3.35.0 -->
 
