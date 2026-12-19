@@ -192,7 +192,7 @@ export const CONSTRUCTS: readonly Construct[] = [
   },
   {
     id: 'tag-nested',
-    status: 'failing',
+    status: 'pass',
     check: ({ container, index }) => {
       expect(container.querySelector('[data-tag]')?.textContent).toBe('#project/alpha')
       expect(index.tags.has('project/alpha')).toBe(true)

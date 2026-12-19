@@ -23,6 +23,7 @@ import { extractHeadings } from './headings.js'
 import { createIgnoreMatcher, isHardSkippedDir, readObsidianIgnoreFilters } from './ignore.js'
 import { aliasMapOf, extractFrontmatterLinks, extractLinks, resolveLinkPath } from './links.js'
 import { collectSortingSpecs, readFolderIcons } from './nav-config.js'
+import { extractInlineTags } from './tags.js'
 import { buildTree } from './tree.js'
 import type { ReadVaultOptions, VaultBacklink, VaultIndex, VaultLink, VaultNote } from './types.js'
 
@@ -90,7 +91,7 @@ function toPendingNote(relPath: string, content: string, mtime: number): Pending
     headings: extractHeadings(body),
     // Body links first: a backlink's context is read from the first link of its source.
     rawLinks: [...extractLinks(body), ...extractFrontmatterLinks({ frontmatter, block })],
-    tags: normalizeTags(frontmatter['tags']),
+    tags: [...new Set([...normalizeTags(frontmatter['tags']), ...extractInlineTags(body)])],
     mtime,
   }
 }

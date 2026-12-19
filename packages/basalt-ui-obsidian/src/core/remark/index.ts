@@ -10,5 +10,7 @@ export { remarkObsidianImageSize } from './image-size.js'
 
 export { remarkObsidianHighlight } from './highlight.js'
 
+export { remarkObsidianTag } from './tag.js'
+
 export { OBSIDIAN_CALLOUT_KIND, remarkObsidianCallout } from './callout.js'
 export type { CalloutKind, ObsidianCalloutData } from './callout.js'

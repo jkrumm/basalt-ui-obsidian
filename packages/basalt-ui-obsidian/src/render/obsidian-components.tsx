@@ -24,6 +24,7 @@ type TableCellProps = JSX.IntrinsicElements['td'] & ExtraProps
 type TableHeaderCellProps = JSX.IntrinsicElements['th'] & ExtraProps
 type ListItemProps = JSX.IntrinsicElements['li'] & ExtraProps
 type CheckboxProps = JSX.IntrinsicElements['input'] & ExtraProps
+type SpanProps = JSX.IntrinsicElements['span'] & ExtraProps
 
 /** A hard cap under which `remarkObsidianImageSize`'s width hint means "inline icon" rather than
  * "a real embedded image" — the vault's own inline icons run 28–56px; this floor gives real
@@ -272,6 +273,22 @@ export function ObsidianListItem({ node: _node, className, ...rest }: ListItemPr
       {...rest}
     />
   )
+}
+
+/**
+ * `span` — `remarkObsidianTag` marks an inline `#tag` with `dataTag`; it draws as a quiet,
+ * monospaced token. Any other span (a footnote's, say) falls through untouched.
+ */
+export function ObsidianSpan({ node, children, ...rest }: SpanProps) {
+  const tag = node?.properties?.['dataTag']
+  if (typeof tag === 'string') {
+    return (
+      <span {...rest} data-tag={tag} className={classes.tag}>
+        {children}
+      </span>
+    )
+  }
+  return <span {...rest}>{children}</span>
 }
 
 function TaskCheckboxGlyph({ checked }: { readonly checked: boolean }) {

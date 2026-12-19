@@ -34,6 +34,13 @@
   word-break: break-word;
 }
 
+/* An inline `#tag`: a quiet mono token, so it reads as a label and not as a link. */
+.tag {
+  font-family: var(--basalt-font-mono);
+  font-size: var(--basalt-text-sm);
+  color: var(--basalt-ink-muted);
+}
+
 /* `NoteView`'s `header` slot: the host's own block between the title and the body. */
 .header {
   margin-bottom: calc(var(--basalt-space) * 6);

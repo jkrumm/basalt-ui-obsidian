@@ -18,6 +18,7 @@ import {
   remarkObsidianCallout,
   remarkObsidianHighlight,
   remarkObsidianImageSize,
+  remarkObsidianTag,
   remarkObsidianWikilink,
 } from '../core/remark/index.js'
 import type { MarkdownProps } from 'basalt-ui/content'
@@ -29,6 +30,7 @@ import {
   createObsidianImageComponent,
   ObsidianBlockquote,
   ObsidianListItem,
+  ObsidianSpan,
   ObsidianTableCell,
   ObsidianTableHeaderCell,
   ObsidianTaskCheckbox,
@@ -52,6 +54,7 @@ export type ObsidianMarkdownProps = Pick<
  */
 const OBSIDIAN_SANITIZE: NonNullable<ObsidianMarkdownProps['sanitize']> = {
   allowTags: ['mark'],
+  allowAttrs: { span: ['data-tag'] },
 }
 
 export function useObsidianMarkdown({ path }: ObsidianMarkdownConfig): ObsidianMarkdownProps {
@@ -75,6 +78,7 @@ export function useObsidianMarkdown({ path }: ObsidianMarkdownConfig): ObsidianM
       remarkObsidianImageSize,
       remarkObsidianCallout,
       remarkObsidianHighlight,
+      remarkObsidianTag,
     ],
     [resolveWikilink, resolveEmbed, path],
   )
@@ -95,6 +99,7 @@ export function useObsidianMarkdown({ path }: ObsidianMarkdownConfig): ObsidianM
       th: ObsidianTableHeaderCell,
       li: ObsidianListItem,
       input: ObsidianTaskCheckbox,
+      span: ObsidianSpan,
     }),
     [linkComponent, imageComponent],
   )

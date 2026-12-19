@@ -17,5 +17,6 @@ declare const classes: {
   readonly cell: string
   readonly headerCell: string
   readonly taskCheckbox: string
+  readonly tag: string
 }
 export default classes
