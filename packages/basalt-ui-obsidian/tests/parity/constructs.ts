@@ -27,8 +27,11 @@ export type Construct = {
   readonly check: (view: ConstructView) => void | Promise<void>
 }
 
-/** Whether `text` is drawn: an element holds it as its own text and either sits in a `summary`, which
- * a closed `details` always draws, or sits under no closed `details` and no `hidden` element. */
+/**
+ * Whether `text` is drawn: an element holds it as its own text and sits under no `hidden` element.
+ * It is drawn when it is in a `summary` (a closed `details` always draws its summary) or when no
+ * closed `details` encloses it.
+ */
 function drawn(root: HTMLElement, text: string): boolean {
   return Array.from(root.querySelectorAll('*')).some(
     (el) =>
