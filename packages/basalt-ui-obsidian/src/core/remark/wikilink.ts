@@ -19,6 +19,7 @@ import type { Image, Link, PhrasingContent, Root } from 'mdast'
 
 import { WIKILINK_RE as WIKILINK_SOURCE } from '../links.js'
 import './mdast-data.js'
+import { isMathNode } from './math.js'
 
 // Rebuilt from the shared pattern rather than redeclared, so this plugin and `extractLinks` can
 // never drift — a private copy here already lagged one fix to the alias group. A fresh RegExp also
@@ -108,7 +109,7 @@ export function remarkObsidianWikilink(options: RemarkObsidianWikilinkOptions) {
   const replace = createReplacer(options, embeds)
 
   return (tree: Root): void => {
-    findAndReplace(tree, [[WIKILINK_RE, replace]])
+    findAndReplace(tree, [[WIKILINK_RE, replace]], { ignore: [isMathNode] })
     visit(tree, 'paragraph', (paragraph) => {
       const [only] = paragraph.children
       const embed =

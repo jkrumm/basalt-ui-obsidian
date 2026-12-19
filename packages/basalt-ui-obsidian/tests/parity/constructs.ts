@@ -110,19 +110,19 @@ export const CONSTRUCTS: readonly Construct[] = [
   },
   {
     id: 'math-inline',
-    status: 'failing',
-    check: ({ container }) => {
-      expect(container.querySelector('math')).toBeTruthy()
+    status: 'pass',
+    check: async ({ container }) => {
+      // temml loads lazily: the MathML lands a moment after the first draw.
+      await waitFor(() => expect(container.querySelector('math')).toBeTruthy(), { timeout: 5000 })
       expect(container.textContent).not.toContain('$')
     },
   },
   {
     id: 'math-block',
-    status: 'failing',
-    check: ({ container }) => {
-      const math = container.querySelector('math')
-      expect(math).toBeTruthy()
-      expect(math?.getAttribute('display')).toBe('block')
+    status: 'pass',
+    check: async ({ container }) => {
+      await waitFor(() => expect(container.querySelector('math')).toBeTruthy(), { timeout: 5000 })
+      expect(container.querySelector('math')?.getAttribute('display')).toBe('block')
     },
   },
   {

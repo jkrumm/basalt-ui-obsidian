@@ -2,14 +2,17 @@
  * `bun test` preload — registered via `[test].preload` in bunfig.toml. Runs once per process,
  * before any test file, so React 19 + Testing Library have a real DOM.
  *
- * Trimmed from basalt-ui's equivalent (`basalt-ui/tests/setup/dom.ts`) to the three pieces this
+ * Trimmed from basalt-ui's equivalent (`basalt-ui/tests/setup/dom.ts`) to the five pieces this
  * repo actually needs; the stream/abort restoration there exists for its streaming-agent tests and
  * has no consumer here.
  *
  * 1. `GlobalRegistrator.register()` installs `window`/`document` as globals.
  * 2. happy-dom ships no `ResizeObserver`, `matchMedia`, or `document.fonts`, all of which basalt-ui's
  *    shell and Base UI touch on mount. Shimmed, guarded on `typeof` so a future happy-dom wins over the shim.
- * 3. Testing Library's auto-cleanup silently NO-OPS under `bun test` — RTL checks for a GLOBAL
+ * 3. happy-dom's `document.compatMode` reads quirks mode (`BackCompat`) with no doctype, and temml
+ *    refuses to render MathML in it. A real page has a doctype, so the test document claims standards mode.
+ * 4. happy-dom's MathML elements have no `style`, which temml writes to; browsers' `MathMLElement` has one.
+ * 5. Testing Library's auto-cleanup silently NO-OPS under `bun test` — RTL checks for a GLOBAL
  *    `afterEach`, which Bun exposes only as a `bun:test` export. Wired by hand below; without it
  *    every test's DOM leaks into the next. See oven-sh/bun#7044.
  *
@@ -49,6 +52,20 @@ if (typeof document.fonts === 'undefined') {
   Object.defineProperty(document, 'fonts', {
     configurable: true,
     value: { addEventListener: () => {}, removeEventListener: () => {} },
+  })
+}
+
+if (document.compatMode !== 'CSS1Compat') {
+  Object.defineProperty(document, 'compatMode', { configurable: true, value: 'CSS1Compat' })
+}
+
+if (document.createElementNS('http://www.w3.org/1998/Math/MathML', 'math').style === undefined) {
+  Object.defineProperty(Element.prototype, 'style', {
+    configurable: true,
+    get(this: Element & { __style?: Record<string, string> }): Record<string, string> {
+      this.__style ??= {}
+      return this.__style
+    },
   })
 }
 

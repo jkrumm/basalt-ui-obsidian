@@ -12,6 +12,8 @@ export { remarkObsidianBlockId } from './block-id.js'
 
 export { remarkObsidianHighlight } from './highlight.js'
 
+export { isMathNode, remarkObsidianMath } from './math.js'
+
 export { remarkObsidianTag } from './tag.js'
 
 export { OBSIDIAN_CALLOUT_KIND, remarkObsidianCallout } from './callout.js'

@@ -19,6 +19,7 @@ import {
   remarkObsidianCallout,
   remarkObsidianHighlight,
   remarkObsidianImageSize,
+  remarkObsidianMath,
   remarkObsidianTag,
   remarkObsidianWikilink,
 } from '../core/remark/index.js'
@@ -57,8 +58,8 @@ export type ObsidianMarkdownProps = Pick<
 const OBSIDIAN_SANITIZE: NonNullable<ObsidianMarkdownProps['sanitize']> = {
   allowTags: ['mark'],
   allowAttrs: {
-    span: ['data-tag'],
-    div: ['data-embed', 'data-embed-path', 'data-embed-anchor'],
+    span: ['data-tag', 'data-math'],
+    div: ['data-embed', 'data-embed-path', 'data-embed-anchor', 'data-math'],
   },
 }
 
@@ -73,6 +74,8 @@ export function useObsidianMarkdown({ path }: ObsidianMarkdownConfig): ObsidianM
   // `findAndReplace` on an `undefined` tree.
   const remarkPlugins = useMemo<NonNullable<ObsidianMarkdownProps['remarkPlugins']>>(
     () => [
+      // First: it reads text nodes by their source position, which the plugins below discard.
+      remarkObsidianMath,
       [
         remarkObsidianWikilink,
         {

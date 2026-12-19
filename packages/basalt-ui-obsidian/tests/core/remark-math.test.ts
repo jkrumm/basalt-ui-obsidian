@@ -1,0 +1,55 @@
+import { describe, expect, test } from 'bun:test'
+import remarkParse from 'remark-parse'
+import { unified } from 'unified'
+import type { Paragraph, Root } from 'mdast'
+
+import { remarkObsidianMath } from '../../src/core/remark/math.js'
+
+function run(markdown: string): Root {
+  const processor = unified().use(remarkParse).use(remarkObsidianMath)
+  return processor.runSync(processor.parse(markdown), markdown) as Root
+}
+
+function children(markdown: string) {
+  return (run(markdown).children[0] as Paragraph).children
+}
+
+describe('remarkObsidianMath', () => {
+  test('$tex$ becomes an inline math span holding the TeX as written', () => {
+    const [before, math, after] = children('Pythagoras: $a^2+b^2=c^2$.')
+    expect(before).toMatchObject({ type: 'text', value: 'Pythagoras: ' })
+    expect(math).toMatchObject({
+      data: { hName: 'span', hProperties: { dataMath: 'inline' } },
+      children: [{ type: 'text', value: 'a^2+b^2=c^2' }],
+    })
+    expect(after).toMatchObject({ type: 'text', value: '.' })
+  })
+
+  test('a paragraph that is one $$tex$$ becomes a block math div, backslashes kept', () => {
+    const paragraph = run('$$\\int_0^1 x\\,dx$$').children[0] as Paragraph
+    expect(paragraph.data).toMatchObject({ hName: 'div', hProperties: { dataMath: 'block' } })
+    expect(paragraph.children).toMatchObject([{ type: 'text', value: '\\int_0^1 x\\,dx' }])
+  })
+
+  test('a multi-line display formula keeps its lines', () => {
+    const paragraph = run('$$\na &= b \\\\\nc &= d\n$$').children[0] as Paragraph
+    expect(paragraph.children).toMatchObject([{ value: 'a &= b \\\\\nc &= d' }])
+  })
+
+  test('escapes inside inline math survive', () => {
+    const math = children('set $\\{1,2\\}$ here')[1]
+    expect(math).toMatchObject({ children: [{ value: '\\{1,2\\}' }] })
+  })
+
+  test('prices and an escaped dollar are text', () => {
+    expect(children('it costs $5 and then $10')).toMatchObject([
+      { type: 'text', value: 'it costs $5 and then $10' },
+    ])
+    expect(children('a \\$b\\$ c')).toMatchObject([{ type: 'text', value: 'a $b$ c' }])
+  })
+
+  test('two formulas in one line are two spans', () => {
+    const maths = children('$a$ and $b$').filter((node) => node.type === 'emphasis')
+    expect(maths).toHaveLength(2)
+  })
+})

@@ -15,6 +15,7 @@ import type { ExtraProps, FenceRenderers } from 'basalt-ui/content'
 import { Callout } from 'basalt-ui/page'
 
 import type { VaultImageFetcher, VaultLinkRenderer } from '../context.js'
+import { MathView } from './math-view.js'
 import { NoteEmbed } from './note-embed.js'
 import classes from './obsidian-components.module.css'
 
@@ -27,6 +28,12 @@ type ListItemProps = JSX.IntrinsicElements['li'] & ExtraProps
 type CheckboxProps = JSX.IntrinsicElements['input'] & ExtraProps
 type SpanProps = JSX.IntrinsicElements['span'] & ExtraProps
 type DivProps = JSX.IntrinsicElements['div'] & ExtraProps
+
+/** The TeX `remarkObsidianMath` left as the one text child of a math node. */
+function mathSource(node: ExtraProps['node']): string {
+  const [first] = node?.children ?? []
+  return first?.type === 'text' ? first.value : ''
+}
 
 /** A hard cap under which `remarkObsidianImageSize`'s width hint means "inline icon" rather than
  * "a real embedded image" — the vault's own inline icons run 28–56px; this floor gives real
@@ -279,9 +286,13 @@ export function ObsidianListItem({ node: _node, className, ...rest }: ListItemPr
 
 /**
  * `span` — `remarkObsidianTag` marks an inline `#tag` with `dataTag`; it draws as a quiet,
- * monospaced token. Any other span (a footnote's, say) falls through untouched.
+ * monospaced token. `remarkObsidianMath` marks inline math with `dataMath`; it draws as MathML.
+ * Any other span (a footnote's, say) falls through untouched.
  */
 export function ObsidianSpan({ node, children, ...rest }: SpanProps) {
+  if (node?.properties?.['dataMath'] === 'inline') {
+    return <MathView tex={mathSource(node)} block={false} />
+  }
   const tag = node?.properties?.['dataTag']
   if (typeof tag === 'string') {
     return (
@@ -295,9 +306,13 @@ export function ObsidianSpan({ node, children, ...rest }: SpanProps) {
 
 /**
  * `div` — `remarkObsidianWikilink` turns a paragraph holding only a note embed into a `div` marked
- * `data-embed="note"`; it draws as {@link NoteEmbed}. Any other div falls through untouched.
+ * `data-embed="note"`, drawn as {@link NoteEmbed}; `remarkObsidianMath` makes a display formula a
+ * `div` marked `data-math="block"`. Any other div falls through untouched.
  */
 export function ObsidianDiv({ node, children, ...rest }: DivProps) {
+  if (node?.properties?.['dataMath'] === 'block') {
+    return <MathView tex={mathSource(node)} block />
+  }
   const props = node?.properties
   const path = props?.['dataEmbedPath']
   if (props?.['dataEmbed'] === 'note' && typeof path === 'string') {

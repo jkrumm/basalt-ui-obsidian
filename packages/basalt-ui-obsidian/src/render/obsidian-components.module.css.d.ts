@@ -18,6 +18,7 @@ declare const classes: {
   readonly headerCell: string
   readonly taskCheckbox: string
   readonly tag: string
+  readonly mathBlock: string
   readonly embed: string
   readonly embedTitle: string
   readonly embedBody: string

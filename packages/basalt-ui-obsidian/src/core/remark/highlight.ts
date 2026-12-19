@@ -7,6 +7,7 @@ import { findAndReplace } from 'mdast-util-find-and-replace'
 import type { Emphasis, Root } from 'mdast'
 
 import './mdast-data.js'
+import { isMathNode } from './math.js'
 
 // A highlight holds at least one non-space character and never spans a line, as in Obsidian.
 const HIGHLIGHT_RE = /==(?=\S)([^=\n]*?\S)==/g
@@ -21,6 +22,6 @@ function toMark(_match: string, inner: string): Emphasis {
 
 export function remarkObsidianHighlight() {
   return (tree: Root): void => {
-    findAndReplace(tree, [[HIGHLIGHT_RE, toMark]])
+    findAndReplace(tree, [[HIGHLIGHT_RE, toMark]], { ignore: [isMathNode] })
   }
 }

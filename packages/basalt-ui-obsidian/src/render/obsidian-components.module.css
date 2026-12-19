@@ -59,6 +59,12 @@
   margin-block-start: calc(var(--basalt-space) * 2);
 }
 
+/* A display formula stands on its own line; temml sets the `<math display="block">` inside. */
+.mathBlock {
+  display: block;
+  margin-block: calc(var(--basalt-space) * 4);
+}
+
 /* `NoteView`'s `header` slot: the host's own block between the title and the body. */
 .header {
   margin-bottom: calc(var(--basalt-space) * 6);
