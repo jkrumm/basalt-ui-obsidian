@@ -1,6 +1,12 @@
 import { describe, expect, test } from 'bun:test'
 
-import { extractFrontmatterLinks, extractLinks, resolveLinkPath } from '../../src/core/links.js'
+import {
+  aliasMapOf,
+  extractFrontmatterLinks,
+  extractLinks,
+  readAliases,
+  resolveLinkPath,
+} from '../../src/core/links.js'
 
 describe('extractLinks', () => {
   test('extracts target, anchor, and alias', () => {
@@ -109,6 +115,41 @@ describe('resolveLinkPath', () => {
 
   test('returns undefined for a dead link', () => {
     expect(resolveLinkPath('Nonexistent Note', 'x.md', paths)).toBeUndefined()
+  })
+})
+
+describe('aliases', () => {
+  const paths = ['Target.md', 'Other/Note.md']
+  const aliases = new Map([['Target.md', ['Short', 'The Target']]])
+
+  test('a target no basename matches resolves through an alias, case-insensitively', () => {
+    expect(resolveLinkPath('short', 'x.md', paths, aliases)).toBe('Target.md')
+    expect(resolveLinkPath('The Target', 'x.md', paths, aliases)).toBe('Target.md')
+  })
+
+  test('a basename wins over an alias of another note', () => {
+    expect(resolveLinkPath('Note', 'x.md', paths, new Map([['Target.md', ['Note']]]))).toBe(
+      'Other/Note.md',
+    )
+  })
+
+  test('without an alias map an alias stays dead', () => {
+    expect(resolveLinkPath('Short', 'x.md', paths)).toBeUndefined()
+  })
+
+  test('readAliases takes a list or a string, and drops anything else', () => {
+    expect(readAliases({ aliases: ['A', ' B ', 3, null, ''] })).toEqual(['A', 'B', '3'])
+    expect(readAliases({ aliases: 'Solo' })).toEqual(['Solo'])
+    expect(readAliases({ aliases: { a: 1 } })).toEqual([])
+    expect(readAliases({})).toEqual([])
+  })
+
+  test('aliasMapOf lists only the notes that have an alias', () => {
+    const map = aliasMapOf([
+      { path: 'a.md', frontmatter: { aliases: ['x'] } },
+      { path: 'b.md', frontmatter: {} },
+    ])
+    expect([...map]).toEqual([['a.md', ['x']]])
   })
 })
 

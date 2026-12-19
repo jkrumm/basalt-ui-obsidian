@@ -200,7 +200,7 @@ export const CONSTRUCTS: readonly Construct[] = [
   },
   {
     id: 'alias',
-    status: 'failing',
+    status: 'pass',
     check: ({ container }) => {
       const link = Array.from(container.querySelectorAll('a')).find(
         (a) => a.textContent === 'Short',

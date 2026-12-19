@@ -16,6 +16,35 @@ import type { VaultLink } from './types.js'
 // alias normalizes to "no alias" below, so the target renders as its own display text.
 export const WIKILINK_RE = /!?\[\[([^[\]|#]+)?(#[^[\]|#]+)?(\|[^[\]|#]*)?\]\]/g
 
+/** Note path -> the names its `aliases` frontmatter gives it. Only notes with an alias appear. */
+export type AliasMap = ReadonlyMap<string, readonly string[]>
+
+/** A note's `aliases` frontmatter as a string list: a list, or a single string; anything else is none. */
+export function readAliases(frontmatter: Readonly<Record<string, unknown>>): readonly string[] {
+  const value = frontmatter['aliases']
+  const entries = Array.isArray(value) ? value : [value]
+  return entries
+    .filter(
+      (entry): entry is string | number => typeof entry === 'string' || typeof entry === 'number',
+    )
+    .map((entry) => String(entry).trim())
+    .filter((entry) => entry !== '')
+}
+
+export function aliasMapOf(
+  notes: readonly {
+    readonly path: string
+    readonly frontmatter: Readonly<Record<string, unknown>>
+  }[],
+): AliasMap {
+  const map = new Map<string, readonly string[]>()
+  for (const note of notes) {
+    const names = readAliases(note.frontmatter)
+    if (names.length > 0) map.set(note.path, names)
+  }
+  return map
+}
+
 export type RawVaultLink = Omit<VaultLink, 'resolvedPath'>
 
 /** Extracts every `[[...]]` / `![[...]]` occurrence from a note body, code spans stripped first. */
@@ -93,6 +122,8 @@ export function extractFrontmatterLinks({
  *    `.md`); a bare target matches by basename.
  * 4. Multiple candidates: prefer the same folder as `fromPath`, then the shortest path
  *    (Obsidian's `newLinkFormat: "shortest"` behaviour).
+ * 5. A target no path matches is tried against `aliases` (a note's `aliases` frontmatter), compared
+ *    the same way, and picks among several notes sharing an alias by the same tie-break.
  *
  * Returns `undefined` when nothing matches — a dead link.
  */
@@ -100,6 +131,7 @@ export function resolveLinkPath(
   target: string,
   fromPath: string,
   paths: readonly string[],
+  aliases?: AliasMap,
 ): string | undefined {
   const cleanTarget = target
     .replace(/\.md$/i, '')
@@ -130,6 +162,14 @@ export function resolveLinkPath(
     const slashIndex = withoutMd.lastIndexOf('/')
     const basename = slashIndex === -1 ? withoutMd : withoutMd.slice(slashIndex + 1)
     if (basename === cleanTarget) candidates.push(path)
+  }
+
+  if (candidates.length === 0 && aliases !== undefined) {
+    for (const [path, names] of aliases) {
+      if (names.some((name) => name.normalize('NFC').toLowerCase() === cleanTarget)) {
+        candidates.push(path)
+      }
+    }
   }
 
   if (candidates.length === 0) return undefined

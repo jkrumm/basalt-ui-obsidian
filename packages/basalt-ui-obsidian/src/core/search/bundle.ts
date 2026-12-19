@@ -11,7 +11,7 @@
  * note PATHS which `fromVaultBundle` relinks — this is a phone-facing payload, so a 3-4x size
  * multiplier for data the client can trivially recompute is not a tradeoff worth making.
  */
-import { resolveLinkPath } from '../links.js'
+import { aliasMapOf, resolveLinkPath } from '../links.js'
 import type {
   VaultBacklink,
   VaultBookmark,
@@ -91,6 +91,7 @@ export function fromVaultBundle(bundle: VaultBundle): VaultIndex {
   const byPath = new Map(notes.map((note) => [note.path, note]))
   const bySlug = new Map(notes.map((note) => [note.slug, note]))
   const paths = [...byPath.keys()]
+  const aliases = aliasMapOf(notes)
 
   return {
     notes,
@@ -103,7 +104,7 @@ export function fromVaultBundle(bundle: VaultBundle): VaultIndex {
     // built before this field existed — tolerate that instead of crashing on a stale cache.
     bookmarks: bundle.bookmarks ?? [],
     resolve(target: string, fromPath: string): VaultNote | undefined {
-      const resolvedPath = resolveLinkPath(target, fromPath, paths)
+      const resolvedPath = resolveLinkPath(target, fromPath, paths, aliases)
       return resolvedPath !== undefined ? byPath.get(resolvedPath) : undefined
     },
   }

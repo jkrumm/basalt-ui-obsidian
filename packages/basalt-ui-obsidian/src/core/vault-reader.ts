@@ -21,7 +21,7 @@ import { readBookmarks } from './bookmarks.js'
 import { normalizeTags, parseFrontmatter } from './frontmatter.js'
 import { extractHeadings } from './headings.js'
 import { createIgnoreMatcher, isHardSkippedDir, readObsidianIgnoreFilters } from './ignore.js'
-import { extractFrontmatterLinks, extractLinks, resolveLinkPath } from './links.js'
+import { aliasMapOf, extractFrontmatterLinks, extractLinks, resolveLinkPath } from './links.js'
 import { collectSortingSpecs, readFolderIcons } from './nav-config.js'
 import { buildTree } from './tree.js'
 import type { ReadVaultOptions, VaultBacklink, VaultIndex, VaultLink, VaultNote } from './types.js'
@@ -121,10 +121,11 @@ export async function readVault(dir: string, options: ReadVaultOptions = {}): Pr
   // so this filter is a no-op — either way `pending` is exactly the old ignore-filtered set.
   const pending = allPending.filter((note) => !isIgnored(note.path))
   const allPaths = pending.map((note) => note.path)
+  const aliases = aliasMapOf(pending)
 
   const notes: VaultNote[] = pending.map((note) => {
     const links: VaultLink[] = note.rawLinks.map((raw) => {
-      const resolvedPath = resolveLinkPath(raw.target, note.path, allPaths)
+      const resolvedPath = resolveLinkPath(raw.target, note.path, allPaths, aliases)
       return { ...raw, ...(resolvedPath !== undefined ? { resolvedPath } : {}) }
     })
 
@@ -178,7 +179,7 @@ export async function readVault(dir: string, options: ReadVaultOptions = {}): Pr
       order: useObsidianPluginConfig ? collectSortingSpecs(allPending) : new Map(),
     }),
     resolve(target: string, fromPath: string): VaultNote | undefined {
-      const resolvedPath = resolveLinkPath(target, fromPath, allPaths)
+      const resolvedPath = resolveLinkPath(target, fromPath, allPaths, aliases)
       return resolvedPath !== undefined ? byPath.get(resolvedPath) : undefined
     },
   }
