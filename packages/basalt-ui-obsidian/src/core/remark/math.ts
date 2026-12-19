@@ -18,10 +18,9 @@ import './mdast-data.js'
 type MathMode = 'inline' | 'block'
 
 /** Whether a node is one this plugin made, whatever its mdast type. */
-export function isMathNode(node: {
-  readonly data?: { readonly hProperties?: Readonly<Record<string, unknown>> | undefined }
-}): boolean {
-  return node.data?.hProperties?.['dataMath'] !== undefined
+export function isMathNode(node: { readonly data?: unknown }): boolean {
+  const data = node.data as { readonly hProperties?: Readonly<Record<string, unknown>> } | undefined
+  return data?.hProperties?.['dataMath'] !== undefined
 }
 
 const BLOCK_RE = /^\$\$([\s\S]+?)\$\$$/

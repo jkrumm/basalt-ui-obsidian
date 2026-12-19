@@ -29,12 +29,15 @@ export function MathView({ tex, block }: MathViewProps) {
     const target = ref.current
     if (target === null) return
     target.textContent = tex
-    loadTemml()
-      .then((engine) => {
+    const draw = async (): Promise<void> => {
+      try {
+        const engine = await loadTemml()
         if (current) engine.render(tex, target, { displayMode: block, throwOnError: false })
-      })
-      // A load or render failure leaves the TeX source in place.
-      .catch(() => undefined)
+      } catch {
+        // A load or render failure leaves the TeX source in place.
+      }
+    }
+    void draw()
     return () => {
       current = false
     }

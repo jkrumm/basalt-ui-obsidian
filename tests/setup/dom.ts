@@ -60,11 +60,13 @@ if (document.compatMode !== 'CSS1Compat') {
 }
 
 if (document.createElementNS('http://www.w3.org/1998/Math/MathML', 'math').style === undefined) {
+  const styles = new WeakMap<Element, Record<string, string>>()
   Object.defineProperty(Element.prototype, 'style', {
     configurable: true,
-    get(this: Element & { __style?: Record<string, string> }): Record<string, string> {
-      this.__style ??= {}
-      return this.__style
+    get(this: Element): Record<string, string> {
+      const style = styles.get(this) ?? {}
+      styles.set(this, style)
+      return style
     },
   })
 }
