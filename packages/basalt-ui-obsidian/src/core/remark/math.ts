@@ -9,6 +9,12 @@
  * `\$` is a dollar sign. This plugin runs first, while text nodes still carry their positions, and
  * the plugins after it skip its nodes (`isMathNode`). Inline math does not cross emphasis: the
  * markdown parser splits a text run at `*…*`, and each piece is read on its own.
+ *
+ * The text around a span is rebuilt from the source only when the source decodes without loss: a
+ * backslash escape, a numeric character reference or one of five named ones (`&amp; &lt; &gt; &quot; &apos;`).
+ * A text node holding any other reference is left as the parser made it, with no math drawn in it:
+ * wrong text would be worse than an undrawn formula. A blockquote's `> ` markers and any indent are
+ * stripped from continuation lines to match the parsed text; outside a blockquote only the indent is.
  */
 import { visit } from 'unist-util-visit'
 import type { Emphasis, Paragraph, Root, Text } from 'mdast'
@@ -26,8 +32,8 @@ export function isMathNode(node: { readonly data?: unknown }): boolean {
 const BLOCK_RE = /^\$\$([\s\S]+?)\$\$$/
 const SPACE_RE = /\s/
 const DIGIT_RE = /\d/
-/** A backslash escape or one of the common character references, decoded in one pass so a decoded `&` is never read as the start of a reference. */
-const DECODE_RE = /\\([!-/:-@[-`{-~])|&(amp|lt|gt|quot|apos);/g
+/** A backslash escape, or a character reference: numeric (groups 2 and 3) or named (group 4). One pass, so a decoded `&` is never read as the start of a reference. */
+const DECODE_RE = /\\([!-/:-@[-`{-~])|&(?:#(\d+)|#[xX]([0-9a-fA-F]+)|([A-Za-z][A-Za-z0-9]*));/g
 const ENTITIES: Readonly<Record<string, string>> = {
   amp: '&',
   lt: '<',
@@ -35,12 +41,48 @@ const ENTITIES: Readonly<Record<string, string>> = {
   quot: '"',
   apos: "'",
 }
-function decode(_match: string, escaped?: string, entity?: string): string {
-  return escaped ?? ENTITIES[entity ?? ''] ?? ''
+
+function codePoint(value: number): string {
+  return value > 0 && value <= 0x10ffff ? String.fromCodePoint(value) : '\uFFFD'
 }
 
-/** What markdown drops from the start of a continuation line: blockquote markers and indentation. */
-const CONTINUATION_RE = /\n[ \t>]*/g
+/** `piece` of source as the parser would read it, or `undefined` for a reference it cannot decode here. */
+function decodePiece(piece: string): string | undefined {
+  let known = true
+  const decoded = piece.replace(
+    DECODE_RE,
+    (_match, escaped?: string, decimal?: string, hex?: string, name?: string) => {
+      if (escaped !== undefined) return escaped
+      if (decimal !== undefined) return codePoint(Number(decimal))
+      if (hex !== undefined) return codePoint(Number.parseInt(hex, 16))
+      const entity = ENTITIES[name ?? '']
+      known &&= entity !== undefined
+      return entity ?? ''
+    },
+  )
+  return known ? decoded : undefined
+}
+
+/** What markdown drops from the start of a continuation line, inside a blockquote and outside one. */
+const QUOTED_CONTINUATION_RE = /\n[ \t>]*/g
+const CONTINUATION_RE = /\n[ \t]*/g
+
+/** Every node inside a blockquote, so its continuation lines are read with their `> ` markers. */
+function nodesInQuotes(tree: Root): WeakSet<object> {
+  const quoted = new WeakSet<object>()
+  const walk = (node: { readonly children?: readonly object[] }, inQuote: boolean): void => {
+    for (const child of node.children ?? []) {
+      if (inQuote) quoted.add(child)
+      walk(child, inQuote || (child as { type?: string }).type === 'blockquote')
+    }
+  }
+  walk(tree, false)
+  return quoted
+}
+
+function continuationOf(node: object, quoted: WeakSet<object>): RegExp {
+  return quoted.has(node) ? QUOTED_CONTINUATION_RE : CONTINUATION_RE
+}
 
 type Span = { readonly start: number; readonly end: number; readonly tex: string }
 
@@ -108,8 +150,10 @@ export function remarkObsidianMath() {
     const text = source(file)
     if (text === undefined) return
 
+    const quoted = nodesInQuotes(tree)
+
     visit(tree, 'paragraph', (paragraph) => {
-      const raw = rawOf(paragraph, text)?.replace(CONTINUATION_RE, '\n').trim()
+      const raw = rawOf(paragraph, text)?.replace(continuationOf(paragraph, quoted), '\n').trim()
       const tex = raw === undefined ? undefined : BLOCK_RE.exec(raw)?.[1]?.trim()
       if (tex === undefined || tex === '' || tex.includes('$$')) return
       paragraph.children = [{ type: 'text', value: tex }]
@@ -121,24 +165,29 @@ export function remarkObsidianMath() {
       const source = rawOf(node, text)
       if (source === undefined) return
       // The parsed value has no `> ` or indent on its continuation lines; the source slice does.
-      const raw = source.replace(CONTINUATION_RE, '\n')
+      const raw = source.replace(continuationOf(node, quoted), '\n')
       const spans = inlineSpans(raw)
       if (spans.length === 0) return
 
-      // Text between spans: as parsed when the source needs no decoding, else the source with its
-      // escapes and the common character references decoded.
-      const plain = (piece: string): string =>
-        raw === node.value ? piece : piece.replace(DECODE_RE, decode)
-      const pieces: (Text | Emphasis)[] = []
+      const around: string[] = []
       let cursor = 0
       for (const span of spans) {
-        if (span.start > cursor) {
-          pieces.push({ type: 'text', value: plain(raw.slice(cursor, span.start)) })
-        }
-        pieces.push(mathText(span.tex, 'inline'))
+        around.push(raw.slice(cursor, span.start))
         cursor = span.end
       }
-      if (cursor < raw.length) pieces.push({ type: 'text', value: plain(raw.slice(cursor)) })
+      around.push(raw.slice(cursor))
+      // As parsed when the source needs no decoding, else decoded here; undecodable: leave the node.
+      const decoded = around.map((piece) => (raw === node.value ? piece : decodePiece(piece)))
+      if (decoded.some((piece) => piece === undefined)) return
+
+      const pieces: (Text | Emphasis)[] = []
+      spans.forEach((span, at) => {
+        const before = decoded[at]
+        if (before !== undefined && before !== '') pieces.push({ type: 'text', value: before })
+        pieces.push(mathText(span.tex, 'inline'))
+      })
+      const rest = decoded.at(-1)
+      if (rest !== undefined && rest !== '') pieces.push({ type: 'text', value: rest })
 
       parent.children.splice(index, 1, ...pieces)
       return index + pieces.length

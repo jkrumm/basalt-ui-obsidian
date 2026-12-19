@@ -64,6 +64,19 @@ describe('remarkObsidianMath', () => {
     expect(quote.children[0]?.data).toMatchObject({ hProperties: { dataMath: 'block' } })
   })
 
+  test('an unknown named reference leaves the node as parsed, a numeric one is decoded', () => {
+    const unknown = children('Cost &copy; $x$')
+    expect(unknown).toMatchObject([{ type: 'text', value: 'Cost © $x$' }])
+    expect(children('A &#8212; $x$')[0]).toMatchObject({ type: 'text', value: 'A — ' })
+  })
+
+  test('a > after indent outside a quote stays text', () => {
+    const [text] = children('price $x$\n    > note')
+    expect(text).toMatchObject({ type: 'text', value: 'price ' })
+    const tail = children('price $x$\n    > note').at(-1)
+    expect(tail).toMatchObject({ type: 'text', value: '\n> note' })
+  })
+
   test('an escaped ampersand is not decoded twice', () => {
     const node = children('\\&amp;amp; and $x$')[0]
     expect(node).toMatchObject({ type: 'text', value: '&amp;amp; and ' })
