@@ -11,6 +11,7 @@ import type { ComponentProps, CSSProperties, ReactNode } from 'react'
 import { Markdown } from 'basalt-ui/content'
 import { ArticleLayout } from 'basalt-ui/page'
 import type { VaultNote } from '../core/index.js'
+import { stripComments } from '../core/slice.js'
 
 import classes from './obsidian-components.module.css'
 import { useObsidianMarkdown } from './use-obsidian-markdown.js'
@@ -95,7 +96,7 @@ function stripDuplicateLeadingHeading(body: string, title: string): string {
 
 export function NoteView({ note, toc, readingProgress, header }: NoteViewProps) {
   const markdownProps = useObsidianMarkdown({ path: note.path })
-  const body = stripDuplicateLeadingHeading(note.body, note.title)
+  const body = stripDuplicateLeadingHeading(stripComments(note.body), note.title)
 
   return (
     <div style={PROSE_MEASURE_STYLE}>

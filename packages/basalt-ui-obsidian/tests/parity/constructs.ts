@@ -168,7 +168,7 @@ export const CONSTRUCTS: readonly Construct[] = [
   },
   {
     id: 'comment',
-    status: 'failing',
+    status: 'pass',
     check: ({ container }) => {
       const text = container.textContent ?? ''
       // "Visible text" guards the absence check against a note that never drew.

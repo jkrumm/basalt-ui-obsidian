@@ -3,7 +3,7 @@
  * public surface.
  */
 
-const FENCE_RE = /^\s*(```|~~~)/
+export const FENCE_RE = /^\s*(```|~~~)/
 const INLINE_CODE_RE = /`[^`]*`/g
 
 /**
