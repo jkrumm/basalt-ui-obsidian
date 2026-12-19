@@ -89,14 +89,38 @@ the server.
 `VaultGraph` draws it on a canvas: dots sized by how many notes they are linked with, coloured by
 top folder from basalt-ui's chart tokens, a seeded force layout (`d3-force`) so the same graph is
 the same picture, and the layout settles in view unless the reader prefers reduced motion, when it
-is done before the first paint. Hover lifts a note and its neighbours, a click calls `onOpen`, drag
-pans, the wheel zooms, and Tab reaches a list of the active note's neighbours.
+is done before the first paint. Hover lifts a note and its neighbours, a click calls `onOpen`, a drag
+on a note moves it (the others settle around it; `draggable={false}` makes every drag a pan), a drag on
+empty ground pans, the wheel zooms, and Tab reaches a list of the active note's neighbours.
 
 ```tsx
 const graph = useMemo(() => graphOf(index, { exclude: ['Templates/'] }), [index])
 
 <VaultGraph graph={graph} onOpen={(path) => open(path)} />
 <VaultGraph graph={graph} focus={note.path} depth={2} onOpen={open} /> {/* one note's neighbourhood */}
+```
+
+More props shape the picture: `depth` (1 to 5) for a local graph, `highlight` (a `Set` of paths; the
+others dim, and the label gains `, N highlighted`), `labelZoom` and `labelFade` (titles fade in from
+`labelZoom * labelFade` to `labelZoom`; default 0.6), `forces` (`{ center, repel, link }`, each 0 to 1,
+0.5 the default layout; a change lays the graph out afresh), `nodeScale` and `linkWidth`.
+
+`filterGraph(graph, { folders, tags })` keeps the notes of the listed top folders that carry a listed
+tag or one below it (`a` keeps `a/b`) and the links between them; `findNodes(graph, query)` returns the
+paths whose title contains the query. `GraphNode.tags` is optional, so a host that builds nodes itself
+keeps compiling.
+
+`GraphControls` is the settings panel as a body to put in a popover or a sheet: a title search, folder
+and tag lists, and sliders for depth (with `local`), centre, repel, link distance, node size and link
+thickness. `useGraphOptions()` holds its choices per device (`basalt-ui-obsidian:graph-options`;
+the search text is kept only for the visit) and `applyGraphOptions` turns them into props of `VaultGraph`:
+
+```tsx
+const controls = useGraphOptions()
+const applied = useMemo(() => applyGraphOptions(graph, controls.options), [graph, controls.options])
+
+<VaultGraph {...applied} folders={graphFolders(graph)} onOpen={open} />
+<GraphControls graph={graph} controls={controls} />
 ```
 
 Colours are dealt by folder size over the graph `VaultGraph` is given. An app that narrows the graph

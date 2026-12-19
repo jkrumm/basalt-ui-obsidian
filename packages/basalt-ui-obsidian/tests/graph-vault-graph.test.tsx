@@ -68,6 +68,90 @@ describe('VaultGraph', () => {
     expect(screen.getByRole('img', { name: 'Note graph: 3 notes, 2 links' })).toBeTruthy()
   })
 
+  test('depth 3 draws the third ring', () => {
+    const view = (depth: 1 | 2 | 3) =>
+      render(<VaultGraph graph={GRAPH} focus="wiki/a.md" depth={depth} />)
+    const first = view(2)
+    expect(screen.getByRole('img', { name: 'Note graph: 4 notes, 3 links' })).toBeTruthy()
+    first.unmount()
+
+    view(3)
+    expect(screen.getByRole('img', { name: 'Note graph: 5 notes, 4 links' })).toBeTruthy()
+  })
+
+  test('highlight adds the count to the label, and none leaves it as it was', () => {
+    const lit = new Set(['wiki/a.md', 'wiki/b.md', 'Areas/c.md'])
+    const first = render(<VaultGraph graph={GRAPH} highlight={lit} />)
+    expect(
+      screen.getByRole('img', { name: 'Note graph: 6 notes, 4 links, 3 highlighted' }),
+    ).toBeTruthy()
+    first.unmount()
+
+    render(<VaultGraph graph={GRAPH} highlight={new Set(['nowhere.md'])} />)
+    expect(
+      screen.getByRole('img', { name: 'Note graph: 6 notes, 4 links, 0 highlighted' }),
+    ).toBeTruthy()
+  })
+
+  describe('pressing a note', () => {
+    const rect = { x: 0, y: 0, left: 0, top: 0, right: 400, bottom: 300, width: 400, height: 300 }
+    let restoreRect: (() => void) | undefined
+    afterEach(() => restoreRect?.())
+
+    /** A canvas of 400 x 300 with the layout settled; returns where a press opens a note. */
+    function setup(extra: { draggable?: boolean } = {}) {
+      restore = stubMotion(true)
+      const original = HTMLElement.prototype.getBoundingClientRect
+      HTMLElement.prototype.getBoundingClientRect = () => rect as DOMRect
+      restoreRect = () => {
+        HTMLElement.prototype.getBoundingClientRect = original
+      }
+      const onOpen = mock((_path: string) => {})
+      render(<VaultGraph graph={GRAPH} onOpen={onOpen} {...extra} />)
+      const canvas = screen.getByRole('img')
+      const press = (from: { x: number; y: number }, to: { x: number; y: number }) => {
+        fireEvent.pointerDown(canvas, { clientX: from.x, clientY: from.y, pointerId: 1 })
+        fireEvent.pointerMove(canvas, { clientX: to.x, clientY: to.y, pointerId: 1 })
+        fireEvent.pointerUp(canvas, { clientX: to.x, clientY: to.y, pointerId: 1 })
+      }
+      // Press everywhere on a grid until a note opens: that is where a note is.
+      let at: { x: number; y: number } | undefined
+      for (let x = 0; x <= 400 && at === undefined; x += 4) {
+        for (let y = 0; y <= 300 && at === undefined; y += 4) {
+          press({ x, y }, { x, y })
+          if (onOpen.mock.calls.length > 0) at = { x, y }
+        }
+      }
+      if (at === undefined) throw new Error('no note found on the canvas')
+      onOpen.mockClear()
+      return { onOpen, press, at }
+    }
+
+    test('a press that travels 2 px calls onOpen', () => {
+      const { onOpen, press, at } = setup()
+
+      press(at, { x: at.x + 2, y: at.y })
+
+      expect(onOpen).toHaveBeenCalledTimes(1)
+    })
+
+    test('a press that travels 20 px does not', () => {
+      const { onOpen, press, at } = setup()
+
+      press(at, { x: at.x + 20, y: at.y })
+
+      expect(onOpen).not.toHaveBeenCalled()
+    })
+
+    test('with draggable off, a press on a note that travels 20 px pans and does not open it', () => {
+      const { onOpen, press, at } = setup({ draggable: false })
+
+      press(at, { x: at.x + 20, y: at.y })
+
+      expect(onOpen).not.toHaveBeenCalled()
+    })
+  })
+
   test('focusing an entry keeps the list, and the entry, in place; its button opens the note', () => {
     const onOpen = mock((_path: string) => {})
     render(<VaultGraph graph={GRAPH} onOpen={onOpen} />)

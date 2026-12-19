@@ -119,14 +119,17 @@ export function toScreen(view: GraphView, point: GraphPoint): GraphPoint {
   return { x: point.x * view.k + view.x, y: point.y * view.k + view.y }
 }
 
-/** A node's radius on screen, never under 2 px so a hub's neighbours stay visible zoomed out. */
-export function screenRadius(view: GraphView, node: GraphNode): number {
-  return Math.max(2, nodeRadius(node.degree) * view.k)
+/**
+ * A node's radius on screen, never under 2 px so a hub's neighbours stay visible zoomed out. `scale`
+ * (default 1) grows or shrinks every node alike.
+ */
+export function screenRadius(view: GraphView, node: GraphNode, scale = 1): number {
+  return Math.max(2, nodeRadius(node.degree) * view.k * scale)
 }
 
 /**
  * The node under the canvas point (`px`, `py`), or `-1`. The pointer gets 3 px of slack beyond a
- * node's edge; where nodes overlap the nearest centre wins.
+ * node's edge; where nodes overlap the nearest centre wins. `scale` is the one `screenRadius` draws with.
  */
 export function hitTest(
   nodes: readonly GraphNode[],
@@ -134,6 +137,7 @@ export function hitTest(
   view: GraphView,
   px: number,
   py: number,
+  scale = 1,
 ): number {
   let best = -1
   let bestDistance = Infinity
@@ -144,7 +148,7 @@ export function hitTest(
     const dx = point.x * view.k + view.x - px
     const dy = point.y * view.k + view.y - py
     const distance = Math.hypot(dx, dy)
-    if (distance <= screenRadius(view, node) + 3 && distance < bestDistance) {
+    if (distance <= screenRadius(view, node, scale) + 3 && distance < bestDistance) {
       best = i
       bestDistance = distance
     }

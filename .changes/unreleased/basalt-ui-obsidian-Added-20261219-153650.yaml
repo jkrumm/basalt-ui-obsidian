@@ -1,0 +1,4 @@
+project: basalt-ui-obsidian
+kind: Added
+body: 'The note graph can be dragged by node and filtered: VaultGraph takes depth 1 to 5, highlight, labelFade, forces, nodeScale and linkWidth, the core gains filterGraph and findNodes, and GraphControls with useGraphOptions is the settings panel as a package part.'
+time: 2026-12-19T15:36:50.512701+01:00

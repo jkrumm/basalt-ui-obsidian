@@ -4,6 +4,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import {
+  filterGraph,
+  findNodes,
   graphFolders,
   graphOf,
   layoutGraph,
@@ -216,5 +218,199 @@ describe('layout', () => {
   test('an empty graph and a single node lay out without error', () => {
     expect(layoutGraph({ nodes: [], edges: [] })).toEqual([])
     expect(layoutGraph({ nodes: [graph.nodes[0]!], edges: [] })).toHaveLength(1)
+  })
+})
+
+describe('filterGraph', () => {
+  const node = (path: string, tags?: readonly string[]) => ({
+    path,
+    title: path,
+    folder: path.includes('/') ? path.slice(0, path.indexOf('/')) : '',
+    degree: 1,
+    ...(tags === undefined ? {} : { tags }),
+  })
+  const edge = (from: string, to: string) => ({ from, to, embed: false })
+  const graph: VaultGraph = {
+    nodes: [
+      node('wiki/a.md', ['a']),
+      node('wiki/b.md', ['a/b']),
+      node('Areas/c.md', ['ab']),
+      node('Areas/d.md', ['#a/b/c']),
+      node('root.md'),
+    ],
+    edges: [
+      edge('wiki/a.md', 'wiki/b.md'),
+      edge('wiki/b.md', 'Areas/c.md'),
+      edge('Areas/c.md', 'Areas/d.md'),
+    ],
+  }
+
+  test('filterGraph keeps a folder and drops edges to the others', () => {
+    const kept = filterGraph(graph, { folders: ['wiki'] })
+
+    expect(kept.nodes.map((n) => n.path)).toEqual(['wiki/a.md', 'wiki/b.md'])
+    expect(kept.edges.map((e) => `${e.from}>${e.to}`)).toEqual(['wiki/a.md>wiki/b.md'])
+    expect(kept.nodes.every((n) => n.degree === 1)).toBe(true)
+  })
+
+  test('the vault root is the folder named by an empty string', () => {
+    expect(filterGraph(graph, { folders: [''] }).nodes.map((n) => n.path)).toEqual(['root.md'])
+  })
+
+  test('a tag keeps the tags below it', () => {
+    const kept = filterGraph(graph, { tags: ['a'] })
+
+    // 'a' keeps 'a', 'a/b' and '#a/b/c', not 'ab'; a note without tags is dropped.
+    expect(kept.nodes.map((n) => n.path)).toEqual(['wiki/a.md', 'wiki/b.md', 'Areas/d.md'])
+    expect(filterGraph(graph, { tags: ['#a/b'] }).nodes.map((n) => n.path)).toEqual([
+      'wiki/b.md',
+      'Areas/d.md',
+    ])
+  })
+
+  test('folders and tags must both pass; no filter keeps everything', () => {
+    expect(
+      filterGraph(graph, { folders: ['Areas'], tags: ['a'] }).nodes.map((n) => n.path),
+    ).toEqual(['Areas/d.md'])
+    expect(filterGraph(graph, {})).toEqual(graph)
+  })
+})
+
+describe('findNodes', () => {
+  const graph: VaultGraph = {
+    nodes: [
+      { path: 'a.md', title: 'Graph theory', folder: '', degree: 0 },
+      { path: 'b.md', title: 'Photography', folder: '', degree: 0 },
+      { path: 'c.md', title: 'Notes', folder: '', degree: 0 },
+    ],
+    edges: [],
+  }
+
+  test('findNodes matches titles', () => {
+    expect(findNodes(graph, 'GRAPH')).toEqual(['a.md', 'b.md'])
+    expect(findNodes(graph, 'theory')).toEqual(['a.md'])
+    expect(findNodes(graph, 'zzz')).toEqual([])
+  })
+
+  test('an empty query matches nothing', () => {
+    expect(findNodes(graph, '')).toEqual([])
+    expect(findNodes(graph, '  ')).toEqual([])
+  })
+})
+
+describe('localGraph depth', () => {
+  const chain: VaultGraph = {
+    nodes: ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((path) => ({
+      path,
+      title: path,
+      folder: '',
+      degree: 2,
+    })),
+    edges: ['ab', 'bc', 'cd', 'de', 'ef', 'fg'].map((pair) => ({
+      from: pair[0]!,
+      to: pair[1]!,
+      embed: false,
+    })),
+  }
+
+  test('reaches one link further per step, up to 5', () => {
+    const reach = (depth: number) => localGraph(chain, 'a', depth).nodes.length
+    expect([1, 2, 3, 4, 5].map(reach)).toEqual([2, 3, 4, 5, 6])
+  })
+
+  test('a depth outside 1 to 5 is clamped', () => {
+    expect(localGraph(chain, 'a', 9).nodes).toHaveLength(6)
+    expect(localGraph(chain, 'a', 0).nodes).toHaveLength(2)
+  })
+})
+
+describe('graphOf tags', () => {
+  test('carries the tags of each note', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'ovc-graph-tags-'))
+    try {
+      await writeNote(root, 'a.md', '---\ntags: [x, y/z]\n---\nbody')
+      await writeNote(root, 'b.md', 'no tags')
+      const byPath = new Map(graphOf(await readVault(root)).nodes.map((n) => [n.path, n]))
+
+      expect(byPath.get('a.md')?.tags).toEqual(['x', 'y/z'])
+      expect(byPath.get('b.md')?.tags).toEqual([])
+    } finally {
+      await rm(root, { recursive: true, force: true })
+    }
+  })
+})
+
+describe('forces and pinning', () => {
+  const graph: VaultGraph = {
+    nodes: ['a', 'b', 'c', 'd', 'e'].map((path, i) => ({
+      path,
+      title: path,
+      folder: '',
+      degree: [1, 3, 2, 1, 1][i] ?? 0,
+    })),
+    edges: [
+      ['b', 'a'],
+      ['b', 'c'],
+      ['b', 'e'],
+      ['c', 'd'],
+    ].map(([from, to]) => ({ from: from!, to: to!, embed: false })),
+  }
+
+  test('default forces leave the layout unchanged', () => {
+    const fixed = layoutGraph(graph).map(({ x, y }) => [x.toFixed(6), y.toFixed(6)])
+
+    // Positions of this graph before the forces were options (constants in the layout).
+    expect(fixed).toEqual([
+      ['-8.997290', '-6.289472'],
+      ['13.910977', '23.352302'],
+      ['26.214970', '-15.072116'],
+      ['-7.986549', '-38.988415'],
+      ['-23.138614', '36.999797'],
+    ])
+    expect(layoutGraph(graph, { forces: { center: 0.5, repel: 0.5, link: 0.5 } })).toEqual(
+      layoutGraph(graph),
+    )
+  })
+
+  test('the forces move the picture the way they say', () => {
+    const spread = (points: readonly { x: number; y: number }[]) =>
+      Math.max(...points.map((p) => Math.hypot(p.x, p.y)))
+    const base = spread(layoutGraph(graph))
+
+    expect(spread(layoutGraph(graph, { forces: { repel: 1 } }))).toBeGreaterThan(base)
+    expect(spread(layoutGraph(graph, { forces: { center: 1 } }))).toBeLessThan(base)
+    expect(spread(layoutGraph(graph, { forces: { link: 1 } }))).toBeGreaterThan(base)
+  })
+
+  test('a pinned node stays put while the others settle', () => {
+    const simulation = simulateGraph(graph)
+    simulation.tick(20)
+    simulation.pin(1, 500, -300)
+    while (simulation.tick(25)) {
+      // until it rests
+    }
+
+    expect(simulation.points[1]).toMatchObject({ x: 500, y: -300 })
+    // The others were pulled towards it by their links.
+    const rest = layoutGraph(graph)
+    expect(simulation.points[0]!.x).not.toBeCloseTo(rest[0]!.x, 0)
+  })
+
+  test('a released node moves again, and reheat wakes a settled layout', () => {
+    const simulation = simulateGraph(graph)
+    while (simulation.tick(50)) {
+      // until it rests
+    }
+    expect(simulation.tick()).toBe(false)
+
+    simulation.pin(0, 900, 900)
+    simulation.release(0)
+    simulation.reheat()
+    expect(simulation.tick()).toBe(true)
+    while (simulation.tick(50)) {
+      // until it rests again
+    }
+
+    expect(Math.hypot(simulation.points[0]!.x, simulation.points[0]!.y)).toBeLessThan(900)
   })
 })

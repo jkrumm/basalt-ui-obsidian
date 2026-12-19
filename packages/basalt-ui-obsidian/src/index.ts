@@ -25,6 +25,18 @@ export type { ObsidianMarkdownConfig } from './render/use-obsidian-markdown.js'
 
 export { VaultGraph } from './graph/vault-graph.js'
 export type { VaultGraphProps } from './graph/vault-graph.js'
+export {
+  applyGraphOptions,
+  DEFAULT_GRAPH_OPTIONS,
+  GraphControls,
+  useGraphOptions,
+} from './graph/graph-controls.js'
+export type {
+  AppliedGraphOptions,
+  GraphControlsProps,
+  GraphOptions,
+  GraphOptionsHandle,
+} from './graph/graph-controls.js'
 
 export { VaultNav } from './nav/vault-nav.js'
 export type { VaultNavProps } from './nav/vault-nav.js'

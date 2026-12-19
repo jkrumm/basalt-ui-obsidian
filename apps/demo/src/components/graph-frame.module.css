@@ -4,6 +4,21 @@
   min-height: calc(var(--basalt-space) * 80);
 }
 
+/* The box the graph and its settings button share: the button sits in its top right. */
+.stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+/* The settings button. */
+.settings {
+  position: absolute;
+  inset-block-start: calc(var(--basalt-space) * 2);
+  inset-inline-end: calc(var(--basalt-space) * 2);
+  z-index: 1;
+}
+
 .note {
   height: calc(var(--basalt-space) * 80);
 }

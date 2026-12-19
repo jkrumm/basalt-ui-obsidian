@@ -14,6 +14,8 @@ export { extractBacklinkContext } from './backlink-context.js'
 export { resolveLinkPath } from './links.js'
 export { slugify } from './slug.js'
 export {
+  filterGraph,
+  findNodes,
   graphFolders,
   graphOf,
   layoutGraph,
@@ -27,6 +29,8 @@ export { collectSortingSpecs, parseSortingSpec, readFolderIcons } from './nav-co
 
 export type {
   GraphEdge,
+  GraphFilter,
+  GraphForces,
   GraphLayoutOptions,
   GraphNode,
   GraphOfOptions,

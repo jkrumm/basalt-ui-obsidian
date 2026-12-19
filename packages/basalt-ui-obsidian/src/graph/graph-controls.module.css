@@ -1,0 +1,69 @@
+/* The body of GraphControls: a column of sections, each a label over its controls. */
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--basalt-space) * 4);
+  width: calc(var(--basalt-space) * 72);
+  max-width: 100%;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--basalt-space) * 2);
+}
+
+.list {
+  max-height: calc(var(--basalt-space) * 32);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--basalt-space) * 2);
+  padding-block: calc(var(--basalt-space) * 1);
+  font-size: var(--basalt-text-sm);
+  line-height: var(--basalt-text-sm-lh);
+  color: var(--basalt-ink);
+}
+
+/* The folder's colour, dealt as the canvas deals it: the chart tokens in order, the root faint. */
+.dot {
+  flex: none;
+  width: calc(var(--basalt-space) * 2);
+  height: calc(var(--basalt-space) * 2);
+  border-radius: 50%;
+  background-color: var(--basalt-ink-faint);
+}
+
+.dot[data-tone='1'] {
+  background-color: var(--basalt-chart-1);
+}
+
+.dot[data-tone='2'] {
+  background-color: var(--basalt-chart-2);
+}
+
+.dot[data-tone='3'] {
+  background-color: var(--basalt-chart-3);
+}
+
+.dot[data-tone='4'] {
+  background-color: var(--basalt-chart-4);
+}
+
+.dot[data-tone='5'] {
+  background-color: var(--basalt-chart-5);
+}
+
+.setting {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--basalt-space) * 1);
+}
+
+.settingLabel {
+  font-size: var(--basalt-text-xs);
+  line-height: var(--basalt-text-xs-lh);
+  color: var(--basalt-ink-muted);
+}

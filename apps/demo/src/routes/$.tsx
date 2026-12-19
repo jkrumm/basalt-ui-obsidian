@@ -12,11 +12,14 @@ import {
   BookmarkToggle,
   NoteView,
   VaultGraph,
+  applyGraphOptions,
   recordNoteView,
+  useGraphOptions,
   useVault,
 } from 'basalt-ui-obsidian'
-import { graphOf } from 'basalt-ui-obsidian/core'
+import { graphFolders, graphOf } from 'basalt-ui-obsidian/core'
 import type { VaultNote } from 'basalt-ui-obsidian/core'
+import { GraphSettings } from '../components/graph-settings'
 import { useOpenNote } from '../lib/open-note'
 import classes from '../components/graph-frame.module.css'
 
@@ -55,6 +58,12 @@ function NotePage() {
   const { index } = useVault()
   const note = slug !== undefined ? index.bySlug.get(slug) : undefined
   const graph = useMemo(() => graphOf(index), [index])
+  const folders = useMemo(() => graphFolders(graph), [graph])
+  const controls = useGraphOptions()
+  const applied = useMemo(
+    () => applyGraphOptions(graph, controls.options),
+    [graph, controls.options],
+  )
   const openNote = useOpenNote()
 
   // `document.title`/`lang` are global DOM state, not React-owned — set them imperatively on
@@ -95,7 +104,16 @@ function NotePage() {
           <Section title="Graph">
             <div className={classes.note}>
               <Card flush>
-                <VaultGraph graph={graph} focus={note.path} depth={2} onOpen={openNote} />
+                <div className={classes.stage}>
+                  <VaultGraph
+                    {...applied}
+                    folders={folders}
+                    focus={note.path}
+                    depth={controls.options.depth}
+                    onOpen={openNote}
+                  />
+                  <GraphSettings graph={graph} controls={controls} local />
+                </div>
               </Card>
             </div>
           </Section>

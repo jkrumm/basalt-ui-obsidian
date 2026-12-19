@@ -21,7 +21,7 @@ import type { PointerEvent as ReactPointerEvent } from 'react'
 import { Pressable } from 'basalt-ui/ui/button'
 import { ScrollArea } from 'basalt-ui/ui/scroll-area'
 import { graphFolders, localGraph, neighboursOf, nodeRadius, simulateGraph } from '../core/graph.js'
-import type { GraphNode, VaultGraph as VaultGraphData } from '../core/graph.js'
+import type { GraphForces, GraphNode, VaultGraph as VaultGraphData } from '../core/graph.js'
 import classes from './vault-graph.module.css'
 import {
   claimLabel,
@@ -41,8 +41,8 @@ export type VaultGraphProps = {
   readonly graph: VaultGraphData
   /** Vault-relative path of a note: draw only its neighbourhood (see `depth`), the note emphasised. */
   readonly focus?: string
-  /** How many links out from `focus` the local graph reaches. Default 1. */
-  readonly depth?: 1 | 2
+  /** How many links out from `focus` the local graph reaches, 1 to 5. Default 1. */
+  readonly depth?: 1 | 2 | 3 | 4 | 5
   /**
    * The order folder colours are dealt in, the first folder getting the first colour (the vault root
    * always takes the faint ink). Pass the order of the whole vault (`graphFolders` of the unfiltered
@@ -52,8 +52,30 @@ export type VaultGraphProps = {
   readonly folders?: readonly string[]
   /** Called with a note's path when its dot, or its entry in the neighbour list, is activated. */
   readonly onOpen?: (path: string) => void
+  /**
+   * Paths of notes to point out, a title search say: the others dim like a note that is not a
+   * neighbour of the hovered one. Hovering a note takes over until the pointer leaves. Omitted: no
+   * note is singled out.
+   */
+  readonly highlight?: ReadonlySet<string> | undefined
   /** Zoom (1 = the fitted view) from which every node carries its title. Default 2.5. */
   readonly labelZoom?: number
+  /**
+   * Where the titles start to show, as a share of `labelZoom`: they fade from invisible at
+   * `labelZoom * labelFade` to solid at `labelZoom`. 1 switches them on all at once. Default 0.6.
+   */
+  readonly labelFade?: number
+  /** The layout's forces, each 0 to 1; see `GraphForces`. A change lays the graph out afresh. */
+  readonly forces?: GraphForces | undefined
+  /** Multiplies every node's radius. Default 1. */
+  readonly nodeScale?: number
+  /** Width of a link in pixels. Default 1. */
+  readonly linkWidth?: number
+  /**
+   * A press on a note and a drag moves it, the others settling around it, and it is let go on
+   * release; a press that stays within 4 px opens it. False: a drag always pans. Default true.
+   */
+  readonly draggable?: boolean
   /** Seed of the layout; the same graph and seed always draw the same picture. Default 1. */
   readonly seed?: number
   /** Names the picture for a screen reader. Default `'Note graph'`. */
@@ -155,7 +177,13 @@ export function VaultGraph({
   depth = 1,
   folders: folderOrder,
   onOpen,
+  highlight,
   labelZoom = 2.5,
+  labelFade = 0.6,
+  forces,
+  nodeScale = 1,
+  linkWidth = 1,
+  draggable = true,
   seed = 1,
   label = 'Note graph',
   className,
@@ -170,12 +198,16 @@ export function VaultGraph({
   const reduced = useReducedMotion()
   const scheme = useSchemeVersion()
 
+  const { center: centerForce, repel: repelForce, link: linkForce } = forces ?? {}
   const simulation = useMemo(() => {
-    const sim = simulateGraph(shown, { seed })
+    const sim = simulateGraph(shown, {
+      seed,
+      forces: { center: centerForce, repel: repelForce, link: linkForce },
+    })
     // Reduced motion: settled before anything is painted.
     if (reduced) while (sim.tick(50)) continue
     return sim
-  }, [shown, seed, reduced])
+  }, [shown, seed, reduced, centerForce, repelForce, linkForce])
 
   const adjacency = useMemo(() => {
     const slot = new Map(shown.nodes.map((node, i) => [node.path, i]))
@@ -189,6 +221,16 @@ export function VaultGraph({
     }
     return { slot, around }
   }, [shown])
+
+  /** Indices (into `shown.nodes`) of the highlighted notes; undefined when nothing is singled out. */
+  const marked = useMemo(() => {
+    if (highlight === undefined) return undefined
+    const set = new Set<number>()
+    shown.nodes.forEach((node, i) => {
+      if (highlight.has(node.path)) set.add(i)
+    })
+    return set
+  }, [highlight, shown])
 
   const rootRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -250,7 +292,9 @@ export function VaultGraph({
     const points = simulation.points
     const nodes = shown.nodes
     const lit = active === -1 ? undefined : adjacency.around[active]
-    const isLit = (i: number) => active === -1 || i === active || lit?.has(i) === true
+    // Hovering a note lights it and its neighbours; with no hover, the highlighted notes are lit.
+    const isLit = (i: number) =>
+      active === -1 ? marked === undefined || marked.has(i) : i === active || lit?.has(i) === true
 
     const colourOf = (node: GraphNode): string => {
       if (node.folder === '') return palette.inkFaint
@@ -259,10 +303,10 @@ export function VaultGraph({
     }
 
     // Links: the dimmed ones first, so a lit link lies on top.
-    ctx.lineWidth = 1
+    ctx.lineWidth = linkWidth
     for (const pass of [false, true]) {
       ctx.strokeStyle = pass ? palette.brand : palette.edge
-      ctx.globalAlpha = pass ? 0.9 : active === -1 ? 0.35 : 0.1
+      ctx.globalAlpha = pass ? 0.9 : active === -1 && marked === undefined ? 0.35 : 0.1
       ctx.beginPath()
       for (const edge of shown.edges) {
         const a = adjacency.slot.get(edge.from)
@@ -289,20 +333,24 @@ export function VaultGraph({
       ctx.globalAlpha = isLit(i) ? 1 : 0.18
       ctx.fillStyle = colourOf(node)
       ctx.beginPath()
-      ctx.arc(at.x, at.y, screenRadius(view, node), 0, Math.PI * 2)
+      ctx.arc(at.x, at.y, screenRadius(view, node, nodeScale), 0, Math.PI * 2)
       ctx.fill()
       if (i === focusIndex || i === active) {
         ctx.globalAlpha = 1
         ctx.strokeStyle = i === active ? palette.ink : palette.brand
         ctx.lineWidth = 2
         ctx.beginPath()
-        ctx.arc(at.x, at.y, screenRadius(view, node) + 3, 0, Math.PI * 2)
+        ctx.arc(at.x, at.y, screenRadius(view, node, nodeScale) + 3, 0, Math.PI * 2)
         ctx.stroke()
       }
     }
 
-    // Titles: every one from `labelZoom` on; always the active note, its neighbours and the focus.
+    // Titles: every one fades in towards `labelZoom`; always the active note, its neighbours, the
+    // focus and the highlighted notes.
     const zoom = view.k / fitRef.current
+    const fadeFrom = labelZoom * labelFade
+    const fade =
+      zoom >= labelZoom ? 1 : zoom <= fadeFrom ? 0 : (zoom - fadeFrom) / (labelZoom - fadeFrom)
     ctx.font = palette.font
     ctx.textAlign = 'center'
     ctx.textBaseline = 'top'
@@ -320,8 +368,8 @@ export function VaultGraph({
         (active !== -1 &&
           lit?.has(i) === true &&
           (lit.size <= MAX_NAMED_NEIGHBOURS || zoom >= labelZoom)) ||
-        (active === -1 && focusAround?.has(i) === true)
-      if (!named && !(zoom >= labelZoom && isLit(i))) continue
+        (active === -1 && (focusAround?.has(i) === true || marked?.has(i) === true))
+      if (!named && !(fade > 0 && isLit(i))) continue
       const rank = i === active ? 0 : i === focusIndex ? 1 : named ? 2 : 3
       titles.push({ i, named, rank })
     }
@@ -335,21 +383,35 @@ export function VaultGraph({
       if (node === undefined || point === undefined) continue
       const text = clip(node.title)
       const at = toScreen(view, point)
-      const y = at.y + screenRadius(view, node) + 4
+      const y = at.y + screenRadius(view, node, nodeScale) + 4
       const w = ctx.measureText(text).width + LABEL_GAP
       // Off the canvas: nothing to read, and nothing to claim. At the side: slid in, so it is not cut.
       if (at.x < 0 || at.x > size.width || y + textHeight < 0 || y > size.height) continue
       const box = clampLabel({ x: at.x - w / 2, y, w, h: textHeight + LABEL_GAP / 2 }, size.width)
       if (!claimLabel(taken, box)) continue
       const x = box.x + w / 2
-      ctx.globalAlpha = 1
+      ctx.globalAlpha = named ? 1 : fade
       ctx.strokeStyle = palette.canvas
       ctx.strokeText(text, x, y)
       ctx.fillStyle = named ? palette.ink : palette.inkMuted
       ctx.fillText(text, x, y)
     }
     ctx.globalAlpha = 1
-  }, [size, simulation, shown, adjacency, folders, active, focusIndex, labelZoom, scheme])
+  }, [
+    size,
+    simulation,
+    shown,
+    adjacency,
+    folders,
+    active,
+    focusIndex,
+    marked,
+    labelZoom,
+    labelFade,
+    nodeScale,
+    linkWidth,
+    scheme,
+  ])
 
   const paintRef = useRef(paint)
   useLayoutEffect(() => {
@@ -411,7 +473,8 @@ export function VaultGraph({
     paint()
   }, [simulation, refit, paint])
 
-  // Settle the layout in view, a few steps a frame.
+  // Settle the layout in view, a few steps a frame. `animateRef` restarts it once it has rested (a drag).
+  const animateRef = useRef<() => void>(() => {})
   useEffect(() => {
     if (reduced) return
     let frame = 0
@@ -421,8 +484,15 @@ export function VaultGraph({
       paintRef.current()
       frame = moving ? requestAnimationFrame(step) : 0
     }
-    frame = requestAnimationFrame(step)
-    return () => cancelAnimationFrame(frame)
+    const start = () => {
+      if (frame === 0) frame = requestAnimationFrame(step)
+    }
+    animateRef.current = start
+    start()
+    return () => {
+      animateRef.current = () => {}
+      cancelAnimationFrame(frame)
+    }
   }, [simulation, reduced, refit])
 
   useEffect(() => () => cancelAnimationFrame(frameRef.current), [])
@@ -449,7 +519,11 @@ export function VaultGraph({
     return () => canvas.removeEventListener('wheel', onWheel)
   }, [schedulePaint])
 
-  const drag = useRef<{ x: number; y: number; travelled: number } | undefined>(undefined)
+  /** A press in progress: where it is, how far it has travelled, and the note it holds (`-1`: none, it pans). */
+  const drag = useRef<
+    | { x: number; y: number; travelled: number; node: number; offsetX: number; offsetY: number }
+    | undefined
+  >(undefined)
 
   const local = (event: ReactPointerEvent<HTMLCanvasElement>) => {
     const rect = event.currentTarget.getBoundingClientRect()
@@ -458,7 +532,21 @@ export function VaultGraph({
 
   const onPointerDown = (event: ReactPointerEvent<HTMLCanvasElement>) => {
     event.currentTarget.setPointerCapture(event.pointerId)
-    drag.current = { x: event.clientX, y: event.clientY, travelled: 0 }
+    const at = local(event)
+    const view = viewRef.current
+    const node = draggable
+      ? hitTest(shown.nodes, simulation.points, view, at.x, at.y, nodeScale)
+      : -1
+    const point = node === -1 ? undefined : simulation.points[node]
+    drag.current = {
+      x: event.clientX,
+      y: event.clientY,
+      travelled: 0,
+      node,
+      // Where in the note the pointer took hold, so it does not jump to the pointer's centre.
+      offsetX: point === undefined ? 0 : point.x - (at.x - view.x) / view.k,
+      offsetY: point === undefined ? 0 : point.y - (at.y - view.y) / view.k,
+    }
   }
 
   const onPointerMove = (event: ReactPointerEvent<HTMLCanvasElement>) => {
@@ -471,15 +559,29 @@ export function VaultGraph({
       held.travelled += Math.abs(dx) + Math.abs(dy)
       if (held.travelled > 4) {
         const view = viewRef.current
-        viewRef.current = { ...view, x: view.x + dx, y: view.y + dy }
         movedRef.current = true
         setPanning(true)
+        if (held.node === -1) {
+          viewRef.current = { ...view, x: view.x + dx, y: view.y + dy }
+        } else {
+          const at = local(event)
+          simulation.pin(
+            held.node,
+            (at.x - view.x) / view.k + held.offsetX,
+            (at.y - view.y) / view.k + held.offsetY,
+          )
+          // Reduced motion: the node moves, nothing else does.
+          if (!reduced) {
+            simulation.reheat()
+            animateRef.current()
+          }
+        }
         schedulePaint()
       }
       return
     }
     const at = local(event)
-    const hit = hitTest(shown.nodes, simulation.points, viewRef.current, at.x, at.y)
+    const hit = hitTest(shown.nodes, simulation.points, viewRef.current, at.x, at.y, nodeScale)
     setHovered((previous) => (previous === hit ? previous : hit))
   }
 
@@ -487,9 +589,20 @@ export function VaultGraph({
     const held = drag.current
     drag.current = undefined
     setPanning(false)
-    if (held === undefined || held.travelled > 4) return
+    if (held === undefined) return
+    if (held.node !== -1) {
+      simulation.release(held.node)
+      if (held.travelled > 4 && !reduced) {
+        simulation.reheat()
+        animateRef.current()
+      }
+    }
+    if (held.travelled > 4) return
     const at = local(event)
-    const hit = hitTest(shown.nodes, simulation.points, viewRef.current, at.x, at.y)
+    const hit =
+      held.node !== -1
+        ? held.node
+        : hitTest(shown.nodes, simulation.points, viewRef.current, at.x, at.y, nodeScale)
     const node = hit === -1 ? undefined : shown.nodes[hit]
     if (node !== undefined) onOpen?.(node.path)
   }
@@ -505,7 +618,9 @@ export function VaultGraph({
         ref={canvasRef}
         className={classes.canvas}
         role="img"
-        aria-label={`${label}: ${shown.nodes.length} notes, ${shown.edges.length} links`}
+        aria-label={`${label}: ${shown.nodes.length} notes, ${shown.edges.length} links${
+          marked === undefined ? '' : `, ${marked.size} highlighted`
+        }`}
         data-hover={hovered !== -1}
         data-panning={panning}
         onPointerDown={onPointerDown}

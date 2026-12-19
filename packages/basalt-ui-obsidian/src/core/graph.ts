@@ -28,6 +28,11 @@ export type GraphNode = {
   readonly folder: string
   /** How many other notes this one is linked with, either way; a pair counts once. */
   readonly degree: number
+  /**
+   * The note's tags as its frontmatter spells them. Optional so a host that builds nodes itself keeps
+   * compiling; `graphOf` always fills it.
+   */
+  readonly tags?: readonly string[]
 }
 
 /** One link between two notes, `from` the note that holds it. */
@@ -103,6 +108,7 @@ export function graphOf(index: VaultIndex, options: GraphOfOptions = {}): VaultG
       title: note.title,
       folder: topFolder(note.path),
       degree: neighbours.get(note.path)?.size ?? 0,
+      tags: note.tags,
     }))
     .toSorted((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
 
@@ -113,13 +119,18 @@ export function graphOf(index: VaultIndex, options: GraphOfOptions = {}): VaultG
   return { nodes, edges }
 }
 
+/** The most links out `localGraph` reaches. */
+const MAX_DEPTH = 5
+
 /**
  * The notes within `depth` links of `path` (either direction), `path` included, with the edges
- * between them. `degree` stays the note's degree in the whole graph, so a node keeps its size when
- * the picture narrows. An unknown `path` gives an empty graph.
+ * between them. `depth` runs from 1 to 5 (a value outside is clamped). `degree` stays the note's
+ * degree in the whole graph, so a node keeps its size when the picture narrows. An unknown `path`
+ * gives an empty graph.
  */
-export function localGraph(graph: VaultGraph, path: string, depth: 1 | 2 = 1): VaultGraph {
+export function localGraph(graph: VaultGraph, path: string, depth = 1): VaultGraph {
   if (!graph.nodes.some((node) => node.path === path)) return { nodes: [], edges: [] }
+  const reach = Math.min(MAX_DEPTH, Math.max(1, Math.floor(depth)))
 
   const around = new Map<string, Set<string>>()
   const link = (a: string, b: string) => {
@@ -134,7 +145,7 @@ export function localGraph(graph: VaultGraph, path: string, depth: 1 | 2 = 1): V
 
   const keep = new Set([path])
   let frontier = [path]
-  for (let step = 0; step < depth; step++) {
+  for (let step = 0; step < reach; step++) {
     const next: string[] = []
     for (const current of frontier) {
       for (const other of around.get(current) ?? []) {
@@ -150,6 +161,54 @@ export function localGraph(graph: VaultGraph, path: string, depth: 1 | 2 = 1): V
     nodes: graph.nodes.filter((node) => keep.has(node.path)),
     edges: graph.edges.filter((edge) => keep.has(edge.from) && keep.has(edge.to)),
   }
+}
+
+export type GraphFilter = {
+  /** Keep only notes whose top folder is listed (`''` is the vault root). Omitted: every folder. */
+  readonly folders?: readonly string[]
+  /**
+   * Keep only notes that carry a listed tag or a tag below it: `a` keeps `a` and `a/b`. A leading
+   * `#` is ignored, case is not. Omitted: every note, tagged or not.
+   */
+  readonly tags?: readonly string[]
+}
+
+function bareTag(tag: string): string {
+  return tag.startsWith('#') ? tag.slice(1) : tag
+}
+
+/**
+ * The part of `graph` that passes `filter`: the kept notes and the edges between two of them.
+ * `degree` stays the note's degree in the whole graph, so a node keeps its size when the picture
+ * narrows. Both lists given: a note must pass both.
+ */
+export function filterGraph(graph: VaultGraph, filter: GraphFilter): VaultGraph {
+  const folders = filter.folders === undefined ? undefined : new Set(filter.folders)
+  const wanted = filter.tags?.map(bareTag)
+  const carries = (node: GraphNode): boolean =>
+    wanted === undefined ||
+    (node.tags ?? []).some((tag) => {
+      const own = bareTag(tag)
+      return wanted.some((want) => own === want || own.startsWith(`${want}/`))
+    })
+
+  const nodes = graph.nodes.filter(
+    (node) => (folders === undefined || folders.has(node.folder)) && carries(node),
+  )
+  const keep = new Set(nodes.map((node) => node.path))
+  return {
+    nodes,
+    edges: graph.edges.filter((edge) => keep.has(edge.from) && keep.has(edge.to)),
+  }
+}
+
+/** The paths of the notes whose title contains `query`, ignoring case. An empty query matches nothing. */
+export function findNodes(graph: VaultGraph, query: string): readonly string[] {
+  const needle = query.trim().toLowerCase()
+  if (needle === '') return []
+  return graph.nodes
+    .filter((node) => node.title.toLowerCase().includes(needle))
+    .map((node) => node.path)
 }
 
 /** The notes linked with `path`, either way, sorted by title. */
@@ -189,9 +248,20 @@ export function nodeRadius(degree: number): number {
 
 export type GraphPoint = { x: number; y: number }
 
+/** Each force from 0 to 1; 0.5, the default, is the layout this package always drew. */
+export type GraphForces = {
+  /** How hard the notes are pulled to the middle. */
+  readonly center?: number | undefined
+  /** How hard they push each other apart. */
+  readonly repel?: number | undefined
+  /** How long a link is. */
+  readonly link?: number | undefined
+}
+
 export type GraphLayoutOptions = {
   /** Seeds the layout's random jiggle; the same graph and seed always give the same positions. Default 1. */
   readonly seed?: number
+  readonly forces?: GraphForces
 }
 
 export type GraphSimulation = {
@@ -199,7 +269,16 @@ export type GraphSimulation = {
   readonly points: readonly GraphPoint[]
   /** Advances the layout by up to `count` steps; false once it has settled. */
   tick(count?: number): boolean
+  /** Holds note `i` at (`x`, `y`): it moves there at once and the others settle around it. */
+  pin(i: number, x: number, y: number): void
+  /** Lets note `i` go: the forces move it again. */
+  release(i: number): void
+  /** Wakes a settled layout, so `tick` moves it again. */
+  reheat(): void
 }
+
+/** Alpha a `reheat` restarts from: enough to let the others answer a pinned note, not to scramble the picture. */
+const REHEAT_ALPHA = 0.3
 
 /** A small seeded generator (mulberry32): all the layout's randomness comes from it. */
 function seeded(seed: number): () => number {
@@ -230,6 +309,7 @@ export function simulateGraph(
     x: (random() - 0.5) * spread,
     y: (random() - 0.5) * spread,
   }))
+  const { center = 0.5, repel = 0.5, link = 0.5 } = options.forces ?? {}
   const links = graph.edges.flatMap((edge) => {
     const source = slot.get(edge.from)
     const target = slot.get(edge.to)
@@ -238,16 +318,21 @@ export function simulateGraph(
 
   const simulation: Simulation<SimulationNodeDatum, undefined> = forceSimulation(bodies)
     .randomSource(random)
-    .force('link', forceLink(links).distance(34).strength(0.5))
+    .force(
+      'link',
+      forceLink(links)
+        .distance(68 * link)
+        .strength(0.5),
+    )
     .force(
       'charge',
       forceManyBody<SimulationNodeDatum>()
-        .strength((_node, i) => -40 - 8 * Math.sqrt(graph.nodes[i]?.degree ?? 0))
+        .strength((_node, i) => (-40 - 8 * Math.sqrt(graph.nodes[i]?.degree ?? 0)) * 2 * repel)
         .distanceMax(360),
     )
     .force('center', forceCenter(0, 0))
-    .force('x', forceX(0).strength(0.04))
-    .force('y', forceY(0).strength(0.04))
+    .force('x', forceX(0).strength(0.08 * center))
+    .force('y', forceY(0).strength(0.08 * center))
     .force(
       'collide',
       forceCollide<SimulationNodeDatum>().radius(
@@ -266,6 +351,23 @@ export function simulateGraph(
         simulation.tick()
       }
       return simulation.alpha() >= simulation.alphaMin()
+    },
+    pin(i, x, y) {
+      const body = bodies[i]
+      if (body === undefined) return
+      body.fx = x
+      body.fy = y
+      body.x = x
+      body.y = y
+    },
+    release(i) {
+      const body = bodies[i]
+      if (body === undefined) return
+      body.fx = null
+      body.fy = null
+    },
+    reheat() {
+      simulation.alpha(REHEAT_ALPHA)
     },
   }
 }
