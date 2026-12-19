@@ -233,7 +233,8 @@ Two refresh paths, because code and content change on different clocks. A
 code change goes through `make up` — full rebuild, then verify. Vault
 content changes every few minutes (`brain-sync`'s 300s pull loop keeps
 `~/SourceRoot/brain` current) and only needs `make refresh`: a plain
-`dist/` rebuild, live on the next request because Caddy reads `dist/` off
+`dist/` rebuild of the vault `VAULT_DIR` names (an untracked `local.mk` in the
+main checkout sets it to that vault; without one the build is the sample vault), live on the next request because Caddy reads `dist/` off
 disk per request. A LaunchAgent
 (`dotfiles/brain-web/`) makes that automatic — it polls the vault's git HEAD
 every 5 minutes and calls `make refresh` only when it moved, so a quiet vault
