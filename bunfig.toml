@@ -1,2 +1,6 @@
+[install]
+# our own packages install without the three-day hold, as in the consuming apps
+minimumReleaseAgeExcludes = ["basalt-ui", "basalt-config", "basalt-server"]
+
 [test]
 preload = ["./tests/setup/dom.ts"]
