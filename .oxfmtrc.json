@@ -14,6 +14,7 @@
     ".stylelintrc.basalt.json",
     "apps/demo/src/tokens.css",
     "apps/demo/src/basalt.tokens.css",
-    "apps/demo/src/routeTree.gen.ts"
+    "apps/demo/src/routeTree.gen.ts",
+    "packages/basalt-ui-obsidian/tests/parity/vault/**"
   ]
 }
