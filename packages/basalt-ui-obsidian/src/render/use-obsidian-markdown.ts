@@ -7,7 +7,7 @@
  * rest (`mark`, tags, embeds, math) go in as `sanitize` additions.
  *
  * Every returned value is `useMemo`'d on the inputs that can change it: `remarkPlugins` and the `a`
- * override on `[resolveWikilink, resolveEmbed, path]`/`[renderLink]`, `components` on the link override,
+ * override on `[resolveWikilink, resolveEmbed, path]`/`[renderLink, linkPreview, linkPreviews]`, `components` on the link override,
  * `fenceRenderers` is a module-level constant. `<Markdown>` feeds
  * `components`/`remarkPlugins` straight into `React.memo`-gated streaming block renderers (see the
  * module JSDoc + the `fenceRenderers` prop doc in basalt's `markdown.tsx`), so an inline
