@@ -42,6 +42,8 @@ import {
 export type ObsidianMarkdownConfig = {
   /** Vault-relative path of the note being rendered — wikilink resolution is relative to this. */
   readonly path: string
+  /** Whether a wikilink in this body opens a preview of its note (when the vault turned previews on). Default: true. */
+  readonly linkPreviews?: boolean
 }
 
 /** The subset of the trusted `Markdown` props this hook produces — spread into
@@ -58,13 +60,17 @@ export type ObsidianMarkdownProps = Pick<
 const OBSIDIAN_SANITIZE: NonNullable<ObsidianMarkdownProps['sanitize']> = {
   allowTags: ['mark'],
   allowAttrs: {
+    a: ['data-wikilink-path', 'data-wikilink-anchor'],
     span: ['data-tag', 'data-math'],
     div: ['data-embed', 'data-embed-path', 'data-embed-anchor', 'data-math'],
   },
 }
 
-export function useObsidianMarkdown({ path }: ObsidianMarkdownConfig): ObsidianMarkdownProps {
-  const { index, resolveWikilink, resolveEmbed, renderLink, fetchImage } = useVault()
+export function useObsidianMarkdown({
+  path,
+  linkPreviews = true,
+}: ObsidianMarkdownConfig): ObsidianMarkdownProps {
+  const { index, resolveWikilink, resolveEmbed, renderLink, fetchImage, linkPreview } = useVault()
 
   // unified's `PluggableList` expects the ATTACHER itself (a bare plugin function it calls to
   // produce the transformer, or a `[plugin, options]` tuple) — NOT an already-invoked transformer.
@@ -93,7 +99,10 @@ export function useObsidianMarkdown({ path }: ObsidianMarkdownConfig): ObsidianM
     [index, resolveWikilink, resolveEmbed, path],
   )
 
-  const linkComponent = useMemo(() => createObsidianLinkComponent(renderLink), [renderLink])
+  const linkComponent = useMemo(
+    () => createObsidianLinkComponent(renderLink, linkPreviews ? linkPreview : undefined),
+    [renderLink, linkPreview, linkPreviews],
+  )
 
   const imageComponent = useMemo(
     () => createObsidianImageComponent({ fetchImage, fromPath: path }),

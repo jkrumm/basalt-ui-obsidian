@@ -1,0 +1,4 @@
+project: basalt-ui-obsidian
+kind: Added
+body: 'A wikilink can open a preview of the note it names: on hover after 400 ms, or on keyboard focus, showing the note''s opening text (700 characters at most; a section for an anchored link). Off unless VaultProvider takes preview; the demo turns it on.'
+time: 2026-12-19T17:05:00.000000+01:00

@@ -1,7 +1,8 @@
 /**
  * Body text helpers a renderer applies to a note's markdown before parsing it: `stripComments`
- * drops Obsidian's `%%comment%%` syntax, and `sliceNote` cuts the part of a note an embed shows
- * (the whole note, one heading's section, or one block). Framework-free: text in, text out.
+ * drops Obsidian's `%%comment%%` syntax, `sliceNote` cuts the part of a note an embed shows
+ * (the whole note, one heading's section, or one block), and `previewBody` cuts the opening a link
+ * preview shows. Framework-free: text in, text out.
  */
 import { HEADING_RE } from './headings.js'
 import { FENCE_RE } from './text-utils.js'
@@ -161,6 +162,46 @@ function sliceBlock(lines: readonly string[], id: string): string | undefined {
   return [...lines.slice(start, index), withoutMarker, ...lines.slice(index + 1, end + 1)].join(
     '\n',
   )
+}
+
+/** The most characters a link preview shows, reached only at a block end (its first block is always shown). */
+export const PREVIEW_LIMIT = 700
+
+/** The blocks of `text`: runs of lines split at blank lines, a blank line inside a fence splitting nothing. */
+function blocksOf(text: string): string[] {
+  const blocks: string[] = []
+  let current: string[] = []
+  let inFence = false
+  for (const line of text.split('\n')) {
+    if (FENCE_RE.test(line)) inFence = !inFence
+    if (!inFence && line.trim() === '') {
+      if (current.length > 0) blocks.push(current.join('\n'))
+      current = []
+      continue
+    }
+    current.push(line)
+  }
+  if (current.length > 0) blocks.push(current.join('\n'))
+  return blocks
+}
+
+/**
+ * The opening a link preview shows: the part `sliceNote` cuts for the link's anchor, comments
+ * removed. Whole blocks only: the first block is always shown, then each next one while the text
+ * stays within `PREVIEW_LIMIT`. `undefined` when the anchor names no part of the body, or that part is blank.
+ */
+export function previewBody(body: string, anchor?: string): string | undefined {
+  const text = sliceNote(stripComments(body), anchor)
+  if (text === undefined) return undefined
+  const [first, ...rest] = blocksOf(text)
+  if (first === undefined) return undefined
+  let shown = first
+  for (const block of rest) {
+    const next = `${shown}\n\n${block}`
+    if (next.length > PREVIEW_LIMIT) break
+    shown = next
+  }
+  return shown
 }
 
 /**

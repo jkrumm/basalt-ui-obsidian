@@ -43,6 +43,18 @@ export type VaultImageFetcher = (src: string, fromPath: string) => Promise<Blob 
  * chevron. Kept so a consumer that passes it still compiles. */
 export type VaultChevronRenderer = () => ReactNode
 
+/** A link preview's hover delay, in milliseconds. Present only when the vault turned previews on. */
+export type VaultLinkPreview = { readonly delay: number }
+
+/** The hover delay a `preview` gets when it names none. */
+const DEFAULT_PREVIEW_DELAY_MS = 400
+
+function previewDelayOf(preview: VaultProviderProps['preview']): number | undefined {
+  if (preview === undefined || preview === false) return undefined
+  if (preview === true) return DEFAULT_PREVIEW_DELAY_MS
+  return preview.delay ?? DEFAULT_PREVIEW_DELAY_MS
+}
+
 export type VaultContextValue = {
   readonly index: VaultIndex
   readonly hrefFor: VaultHrefResolver
@@ -65,6 +77,8 @@ export type VaultContextValue = {
   readonly resolveEmbed: ((target: string, fromPath: string) => string | undefined) | undefined
   /** `undefined` when the consumer supplied none — images then draw straight from their `src`. */
   readonly fetchImage: VaultImageFetcher | undefined
+  /** `undefined` unless the consumer turned previews on — a wikilink is then a plain link. */
+  readonly linkPreview: VaultLinkPreview | undefined
   /** `undefined` when the consumer supplied none — favourites are then read-only. */
   readonly bookmarks: BookmarkStore | undefined
 }
@@ -104,6 +118,12 @@ export type VaultProviderProps = {
    * resubscribes every reader.
    */
   readonly bookmarks?: BookmarkStore
+  /**
+   * Opens a linked note's opening text beside a wikilink: on pointer hover after `delay` ms (default
+   * 400), at once on keyboard focus, closed by leave, blur or Escape. A link still navigates. Default:
+   * off. A pointer that cannot hover (touch) gets no hover preview.
+   */
+  readonly preview?: boolean | { readonly delay?: number }
   readonly children: ReactNode
 }
 
@@ -143,8 +163,10 @@ export function VaultProvider({
   resolveEmbed,
   fetchImage,
   bookmarks,
+  preview,
   children,
 }: VaultProviderProps) {
+  const previewDelay = previewDelayOf(preview)
   const value = useMemo<VaultContextValue>(() => {
     const href = hrefFor ?? defaultHrefFor
     return {
@@ -155,6 +177,7 @@ export function VaultProvider({
       renderChevron,
       resolveEmbed,
       fetchImage,
+      linkPreview: previewDelay === undefined ? undefined : { delay: previewDelay },
       // Bound once here, so a store built from a class works and the hook's subscribe stays stable.
       bookmarks: bookmarks && {
         read: () => bookmarks.read(),
@@ -167,7 +190,17 @@ export function VaultProvider({
         return note === undefined ? undefined : href(note, anchor)
       },
     }
-  }, [index, hrefFor, renderLink, renderIcon, renderChevron, resolveEmbed, fetchImage, bookmarks])
+  }, [
+    index,
+    hrefFor,
+    renderLink,
+    renderIcon,
+    renderChevron,
+    resolveEmbed,
+    fetchImage,
+    bookmarks,
+    previewDelay,
+  ])
 
   return <VaultContext value={value}>{children}</VaultContext>
 }

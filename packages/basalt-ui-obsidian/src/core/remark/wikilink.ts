@@ -38,10 +38,21 @@ export type RemarkObsidianWikilinkOptions = {
   /** Maps an embedded image file's target to the URL serving it, or `undefined` to leave it be. */
   readonly resolveEmbed?: (target: string) => string | undefined
   /**
-   * Maps a note embed's target to the vault path of the note it names, or `undefined` when there is
-   * none. Without it every note embed stays a plain link.
+   * Maps a link's target to the vault path of the note it names, or `undefined` when there is none.
+   * A link that names one carries that path (and its anchor) on the hast node, so a renderer can
+   * preview the note; a note embed with a path is drawn as a block, and without one stays a link.
    */
   readonly resolveNotePath?: (target: string) => string | undefined
+}
+
+/** The hast properties of a wikilink: its marker, and the note it names when there is one. */
+function linkProperties(
+  path: string | undefined,
+  anchor: string | undefined,
+): Record<string, string> {
+  if (path === undefined) return { dataWikilink: '' }
+  if (!anchor) return { dataWikilink: '', dataWikilinkPath: path }
+  return { dataWikilink: '', dataWikilinkPath: path, dataWikilinkAnchor: anchor }
 }
 
 /** The note embeds the replacer produced, so the paragraph pass can find them by identity. */
@@ -90,16 +101,14 @@ function createReplacer(
     const url = resolve(target, anchor)
     if (url === undefined) return displayText
 
+    const path = resolveNotePath?.(target)
     const link: Link = {
       type: 'link',
       url,
       children: [{ type: 'text', value: displayText }],
-      data: { hProperties: { dataWikilink: '' } },
+      data: { hProperties: linkProperties(path, anchor) },
     }
-    if (fullMatch.startsWith('!')) {
-      const path = resolveNotePath?.(target)
-      if (path !== undefined) embeds.set(link, { path, anchor })
-    }
+    if (fullMatch.startsWith('!') && path !== undefined) embeds.set(link, { path, anchor })
     return link
   }
 }

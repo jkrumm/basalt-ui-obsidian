@@ -1,0 +1,13 @@
+/*
+ * A link preview's title line (`link-preview.tsx`). The panel's width (`w-88`, about 22 rem) and its
+ * scroll cap (`max-h-72`, about 18 rem) are static Tailwind classes on the basalt-ui parts that take them.
+ */
+
+.title {
+  margin-bottom: calc(var(--basalt-space) * 2);
+  font-family: var(--basalt-font-mono);
+  font-size: var(--basalt-text-micro);
+  letter-spacing: var(--basalt-tracking-label);
+  text-transform: uppercase;
+  color: var(--basalt-ink-faint);
+}

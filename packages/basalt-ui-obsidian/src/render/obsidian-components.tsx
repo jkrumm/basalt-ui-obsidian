@@ -14,7 +14,8 @@ import type { JSX } from 'react'
 import type { ExtraProps, FenceRenderers } from 'basalt-ui/content'
 import { Callout } from 'basalt-ui/page'
 
-import type { VaultImageFetcher, VaultLinkRenderer } from '../context.js'
+import type { VaultImageFetcher, VaultLinkPreview, VaultLinkRenderer } from '../context.js'
+import { LinkPreview } from './link-preview.js'
 import { MathView } from './math-view.js'
 import { NoteEmbed } from './note-embed.js'
 import classes from './obsidian-components.module.css'
@@ -401,13 +402,32 @@ function decodeBlockFragment(href: string): string {
   return href.replace(BLOCK_FRAGMENT_RE, '#^')
 }
 
-export function createObsidianLinkComponent(renderLink: VaultLinkRenderer) {
+export function createObsidianLinkComponent(
+  renderLink: VaultLinkRenderer,
+  linkPreview: VaultLinkPreview | undefined,
+) {
   return function ObsidianLink({ href, children, node, ...rest }: LinkProps) {
     if (href === undefined) return <span {...rest}>{children}</span>
 
     const isWikilink = node?.properties?.['dataWikilink'] !== undefined
-    if (isWikilink)
-      return renderLink(BLOCK_FRAGMENT_RE.test(href) ? decodeBlockFragment(href) : href, children)
+    if (isWikilink) {
+      const link = renderLink(
+        BLOCK_FRAGMENT_RE.test(href) ? decodeBlockFragment(href) : href,
+        children,
+      )
+      const path = node?.properties?.['dataWikilinkPath']
+      if (linkPreview === undefined || typeof path !== 'string') return link
+      const anchor = node?.properties?.['dataWikilinkAnchor']
+      return (
+        <LinkPreview
+          path={path}
+          anchor={typeof anchor === 'string' ? anchor : undefined}
+          delay={linkPreview.delay}
+        >
+          {link}
+        </LinkPreview>
+      )
+    }
 
     const external = href.startsWith('http://') || href.startsWith('https://')
     return (

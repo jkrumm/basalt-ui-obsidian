@@ -95,6 +95,7 @@ function RootLayout() {
       hrefFor={hrefFor}
       renderLink={renderLink}
       renderIcon={renderVaultIcon}
+      preview
       {...(bookmarks !== undefined && { bookmarks })}
     >
       <AppShell

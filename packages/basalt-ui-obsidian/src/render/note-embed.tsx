@@ -38,6 +38,12 @@ export function EmbedRoot({
   return <EmbedTrailContext value={value}>{children}</EmbedTrailContext>
 }
 
+/** Draws every note embed under it as its title link only: a link preview shows text, not more embeds. */
+export function NoEmbeds({ children }: { readonly children: ReactNode }) {
+  const value = useMemo<EmbedTrail>(() => ({ depth: MAX_EMBED_DEPTH, paths: [] }), [])
+  return <EmbedTrailContext value={value}>{children}</EmbedTrailContext>
+}
+
 export type NoteEmbedProps = {
   /** Vault path of the embedded note. */
   readonly path: string

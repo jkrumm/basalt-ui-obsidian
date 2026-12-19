@@ -68,7 +68,7 @@ client-side navigation.
 Only `index` is required. Without `hrefFor` a note is at `/<slug>`, without
 `renderLink` a link is a plain `<a>`, without `renderIcon` no icon is drawn, and
 without `resolveEmbed` an image embed stays text, and without `fetchImage` an image draws
-straight from its URL.
+straight from its URL. Without `preview` a wikilink is a plain link (see [Hover preview](#hover-preview)).
 
 `fetchImage` is for images the browser's own request cannot authenticate: it gets the image's URL
 (`resolveEmbed`'s result for an embed, the `src` of a relative Markdown image) and the note's path,
@@ -83,6 +83,15 @@ index carries no bodies passes them as `given`:
 `<Backlinks path={note.path} given={[{ from: 'Areas/a.md', context: '…' }]} />`.
 `extractBacklinkContext` from `basalt-ui-obsidian/core` cuts those context lines on
 the server.
+
+## Hover preview
+
+`<VaultProvider preview>` opens a linked note's opening text beside its wikilink: after 400 ms of
+pointer hover (`preview={{ delay: 250 }}` changes it), or at once on keyboard focus. The link still
+navigates, and Escape, blur or leaving the link closes the panel. A touch gets no hover preview. An
+anchored link (`[[Note#Heading]]`) previews that section only. The text is the first block of the
+note and whole blocks after it, kept within 700 characters; an embed inside it draws its title link
+only. Off by default, so a note page does not change until a host turns it on; the demo turns it on.
 
 ## Obsidian syntax
 
