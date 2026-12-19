@@ -34,7 +34,7 @@ export type {
   GraphSimulation,
   VaultGraph,
 } from './graph.js'
-export type { BookmarkMatch } from './bookmarks.js'
+export type { BookmarkMatch } from './bookmark-match.js'
 export type {
   ReadVaultOptions,
   VaultBacklink,

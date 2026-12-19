@@ -168,6 +168,16 @@ describe('addBookmark and removeBookmark', () => {
     expect(items[0].ctime).toBeGreaterThanOrEqual(before)
   })
 
+  test('overlapping writes on one vault all land', async () => {
+    const paths = Array.from({ length: 12 }, (_, i) => `n${i}.md`)
+    await Promise.all(paths.map((path) => addBookmark(root, { type: 'file', path, ctime: 1 })))
+    await Promise.all(paths.slice(0, 4).map((path) => removeBookmark(root, { path })))
+
+    const items = JSON.parse(await readFile(file(), 'utf8')).items
+    expect(items.map((i: { path: string }) => i.path).toSorted()).toEqual(paths.slice(4).toSorted())
+    expect(await readdir(join(root, '.obsidian'))).toEqual(['bookmarks.json'])
+  })
+
   test('removeBookmark finds a bookmark inside a group', async () => {
     await seed(
       JSON.stringify({

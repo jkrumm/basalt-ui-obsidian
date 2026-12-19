@@ -2,21 +2,25 @@
  * `BookmarkStore` — the port behind writable favourites — and `useBookmarks`, the hook every
  * favourites part reads it through.
  *
- * The package never writes a vault itself. A host implements the port over whatever holds its
- * favourites: `addBookmark` / `removeBookmark` from `basalt-ui-obsidian/core` for a vault on disk
+ * The React reader never writes a vault itself. A host implements the port over whatever holds its
+ * favourites: `addBookmark` / `removeBookmark` from `basalt-ui-obsidian/core` (which do write
+ * `.obsidian/bookmarks.json`, on the server that calls them) for a vault on disk
  * (`.obsidian/bookmarks.json`, which Obsidian reads back), a request to its own server, or
  * `localBookmarkStore` for a per-device list. `VaultProvider`'s `bookmarks` prop supplies it;
  * without one the reader is read-only and shows `index.bookmarks`.
  */
 import { useSyncExternalStore } from 'react'
 import { persisted } from 'basalt-ui'
-import type { BookmarkMatch, VaultBookmark } from '../core/index.js'
+import { matchesBookmark, sameBookmarkTarget } from '../core/bookmark-match.js'
+import type { BookmarkMatch } from '../core/bookmark-match.js'
+import type { VaultBookmark } from '../core/index.js'
 import { useVault } from '../context.js'
 
 /**
  * Where favourites live. `read` returns the current list and the SAME array until it changes
  * (React compares snapshots by identity); a store calls every `subscribe`d listener after each
- * change, including one made elsewhere. `add` and `remove` may be async: the list updates when the
+ * change, including one made elsewhere. `add` is idempotent by target (a second `add` of the same
+ * path or query changes nothing). `add` and `remove` may be async: the list updates when the
  * store notifies, not when they resolve. Methods are called detached, so they must not rely on `this`.
  */
 export type BookmarkStore = {
@@ -62,7 +66,11 @@ export function localBookmarkStore(seed: readonly VaultBookmark[]): BookmarkStor
   return {
     read: () => store.get(),
     add: (bookmark) => {
-      store.set((current) => [...current, { ctime: Date.now(), ...bookmark }])
+      store.set((current) =>
+        bookmark.type !== 'group' && containsBookmark(current, bookmark)
+          ? current
+          : [...current, { ctime: Date.now(), ...bookmark }],
+      )
     },
     remove: (match) => {
       store.set((current) => without(current, match))
@@ -71,17 +79,26 @@ export function localBookmarkStore(seed: readonly VaultBookmark[]): BookmarkStor
   }
 }
 
-function without(items: readonly VaultBookmark[], match: BookmarkMatch): readonly VaultBookmark[] {
-  return items.flatMap((item): VaultBookmark[] => {
-    if (item.type === 'group') return [{ ...item, items: without(item.items, match) }]
-    if ('path' in match) {
-      return (item.type === 'file' || item.type === 'folder') && item.path === match.path
-        ? []
-        : [item]
-    }
-    return item.type === 'search' && item.query === match.query ? [] : [item]
-  })
+function containsBookmark(items: readonly VaultBookmark[], bookmark: VaultBookmark): boolean {
+  return items.some((item) =>
+    item.type === 'group'
+      ? containsBookmark(item.items, bookmark)
+      : sameBookmarkTarget(item, bookmark),
+  )
 }
+
+function without(items: readonly VaultBookmark[], match: BookmarkMatch): readonly VaultBookmark[] {
+  return items.flatMap((item): VaultBookmark[] =>
+    item.type === 'group'
+      ? [{ ...item, items: without(item.items, match) }]
+      : matchesBookmark(item, match)
+        ? []
+        : [item],
+  )
+}
+
+/** The paths with a write in flight, per store: a second press on the same star waits for the first. */
+const pendingWrites = new WeakMap<BookmarkStore, Set<string>>()
 
 export function useBookmarks(): UseBookmarks {
   const { index, bookmarks: store } = useVault()
@@ -95,9 +112,15 @@ export function useBookmarks(): UseBookmarks {
     has: (path) => containsFile(items, path),
     toggle: (path) => {
       if (store === undefined) return
-      return containsFile(items, path)
+      const pending = pendingWrites.get(store) ?? new Set<string>()
+      pendingWrites.set(store, pending)
+      if (pending.has(path)) return
+      const write = containsFile(items, path)
         ? store.remove({ path })
         : store.add({ type: 'file', path, ctime: Date.now() })
+      if (write === undefined) return
+      pending.add(path)
+      return write.finally(() => pending.delete(path))
     },
   }
 }

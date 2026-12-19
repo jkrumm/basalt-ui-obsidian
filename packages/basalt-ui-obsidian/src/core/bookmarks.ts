@@ -5,7 +5,9 @@
  * rather than failing the vault read.
  */
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
+import { matchesBookmark, sameBookmarkTarget } from './bookmark-match.js'
+import type { BookmarkMatch } from './bookmark-match.js'
 import type { VaultBookmark } from './types.js'
 
 /**
@@ -77,20 +79,10 @@ export async function readBookmarks(dir: string): Promise<readonly VaultBookmark
   }
 }
 
-/** Which bookmark `removeBookmark` takes out: a `file` or `folder` by its `path`, a `search` by its `query`. */
-export type BookmarkMatch = { readonly path: string } | { readonly query: string }
-
 type RawEntry = Record<string, unknown>
 
 function isRawEntry(value: unknown): value is RawEntry {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
-}
-
-function matches(entry: RawEntry, match: BookmarkMatch): boolean {
-  if ('path' in match) {
-    return (entry['type'] === 'file' || entry['type'] === 'folder') && entry['path'] === match.path
-  }
-  return entry['type'] === 'search' && entry['query'] === match.query
 }
 
 /** Drops every match from `items`, groups included, editing the arrays in place. Entries this
@@ -100,7 +92,7 @@ function prune(items: unknown[], match: BookmarkMatch): boolean {
   for (let i = items.length - 1; i >= 0; i--) {
     const item = items[i]
     if (!isRawEntry(item)) continue
-    if (matches(item, match)) {
+    if (matchesBookmark(item, match)) {
       items.splice(i, 1)
       removed = true
     } else if (Array.isArray(item['items']) && prune(item['items'], match)) {
@@ -156,20 +148,38 @@ async function writeRaw(dir: string, { doc, indent, newline }: RawFile): Promise
   }
 }
 
+/** The write queue per vault directory: a read-modify-write of the file runs after the one before it. */
+const writeQueues = new Map<string, Promise<unknown>>()
+
+function serialised<T>(dir: string, task: () => Promise<T>): Promise<T> {
+  const key = resolve(dir)
+  const run = (writeQueues.get(key) ?? Promise.resolve()).then(task)
+  const tail = run.catch(() => undefined)
+  writeQueues.set(key, tail)
+  void tail.then(() => {
+    if (writeQueues.get(key) === tail) writeQueues.delete(key)
+  })
+  return run
+}
+
 /**
  * Appends `bookmark` to `<dir>/.obsidian/bookmarks.json`, creating the file as `{"items":[…]}` when
  * it is absent. It edits the raw JSON, not the parsed list ({@link readBookmarks} drops what it does
  * not know), so every unknown key and entry stays, and the file keeps its indent. A bookmark without
  * a `ctime` gets `Date.now()`. Resolves `false`, writing nothing, when a bookmark of the same
  * `path` or `query` is already there at any depth. Throws on a file that is not a JSON object.
+ * Calls for one directory run one after the other within this process; another process editing the
+ * same file (Obsidian itself) is not locked out.
  */
-export async function addBookmark(dir: string, bookmark: VaultBookmark): Promise<boolean> {
-  const file = await readRaw(dir)
-  const items = (file.doc['items'] ??= []) as unknown[]
-  if (bookmark.type !== 'group' && has(items, bookmark)) return false
-  items.push({ ctime: Date.now(), ...bookmark })
-  await writeRaw(dir, file)
-  return true
+export function addBookmark(dir: string, bookmark: VaultBookmark): Promise<boolean> {
+  return serialised(dir, async () => {
+    const file = await readRaw(dir)
+    const items = (file.doc['items'] ??= []) as unknown[]
+    if (bookmark.type !== 'group' && has(items, bookmark)) return false
+    items.push({ ctime: Date.now(), ...bookmark })
+    await writeRaw(dir, file)
+    return true
+  })
 }
 
 /** True when `items`, groups included, holds an entry of `bookmark`'s type and target. */
@@ -177,10 +187,7 @@ function has(items: readonly unknown[], bookmark: VaultBookmark): boolean {
   return items.some(
     (item) =>
       isRawEntry(item) &&
-      ((item['type'] === bookmark.type &&
-        (bookmark.type === 'search'
-          ? item['query'] === bookmark.query
-          : bookmark.type !== 'group' && item['path'] === bookmark.path)) ||
+      (sameBookmarkTarget(item, bookmark) ||
         (Array.isArray(item['items']) && has(item['items'], bookmark))),
   )
 }
@@ -190,10 +197,12 @@ function has(items: readonly unknown[], bookmark: VaultBookmark): boolean {
  * included, and keeps everything else as it is. Resolves `false`, writing nothing, when the file is
  * absent or holds no such bookmark. Throws on a file that is not a JSON object.
  */
-export async function removeBookmark(dir: string, match: BookmarkMatch): Promise<boolean> {
-  const file = await readRaw(dir)
-  const items = file.doc['items']
-  if (!Array.isArray(items) || !prune(items, match)) return false
-  await writeRaw(dir, file)
-  return true
+export function removeBookmark(dir: string, match: BookmarkMatch): Promise<boolean> {
+  return serialised(dir, async () => {
+    const file = await readRaw(dir)
+    const items = file.doc['items']
+    if (!Array.isArray(items) || !prune(items, match)) return false
+    await writeRaw(dir, file)
+    return true
+  })
 }

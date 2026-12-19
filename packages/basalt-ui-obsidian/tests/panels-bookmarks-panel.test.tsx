@@ -168,6 +168,29 @@ describe('favourites behind a BookmarkStore', () => {
     expect(screen.queryByText('Alpha')).toBeNull()
   })
 
+  test('a second press while an async add is pending does not add twice', async () => {
+    const base = memoryStore([])
+    let release: () => void = () => {}
+    const gate = new Promise<void>((resolve) => (release = resolve))
+    let adds = 0
+    renderWithStore({
+      ...base,
+      add: async (bookmark) => {
+        adds += 1
+        await gate
+        await base.add(bookmark)
+      },
+    })
+
+    const star = screen.getByRole('button', { name: 'Add to favourites' })
+    fireEvent.click(star)
+    fireEvent.click(star)
+    release()
+    await screen.findAllByRole('button', { name: 'Remove from favourites' })
+
+    expect(adds).toBe(1)
+  })
+
   test('without a store no button is drawn', () => {
     const alpha = note('a.md', 'Alpha')
     render(
