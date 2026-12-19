@@ -20,13 +20,10 @@ jobs:
       - run: bun run build
       - run: bun run fmt:check
       - run: bun run lint:basalt
-      # The demo's typecheck builds it against a throwaway one-note vault first (`vaultData()` has no
-      # default VAULT_DIR on purpose — a hardcoded path leaks a username and, on a fresh clone, would
-      # silently read whatever happens to sit there) to write the gitignored route tree `tsc` reads.
+      # The demo's typecheck builds it against a throwaway one-note vault first, to write the
+      # gitignored route tree `tsc` reads.
       - run: bun run typecheck
       - run: bun run test
-      # Building the demo is also a stronger gate than typechecking it.
-      - run: |
-          mkdir -p /tmp/ci-vault
-          printf '# CI\n\nA note.\n' > /tmp/ci-vault/note.md
-      - run: VAULT_DIR=/tmp/ci-vault bun --filter @basalt-ui-obsidian/demo build
+      # Building the demo is also a stronger gate than typechecking it; with no VAULT_DIR it builds
+      # the repo's own sample-vault/.
+      - run: bun --filter @basalt-ui-obsidian/demo build

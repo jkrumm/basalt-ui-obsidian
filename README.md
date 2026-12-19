@@ -19,7 +19,8 @@ the remark plugins, the MiniSearch index; zero React, zero DOM).
   their own and drive basalt-ui's `<Markdown>` through the two seams that
   component already has, `remarkPlugins` and per-element `components`.
 - **[`apps/demo`](https://github.com/jkrumm/basalt-ui-obsidian/tree/master/apps/demo)** — an offline-first PWA that reads a vault at
-  build time and serves it. Point it at your own:
+  build time and serves it. `bun run dev` shows the authored
+  `sample-vault/` of this repo; point `VAULT_DIR` at your own:
 
   ```bash
   VAULT_DIR=/path/to/your/vault bun run dev

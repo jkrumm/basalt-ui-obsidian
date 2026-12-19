@@ -3,12 +3,14 @@
 
 DEMO_DIR := apps/demo
 DIST     := $(DEMO_DIR)/dist
-VAULT_DIR ?= $(HOME)/SourceRoot/brain
+# local.mk (untracked) lets a host point VAULT_DIR at its own vault; it comes first so its value wins.
+-include local.mk
+VAULT_DIR ?= $(CURDIR)/sample-vault
 
 help: ## Show targets
 	@awk 'BEGIN{FS=":.*##"; printf "Targets:\n"} /^[a-zA-Z_-]+:.*##/ {printf "  \033[36m%-10s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
-build: ## Build the workspace packages + the demo static site against VAULT_DIR (default ~/SourceRoot/brain; override with VAULT_DIR=<path> make build). Writes dist/build-id.txt, the fingerprint `verify` asserts against.
+build: ## Build the workspace packages + the demo static site against VAULT_DIR (default: the sample-vault/ in this repo; set VAULT_DIR in an untracked local.mk or on the command line to build your own). Writes dist/build-id.txt, the fingerprint `verify` asserts against.
 	bun install --frozen-lockfile
 	bun run build
 	cd $(DEMO_DIR) && VAULT_DIR="$(VAULT_DIR)" bun run build

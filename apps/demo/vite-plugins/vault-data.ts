@@ -10,14 +10,18 @@
  *
  * Dev: served from an in-memory middleware. Build: emitted via `generateBundle`.
  *
+ * Which vault: `vaultDir` option, else the `VAULT_DIR` env var, else the authored `sample-vault/`
+ * at the repo root, so a fresh clone builds and serves a demo with nothing configured.
+ *
  * Invalidation: the vault is read once per plugin instance and cached for its lifetime. Vite
  * creates a fresh plugin instance every time the dev server (re)starts, so a restart re-reads the
  * vault from disk — that is the "invalidate on restart" story. There is no file watcher: watching
- * ~110 markdown files for a personal vault that changes a few times a day isn't worth the
+ * hundreds of markdown files for a personal vault that changes a few times a day isn't worth the
  * complexity here, and a `readVault` pass is cheap enough (~750 KB of markdown) that "restart to
  * refresh" is the right tradeoff for a demo app.
  */
 import { execFile } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import { readVault } from 'basalt-ui-obsidian/core'
 import {
@@ -29,12 +33,9 @@ import type { Plugin } from 'vite'
 
 const execFileAsync = promisify(execFile)
 
-// Deliberately no default. A hardcoded absolute path leaks a username and directory layout into
-// git (see rules/security.md), and on a fresh clone it would silently read whatever happens to sit
-// at that path instead of failing. Point `VAULT_DIR` at your own vault.
-const VAULT_DIR_HELP =
-  'No vault directory configured. Set VAULT_DIR (e.g. `VAULT_DIR=~/MyVault bun run dev`) or pass ' +
-  '`vaultDir` to the vaultData() plugin.'
+// The authored sample vault in this repo. A relative URL, never an absolute path: a hardcoded path
+// leaks a username and directory layout into git (see rules/security.md).
+const SAMPLE_VAULT_DIR = fileURLToPath(new URL('../../../sample-vault', import.meta.url))
 
 const VAULT_ASSET_NAME = 'vault.json'
 const SEARCH_ASSET_NAME = 'search-index.json'
@@ -62,6 +63,9 @@ const GIT_TIMESTAMP_LINE = /^\d{9,}$/
  * matters: the default escapes non-ASCII bytes (`Ernährungsplan.md` comes back as
  * `"Ern\303\244hrungsplan.md"`), which would silently miss every umlaut note in this vault.
  *
+ * `--relative` makes paths relative to `vaultDir` (git otherwise prints them from the repo root), so a
+ * vault that is a subfolder of a repo — the sample vault — still matches its note paths.
+ *
  * Not a concern of `basalt-ui-obsidian/core` — nothing there assumes a vault is a git repo, and this app's
  * one is. A non-repo (or no `git`) yields an empty map and every note keeps its filesystem mtime.
  */
@@ -77,6 +81,7 @@ async function gitEditTimes(vaultDir: string): Promise<ReadonlyMap<string, numbe
         'core.quotePath=false',
         'log',
         '--no-merges',
+        '--relative',
         '--name-only',
         '--pretty=format:%ct',
       ],
@@ -119,16 +124,14 @@ async function loadVaultData(vaultDir: string): Promise<VaultData> {
 }
 
 export type VaultDataOptions = {
-  /** Vault directory to read. Falls back to the `VAULT_DIR` env var; one of the two is required. */
+  /** Vault directory to read. Falls back to the `VAULT_DIR` env var, then to the repo's `sample-vault/`. */
   vaultDir?: string
 }
 
 export function vaultData(options: VaultDataOptions = {}): Plugin {
   const configured = options.vaultDir ?? process.env['VAULT_DIR']
-  if (configured === undefined || configured === '') throw new Error(VAULT_DIR_HELP)
-  // Re-declared with an explicit type rather than relying on the narrowing above: `getData` below
-  // is a hoisted function declaration, and TS will not carry a narrowing into one.
-  const vaultDir: string = configured
+  const vaultDir: string =
+    configured === undefined || configured === '' ? SAMPLE_VAULT_DIR : configured
 
   // Lazy + memoized per plugin instance — see the module doc's invalidation note.
   let dataPromise: Promise<VaultData> | undefined
