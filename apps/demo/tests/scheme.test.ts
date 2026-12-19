@@ -1,5 +1,5 @@
 /**
- * The demo follows the system colour scheme. Source-text checks, as `tests/core/boundary.test.ts`
+ * The demo follows the system colour scheme. Source-text checks, as `packages/basalt-ui-obsidian/tests/core/boundary.test.ts`
  * does for its rule: the scheme is set once in `src/main.tsx`, and the iOS status bar in
  * `vite.config.ts` must not be the light-on-dark style that assumes a dark page.
  */
