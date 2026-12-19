@@ -1,0 +1,32 @@
+{
+  "items": [
+    {
+      "type": "group",
+      "ctime": 1765000000000,
+      "title": "Start here",
+      "items": [
+        {
+          "type": "file",
+          "ctime": 1765000001000,
+          "path": "Projects/Garden Shed.md"
+        },
+        {
+          "type": "file",
+          "ctime": 1765000002000,
+          "path": "Areas/Health/Sleep.md"
+        },
+        {
+          "type": "file",
+          "ctime": 1765000003000,
+          "path": "Resources/Reading List.md"
+        },
+        {
+          "type": "search",
+          "ctime": 1765000004000,
+          "title": "Garden notes",
+          "query": "tag:#home/garden"
+        }
+      ]
+    }
+  ]
+}
