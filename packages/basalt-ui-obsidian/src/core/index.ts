@@ -9,7 +9,7 @@
  * `tests/core/boundary.test.ts` fails when one does.
  */
 export { readVault } from './vault-reader.js'
-export { readBookmarks } from './bookmarks.js'
+export { addBookmark, readBookmarks, removeBookmark } from './bookmarks.js'
 export { extractBacklinkContext } from './backlink-context.js'
 export { resolveLinkPath } from './links.js'
 export { slugify } from './slug.js'
@@ -34,6 +34,7 @@ export type {
   GraphSimulation,
   VaultGraph,
 } from './graph.js'
+export type { BookmarkMatch } from './bookmarks.js'
 export type {
   ReadVaultOptions,
   VaultBacklink,

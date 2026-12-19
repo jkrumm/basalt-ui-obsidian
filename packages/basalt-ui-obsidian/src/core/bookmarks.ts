@@ -4,7 +4,7 @@
  * file, malformed JSON, or a shape this package doesn't recognize all degrade to an empty result
  * rather than failing the vault read.
  */
-import { readFile } from 'node:fs/promises'
+import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { VaultBookmark } from './types.js'
 
@@ -75,4 +75,125 @@ export async function readBookmarks(dir: string): Promise<readonly VaultBookmark
   } catch {
     return []
   }
+}
+
+/** Which bookmark `removeBookmark` takes out: a `file` or `folder` by its `path`, a `search` by its `query`. */
+export type BookmarkMatch = { readonly path: string } | { readonly query: string }
+
+type RawEntry = Record<string, unknown>
+
+function isRawEntry(value: unknown): value is RawEntry {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+}
+
+function matches(entry: RawEntry, match: BookmarkMatch): boolean {
+  if ('path' in match) {
+    return (entry['type'] === 'file' || entry['type'] === 'folder') && entry['path'] === match.path
+  }
+  return entry['type'] === 'search' && entry['query'] === match.query
+}
+
+/** Drops every match from `items`, groups included, editing the arrays in place. Entries this
+ * package does not know are never touched, so a rewrite keeps them. */
+function prune(items: unknown[], match: BookmarkMatch): boolean {
+  let removed = false
+  for (let i = items.length - 1; i >= 0; i--) {
+    const item = items[i]
+    if (!isRawEntry(item)) continue
+    if (matches(item, match)) {
+      items.splice(i, 1)
+      removed = true
+    } else if (Array.isArray(item['items']) && prune(item['items'], match)) {
+      removed = true
+    }
+  }
+  return removed
+}
+
+/** The file's own indent: the leading whitespace of its first indented line; a tab when it has none. */
+function indentOf(raw: string): string {
+  return /^([ \t]+)\S/m.exec(raw)?.[1] ?? '\t'
+}
+
+type RawFile = { readonly doc: RawEntry; readonly indent: string; readonly newline: boolean }
+
+/** Reads the raw JSON for a rewrite. A missing file is an empty document; a file that is not a JSON
+ * object throws, so a rewrite never replaces something it could not read. */
+async function readRaw(dir: string): Promise<RawFile> {
+  let raw: string
+  try {
+    raw = await readFile(join(dir, '.obsidian', 'bookmarks.json'), 'utf8')
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+      return { doc: { items: [] }, indent: '\t', newline: false }
+    }
+    throw error
+  }
+  const doc: unknown = JSON.parse(raw)
+  if (!isRawEntry(doc)) throw new Error('.obsidian/bookmarks.json is not a JSON object')
+  if (doc['items'] !== undefined && !Array.isArray(doc['items'])) {
+    throw new Error('.obsidian/bookmarks.json has an items value that is not an array')
+  }
+  return { doc, indent: indentOf(raw), newline: raw.endsWith('\n') }
+}
+
+/** Writes through a temp file in the same directory and renames it over the target, so a reader
+ * sees the old file or the new one and a failed write leaves no partial file. */
+async function writeRaw(dir: string, { doc, indent, newline }: RawFile): Promise<void> {
+  const folder = join(dir, '.obsidian')
+  const target = join(folder, 'bookmarks.json')
+  const temp = join(
+    folder,
+    `bookmarks.json.${Date.now()}.${Math.random().toString(36).slice(2)}.tmp`,
+  )
+  await mkdir(folder, { recursive: true })
+  try {
+    await writeFile(temp, JSON.stringify(doc, null, indent) + (newline ? '\n' : ''), 'utf8')
+    await rename(temp, target)
+  } catch (error) {
+    await rm(temp, { force: true })
+    throw error
+  }
+}
+
+/**
+ * Appends `bookmark` to `<dir>/.obsidian/bookmarks.json`, creating the file as `{"items":[…]}` when
+ * it is absent. It edits the raw JSON, not the parsed list ({@link readBookmarks} drops what it does
+ * not know), so every unknown key and entry stays, and the file keeps its indent. A bookmark without
+ * a `ctime` gets `Date.now()`. Resolves `false`, writing nothing, when a bookmark of the same
+ * `path` or `query` is already there at any depth. Throws on a file that is not a JSON object.
+ */
+export async function addBookmark(dir: string, bookmark: VaultBookmark): Promise<boolean> {
+  const file = await readRaw(dir)
+  const items = (file.doc['items'] ??= []) as unknown[]
+  if (bookmark.type !== 'group' && has(items, bookmark)) return false
+  items.push({ ctime: Date.now(), ...bookmark })
+  await writeRaw(dir, file)
+  return true
+}
+
+/** True when `items`, groups included, holds an entry of `bookmark`'s type and target. */
+function has(items: readonly unknown[], bookmark: VaultBookmark): boolean {
+  return items.some(
+    (item) =>
+      isRawEntry(item) &&
+      ((item['type'] === bookmark.type &&
+        (bookmark.type === 'search'
+          ? item['query'] === bookmark.query
+          : bookmark.type !== 'group' && item['path'] === bookmark.path)) ||
+        (Array.isArray(item['items']) && has(item['items'], bookmark))),
+  )
+}
+
+/**
+ * Removes every bookmark `match` names from `<dir>/.obsidian/bookmarks.json`, one inside a group
+ * included, and keeps everything else as it is. Resolves `false`, writing nothing, when the file is
+ * absent or holds no such bookmark. Throws on a file that is not a JSON object.
+ */
+export async function removeBookmark(dir: string, match: BookmarkMatch): Promise<boolean> {
+  const file = await readRaw(dir)
+  const items = file.doc['items']
+  if (!Array.isArray(items) || !prune(items, match)) return false
+  await writeRaw(dir, file)
+  return true
 }
