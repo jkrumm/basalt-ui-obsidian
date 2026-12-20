@@ -22,6 +22,8 @@ import { Pressable } from 'basalt-ui/ui/button'
 import { ScrollArea } from 'basalt-ui/ui/scroll-area'
 import { graphFolders, localGraph, neighboursOf, nodeRadius, simulateGraph } from '../core/graph.js'
 import type { GraphForces, GraphNode, VaultGraph as VaultGraphData } from '../core/graph.js'
+import dots from './folder-dot.module.css'
+import { FOLDER_TONES, folderTone } from './folder-tone.js'
 import classes from './vault-graph.module.css'
 import {
   claimLabel,
@@ -86,7 +88,7 @@ export type VaultGraphProps = {
 }
 
 /** Token names, resolved to the browser's colour strings at paint time. */
-const CHART_TOKENS = [1, 2, 3, 4, 5].map((n) => `--basalt-chart-${n}`)
+const CHART_TOKENS = Array.from({ length: FOLDER_TONES }, (_, i) => `--basalt-chart-${i + 1}`)
 
 type Palette = {
   readonly folder: readonly string[]
@@ -170,13 +172,6 @@ const LABEL_ROOM = 24
 const LABEL_GAP = 4
 /** How many of the busiest notes are named while nothing is pointed at. */
 const NAMED_HUBS = 6
-
-/** Which chart colour `folder` is dealt in `folders`; `undefined` for the vault root (the faint ink). */
-function colourSlot(folders: readonly string[], folder: string): number | undefined {
-  if (folder === '') return undefined
-  const dealt = folders.filter((f) => f !== '').indexOf(folder)
-  return dealt === -1 ? undefined : dealt % CHART_TOKENS.length
-}
 
 function clip(title: string): string {
   return title.length > TITLE_MAX ? `${title.slice(0, TITLE_MAX - 1)}…` : title
@@ -346,8 +341,8 @@ export function VaultGraph({
       active === -1 ? marked === undefined || marked.has(i) : i === active || lit?.has(i) === true
 
     const colourOf = (node: GraphNode): string => {
-      const slot = colourSlot(folders, node.folder)
-      return (slot === undefined ? undefined : palette.folder[slot]) ?? palette.inkFaint
+      const tone = folderTone(folders, node.folder)
+      return (tone === undefined ? undefined : palette.folder[tone - 1]) ?? palette.inkFaint
     }
 
     // Links: the dimmed ones first, so a lit link lies on top.
@@ -719,7 +714,8 @@ export function VaultGraph({
       {key.length > 1 && (
         <ul className={classes.key} aria-label="Folder colours">
           {key.map((folder) => (
-            <li key={folder} data-colour={colourSlot(folders, folder) ?? 'root'}>
+            <li key={folder}>
+              <span className={dots.dot} data-tone={folderTone(folders, folder)} aria-hidden />
               {folder === '' ? 'Vault root' : folder}
             </li>
           ))}

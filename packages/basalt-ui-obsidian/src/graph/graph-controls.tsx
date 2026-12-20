@@ -26,6 +26,8 @@ import { Slider } from 'basalt-ui/ui/slider'
 import { filterGraph, findNodes, graphFolders } from '../core/graph.js'
 import type { VaultGraph } from '../core/graph.js'
 import type { VaultGraphProps } from './vault-graph.js'
+import dots from './folder-dot.module.css'
+import { folderTone } from './folder-tone.js'
 import classes from './graph-controls.module.css'
 
 /** Every choice of the panel. */
@@ -203,7 +205,6 @@ export function GraphControls({
 }: GraphControlsProps) {
   const { options, change, reset } = controls
   const order = graphFolders(graph, folders)
-  const dealt = order.filter((folder) => folder !== '')
   const tags = tagsOf(graph)
   const hidden = new Set(options.hiddenFolders)
 
@@ -224,7 +225,6 @@ export function GraphControls({
           <Heading level={3}>Folders</Heading>
           <ScrollArea className={classes.list}>
             {order.map((folder) => {
-              const slot = dealt.indexOf(folder)
               return (
                 <label key={folder} className={classes.row}>
                   <Checkbox
@@ -233,11 +233,7 @@ export function GraphControls({
                       change({ hiddenFolders: toggled(options.hiddenFolders, folder, !on) })
                     }
                   />
-                  <span
-                    className={classes.dot}
-                    data-tone={folder === '' ? 'root' : (slot % 5) + 1}
-                    aria-hidden
-                  />
+                  <span className={dots.dot} data-tone={folderTone(order, folder)} aria-hidden />
                   <span>{folder === '' ? 'Vault root' : folder}</span>
                 </label>
               )

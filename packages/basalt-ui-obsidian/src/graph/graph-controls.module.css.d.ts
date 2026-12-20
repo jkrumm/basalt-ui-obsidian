@@ -6,7 +6,6 @@ declare const classes: {
   readonly section: string
   readonly list: string
   readonly row: string
-  readonly dot: string
   readonly setting: string
   readonly settingLabel: string
 }

@@ -35,42 +35,6 @@
   gap: calc(var(--basalt-space) * 1.5);
 }
 
-.key li::before {
-  content: '';
-  width: calc(var(--basalt-space) * 2);
-  height: calc(var(--basalt-space) * 2);
-  border-radius: 50%;
-  background-color: var(--basalt-ink-faint);
-}
-
-.key li[data-colour='0']::before {
-  background-color: var(--basalt-chart-1);
-}
-
-.key li[data-colour='1']::before {
-  background-color: var(--basalt-chart-2);
-}
-
-.key li[data-colour='2']::before {
-  background-color: var(--basalt-chart-3);
-}
-
-.key li[data-colour='3']::before {
-  background-color: var(--basalt-chart-4);
-}
-
-.key li[data-colour='4']::before {
-  background-color: var(--basalt-chart-5);
-}
-
-.canvas[data-hover='true'] {
-  cursor: pointer;
-}
-
-.canvas[data-panning='true'] {
-  cursor: grabbing;
-}
-
 /*
  * The neighbour list is the keyboard route into the picture. Clipped to nothing until a control in it
  * has focus, then a small panel in the corner: it is always in the tab order, never in the way.
