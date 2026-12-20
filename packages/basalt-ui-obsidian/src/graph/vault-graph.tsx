@@ -466,7 +466,7 @@ export function VaultGraph({
       const required = named && !hubs.has(i)
       const box =
         spots.find((spot) => clear(spot) && claimLabel(taken, spot)) ??
-        (required ? (spots.find((spot) => claimLabel(taken, spot)) ?? spots[0]) : undefined)
+        (required ? spots.find((spot) => claimLabel(taken, spot)) : undefined)
       if (box === undefined) continue
       const x = box.x + w / 2
       ctx.globalAlpha = named ? 1 : fade

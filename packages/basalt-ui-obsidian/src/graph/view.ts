@@ -144,6 +144,9 @@ export function labelSpots(
     { x: at.x - d - w, y: at.y + d, w, h },
     { x: at.x + d, y: at.y - d - h, w, h },
     { x: at.x - d - w, y: at.y - d - h, w, h },
+    // One line further out, for a title that found no room beside the dot.
+    { ...under, y: under.y + h },
+    { ...under, y: over - h },
   ]
 }
 
