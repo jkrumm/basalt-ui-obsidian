@@ -151,8 +151,11 @@ const TITLE_GAP = 4
 const TITLE_ROUNDS = 6
 /** Pixels a leader line keeps from every other dot, so it does not read as a link to one. */
 const LEADER_ROOM = 4
-/** The most leader lines in one picture: more would read as links, and each costs a search. */
-const MAX_LEADERS = 8
+/**
+ * How many titles are searched for a leader spot in one picture: a search scans every dot many times,
+ * and a hovered hub of a large vault names a hundred neighbours. Covers the hubs named at rest.
+ */
+const MAX_LEADER_SEARCHES = 16
 
 /** Pixels between a title's rectangle and the rim of a dot; negative where it covers the dot. */
 export function clearance(box: LabelBox, dot: ScreenDot): number {
@@ -161,10 +164,15 @@ export function clearance(box: LabelBox, dot: ScreenDot): number {
   return Math.hypot(dx, dy) - dot.r
 }
 
+/** True where no title holds `spot`, `TITLE_GAP` kept above and below it. */
+function isFree(taken: readonly LabelBox[], spot: LabelBox): boolean {
+  const spaced = { ...spot, y: spot.y - TITLE_GAP, h: spot.h + 2 * TITLE_GAP }
+  return !taken.some((held) => overlaps(spaced, held))
+}
+
 /** `claimLabel` with `TITLE_GAP` kept above and below. */
 function claimSpaced(taken: LabelBox[], spot: LabelBox): boolean {
-  const spaced = { ...spot, y: spot.y - TITLE_GAP, h: spot.h + 2 * TITLE_GAP }
-  if (taken.some((held) => overlaps(spaced, held))) return false
+  if (!isFree(taken, spot)) return false
   taken.push(spot)
   return true
 }
@@ -202,15 +210,21 @@ export function placeTitles(
   box: { readonly width: number; readonly height: number; readonly line: number },
 ): (PlacedTitle | undefined)[] {
   const candidates = wanted.map((title) => spotsFor(dots[title.dot], title, box))
-  // Which of them read as the title's own, judged once for all rounds.
-  const own = wanted.map((title, i) =>
-    (candidates[i] ?? []).filter((spot) => readsAsOwn(dots, title.dot, spot)),
-  )
+  // Judging a spot scans every dot, so only a spot no title holds is judged, and once for all rounds.
+  const judged = new Map<LabelBox, boolean>()
+  const reads = (own: number, spot: LabelBox) => {
+    const known = judged.get(spot) ?? readsAsOwn(dots, own, spot)
+    judged.set(spot, known)
+    return known
+  }
   const attempt = (order: readonly number[]) => {
     const taken: LabelBox[] = []
     const placed: (PlacedTitle | undefined)[] = wanted.map(() => undefined)
     for (const i of order) {
-      placed[i] = own[i]?.find((spot) => claimSpaced(taken, spot))
+      const own = wanted[i]?.dot ?? -1
+      placed[i] = candidates[i]?.find(
+        (spot) => isFree(taken, spot) && reads(own, spot) && claimSpaced(taken, spot),
+      )
     }
     const missed = order.filter((i) => wanted[i]?.must === true && placed[i] === undefined)
     return { taken, placed, missed }
@@ -227,19 +241,34 @@ export function placeTitles(
     if (next.missed.length < best.missed.length) best = next
   }
 
-  let leaders = 0
+  let searches = 0
   wanted.forEach((title, i) => {
     if (!title.named || best.placed[i] !== undefined) return
-    const leader = leaders < MAX_LEADERS ? leaderSpot(dots, title, box, best.taken) : undefined
-    if (leader !== undefined) leaders++
+    const leader =
+      searches++ < MAX_LEADER_SEARCHES ? leaderSpot(dots, title, box, best.taken) : undefined
     best.placed[i] = leader
     if (leader !== undefined || !title.must) return
-    best.placed[i] = candidates[i]
-      ?.map((spot) => ({ spot, room: roomAround(dots, title.dot, spot) }))
-      .toSorted((a, b) => b.room - a.room)
-      .find(({ spot }) => claimLabel(best.taken, spot))?.spot
+    best.placed[i] = roomiest(dots, title.dot, candidates[i] ?? [], best.taken)
   })
   return best.placed
+}
+
+/** The spot farthest from the other dots that no title holds, claimed in `taken`. */
+function roomiest(
+  dots: readonly (ScreenDot | undefined)[],
+  own: number,
+  spots: readonly PlacedTitle[],
+  taken: LabelBox[],
+): PlacedTitle | undefined {
+  let best: PlacedTitle | undefined
+  let most = -Infinity
+  for (const spot of spots) {
+    if (taken.some((held) => overlaps(spot, held))) continue
+    const room = roomAround(dots, own, spot, most)
+    if (room > most) [best, most] = [spot, room]
+  }
+  if (best !== undefined) taken.push(best)
+  return best
 }
 
 /** How far past its dot's rim a title on a leader line may sit, nearest first. */
