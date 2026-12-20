@@ -8,4 +8,4 @@ trap 'rm -rf "$tmp"' EXIT
 mkdir "$tmp/vault"
 printf '# Typegen\n\nA note.\n' > "$tmp/vault/note.md"
 VAULT_DIR="$tmp/vault" vite build --logLevel error --outDir "$tmp/dist" --emptyOutDir
-tsc --noEmit
+bun check --no-script

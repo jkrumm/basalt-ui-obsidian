@@ -10,9 +10,9 @@ The basalt-ui managed block (stack, precedence, local-bin rule) sits at the end 
 
 ## Validate
 
-`make check` runs `make typegen`, then `bun run pre`: `fmt:check` (oxfmt), `lint:basalt` (`oxlint .`
+`make check` runs `make typegen`, then `bun run pre`: `fmt:check` (`bun fmt`), `lint:basalt` (`bun lint`
 plus `basalt-ui lint`, `doctor` and `sync --check` from the local bin; after a `basalt-ui` bump run
-`./node_modules/.bin/basalt-ui sync`), `typecheck` (`tsc --noEmit` per workspace) and
+`./node_modules/.bin/basalt-ui sync`), `typecheck` (`bun check` per workspace) and
 `test` (`bun test`). It writes no vault, and exits non-zero on the first
 failure. Not covered: `make build` (writes `apps/demo/dist/`) and `make verify` (asserts the served
 bundle); neither is validation.
