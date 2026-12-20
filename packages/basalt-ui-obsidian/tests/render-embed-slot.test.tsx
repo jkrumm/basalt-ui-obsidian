@@ -95,6 +95,13 @@ describe('a plain link to an attachment', () => {
     expect(links(container)).toEqual([['/draw/Drawings/drawing.excalidraw', 'drawing.excalidraw']])
   })
 
+  test('an image embed with no URL to draw from links to the hrefForFile page', () => {
+    const container = draw('Notes/image.md', { hrefForFile: (path) => `/draw/${path}` })
+
+    expect(container.querySelector('img')).toBeNull()
+    expect(links(container)).toEqual([['/draw/Drawings/photo.png', 'photo.png']])
+  })
+
   test('the chip of a file embed links to the hrefForFile page', () => {
     const container = draw('Notes/a.md', { hrefForFile: (path) => `/draw/${path}` })
 

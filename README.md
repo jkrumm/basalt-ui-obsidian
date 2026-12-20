@@ -77,7 +77,7 @@ The host app has to provide two things:
 
 Only `index` is required. Without `hrefFor` a note is at `/<slug>`, without
 `renderLink` a link is a plain `<a>`, without `renderIcon` no icon is drawn, and
-without `resolveEmbed` an image embed is no image, and without `fetchImage` an image draws
+without `resolveEmbed` no embed draws as an image, and without `fetchImage` an image draws
 straight from its URL. Without `preview` a wikilink is a plain link (see [Hover preview](#hover-preview)).
 
 `fetchImage` is for images the browser's own request cannot authenticate: it gets the image's URL
@@ -119,8 +119,10 @@ drawing or PDF viewer, the host does:
 
 `size` is the `|300x200` of the embed (`|300` gives a width only), `anchor` the text after `#`. The
 embed is inline (a `span`): keep the returned node valid inside a paragraph. Without `renderEmbed` it is
-a chip with the file name, a link when `hrefForFile` or `resolveEmbed` returns a URL. Image embeds stay on
-`resolveEmbed`. It is not called inside a link preview, which shows the chip. Keep `renderEmbed` stable: a new identity re-renders every note body.
+a chip with the file name, a link when `hrefForFile` or `resolveEmbed` returns a URL. `renderEmbed` is not
+called inside a link preview, which shows the chip. Keep it stable: a new identity re-renders every note
+body. An image embed is drawn from `resolveEmbed`; where that gives no URL, it is a link to
+`hrefForFile`'s page, else text.
 
 `graphOf(index, { attachments: ['.excalidraw'] })` gives each attachment of a listed extension that a
 note links or embeds a node (`kind: 'attachment'`, the file name as its title) and an edge from every
