@@ -19,7 +19,8 @@
   z-index: 1;
 }
 
-/* On a note the graph has the reading column, so it takes the height to fill it. */
+/* On a note the graph has the reading column, so it takes the height to fill it: tall enough for the
+   neighbours' titles to stand beside their own dots, also on a phone. */
 .note {
-  height: calc(var(--basalt-space) * 120);
+  height: min(calc(var(--basalt-space) * 180), 86dvh);
 }

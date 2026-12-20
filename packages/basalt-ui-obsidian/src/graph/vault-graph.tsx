@@ -26,19 +26,18 @@ import dots from './folder-dot.module.css'
 import { FOLDER_TONES, folderTone } from './folder-tone.js'
 import classes from './vault-graph.module.css'
 import {
-  claimLabel,
-  clampLabel,
   fitView,
   hitTest,
-  labelSpots,
-  overlaps,
   MAX_ZOOM,
   MIN_ZOOM,
+  placeTitles,
+  roomScale,
   screenRadius,
   toScreen,
+  toWorld,
   zoomAt,
 } from './view.js'
-import type { GraphView, LabelBox } from './view.js'
+import type { GraphView } from './view.js'
 
 export type VaultGraphProps = {
   /** From `graphOf`. */
@@ -168,13 +167,40 @@ const TITLE_MAX = 30
 const MAX_NAMED_NEIGHBOURS = 12
 /** Pixels under a node a title takes: the gap, then a line of the caption size. */
 const LABEL_ROOM = 24
+/** How much further down than across a fitted graph may spread in a tall box. */
+const MAX_STRETCH = 2
 /** Space kept between two titles. */
 const LABEL_GAP = 4
 /** How many of the busiest notes are named while nothing is pointed at. */
 const NAMED_HUBS = 6
+/** The most notes named at rest: those linked about as much as the sixth join it, up to here. */
+const MAX_HUBS = 12
 
 function clip(title: string): string {
   return title.length > TITLE_MAX ? `${title.slice(0, TITLE_MAX - 1)}…` : title
+}
+
+/**
+ * The indices of the notes named while nothing is pointed at: the `NAMED_HUBS` with the most links and
+ * those at most one link short of the last of them, so no note drawn as large goes without a name.
+ */
+function busiest(nodes: readonly GraphNode[]): number[] {
+  const ranked = nodes
+    .map((node, i) => ({ i, degree: node.degree }))
+    .toSorted((a, b) => b.degree - a.degree)
+  const least = (ranked[NAMED_HUBS - 1]?.degree ?? 0) - 1
+  return ranked
+    .filter(({ degree }, rank) => rank < NAMED_HUBS || degree >= least)
+    .slice(0, MAX_HUBS)
+    .map(({ i }) => i)
+}
+
+/** `title` broken at the space nearest its middle, or `undefined` when it has none. */
+function twoLines(title: string): [string, string] | undefined {
+  const spaces = [...title.matchAll(/ /g)].map(({ index }) => index)
+  const middle = title.length / 2
+  const at = spaces.toSorted((a, b) => Math.abs(a - middle) - Math.abs(b - middle))[0]
+  return at === undefined ? undefined : [title.slice(0, at), title.slice(at + 1)]
 }
 
 /** Same notes (path, title, folder, degree) and same links, whatever the objects holding them. */
@@ -317,6 +343,9 @@ export function VaultGraph({
           ? focusIndex
           : hubIndex
 
+  /** The size dots are drawn and hit at: `nodeScale`, less where the box is crowded. */
+  const dotScale = nodeScale * roomScale(size.width, size.height, shown.nodes.length)
+
   const paint = useCallback(() => {
     const canvas = canvasRef.current
     const root = rootRef.current
@@ -376,7 +405,7 @@ export function VaultGraph({
       ctx.globalAlpha = isLit(i) ? 1 : 0.18
       ctx.fillStyle = colourOf(node)
       ctx.beginPath()
-      ctx.arc(at.x, at.y, screenRadius(view, node, nodeScale), 0, Math.PI * 2)
+      ctx.arc(at.x, at.y, screenRadius(view, node, dotScale), 0, Math.PI * 2)
       ctx.fill()
       if (i === focusIndex || i === active) {
         ctx.globalAlpha = 1
@@ -384,7 +413,7 @@ export function VaultGraph({
         ctx.strokeStyle = palette.ink
         ctx.lineWidth = 2
         ctx.beginPath()
-        ctx.arc(at.x, at.y, screenRadius(view, node, nodeScale) + 3, 0, Math.PI * 2)
+        ctx.arc(at.x, at.y, screenRadius(view, node, dotScale) + 3, 0, Math.PI * 2)
         ctx.stroke()
       }
     }
@@ -399,16 +428,9 @@ export function VaultGraph({
     ctx.textAlign = 'center'
     ctx.textBaseline = 'top'
     ctx.lineJoin = 'round'
-    ctx.lineWidth = 3
     const focusAround = focusIndex === -1 ? undefined : adjacency.around[focusIndex]
     const hubs = new Set(
-      active === -1 && focusIndex === -1 && marked === undefined
-        ? nodes
-            .map((node, i) => ({ i, degree: node.degree }))
-            .toSorted((a, b) => b.degree - a.degree)
-            .slice(0, NAMED_HUBS)
-            .map(({ i }) => i)
-        : [],
+      active === -1 && focusIndex === -1 && marked === undefined ? busiest(nodes) : [],
     )
     const titles: { i: number; named: boolean; rank: number }[] = []
     for (let i = 0; i < nodes.length; i++) {
@@ -427,49 +449,57 @@ export function VaultGraph({
       const rank = i === active ? 0 : i === focusIndex ? 1 : named ? 2 : 3
       titles.push({ i, named, rank })
     }
-    // The titles that matter first, then the busier notes. A title takes a spot clear of the other
-    // dots and titles; a neighbour of the focus or of the pointed note must show, so it may cover a
-    // dot, and any other is dropped.
+    // The titles that matter first, then the busier notes; `placeTitles` finds each one a spot that
+    // reads as its own dot's. A neighbour of the focus or of the pointed note must show.
     titles.sort((a, b) => a.rank - b.rank || (nodes[b.i]?.degree ?? 0) - (nodes[a.i]?.degree ?? 0))
-    const dots: (LabelBox | undefined)[] = points.map((point, i) => {
+    const circles = points.map((point, i) => {
       const node = nodes[i]
       if (node === undefined) return undefined
-      const at = toScreen(view, point)
-      // The dot's inner square: a title may graze the rim, not cover the dot.
-      const r = screenRadius(view, node, nodeScale) * 0.75
-      return { x: at.x - r, y: at.y - r, w: 2 * r, h: 2 * r }
+      return { ...toScreen(view, point), r: screenRadius(view, node, dotScale) }
     })
-    const taken: LabelBox[] = []
     const textHeight = Number.parseFloat(palette.font) * 1.3 || 16
-    for (const { i, named } of titles) {
-      const node = nodes[i]
-      const point = points[i]
-      if (node === undefined || point === undefined) continue
-      const text = clip(node.title)
-      const at = toScreen(view, point)
-      const r = screenRadius(view, node, nodeScale)
-      const w = ctx.measureText(text).width + LABEL_GAP
-      const h = textHeight + LABEL_GAP / 2
-      // Off the canvas: nothing to read, and nothing to claim.
-      if (at.x < 0 || at.x > size.width || at.y < 0 || at.y > size.height) continue
-      // At the side: slid in, so it is not cut.
-      const spots = labelSpots(at, r, w, h, named)
-        .map((spot) => clampLabel(spot, size.width))
-        .filter((spot) => spot.y >= 0 && spot.y + textHeight <= size.height)
-      const clear = (spot: LabelBox) =>
-        dots.every((dot, j) => j === i || dot === undefined || !overlaps(spot, dot))
-      const required = named && !hubs.has(i)
-      const box =
-        spots.find((spot) => clear(spot) && claimLabel(taken, spot)) ??
-        (required ? spots.find((spot) => claimLabel(taken, spot)) : undefined)
-      if (box === undefined) continue
-      const x = box.x + w / 2
-      ctx.globalAlpha = named ? 1 : fade
+    const texts = titles.map(({ i }) => clip(nodes[i]?.title ?? ''))
+    const widthOf = (text: string) => ctx.measureText(text).width + LABEL_GAP
+    const broken = texts.map(twoLines)
+    const placed = placeTitles(
+      circles,
+      titles.map(({ i, named }, at) => ({
+        dot: i,
+        w: widthOf(texts[at] ?? ''),
+        wrappedW: named ? broken[at] && Math.max(...broken[at].map(widthOf)) : undefined,
+        named,
+        must: named && !hubs.has(i),
+      })),
+      { width: size.width, height: size.height, line: textHeight },
+    )
+    placed.forEach((box, at) => {
+      const title = titles[at]
+      const text = texts[at]
+      if (box === undefined || title === undefined || text === undefined) return
+      ctx.globalAlpha = title.named ? 1 : fade
+      if (box.leader !== undefined) {
+        const { from, to } = box.leader
+        ctx.beginPath()
+        ctx.moveTo(from.x, from.y)
+        ctx.lineTo(to.x, to.y)
+        // A halo, then ink: told apart from the links it crosses.
+        ctx.strokeStyle = palette.canvas
+        ctx.lineWidth = 4
+        ctx.stroke()
+        ctx.strokeStyle = palette.ink
+        ctx.lineWidth = 1.5
+        ctx.stroke()
+      }
+      const x = box.x + box.w / 2
       ctx.strokeStyle = palette.canvas
-      ctx.strokeText(text, x, box.y)
-      ctx.fillStyle = named ? palette.ink : palette.inkMuted
-      ctx.fillText(text, x, box.y)
-    }
+      ctx.lineWidth = 3
+      ctx.fillStyle = title.named ? palette.ink : palette.inkMuted
+      const rows = box.wrapped === true ? (broken[at] ?? [text]) : [text]
+      rows.forEach((row, n) => {
+        ctx.strokeText(row, x, box.y + n * textHeight)
+        ctx.fillText(row, x, box.y + n * textHeight)
+      })
+    })
     ctx.globalAlpha = 1
   }, [
     size,
@@ -482,7 +512,7 @@ export function VaultGraph({
     marked,
     labelZoom,
     labelFade,
-    nodeScale,
+    dotScale,
     linkWidth,
     scheme,
   ])
@@ -507,6 +537,7 @@ export function VaultGraph({
     const view = fitView(simulation.points, size.width, size.height, 24, {
       center,
       labelRoom: LABEL_ROOM,
+      maxStretch: MAX_STRETCH,
     })
     viewRef.current = view
     fitRef.current = view.k
@@ -609,17 +640,18 @@ export function VaultGraph({
     const at = local(event)
     const view = viewRef.current
     const node = draggable
-      ? hitTest(shown.nodes, simulation.points, view, at.x, at.y, nodeScale)
+      ? hitTest(shown.nodes, simulation.points, view, at.x, at.y, dotScale)
       : -1
     const point = node === -1 ? undefined : simulation.points[node]
+    const under = toWorld(view, at)
     drag.current = {
       x: event.clientX,
       y: event.clientY,
       travelled: 0,
       node,
       // Where in the note the pointer took hold, so it does not jump to the pointer's centre.
-      offsetX: point === undefined ? 0 : point.x - (at.x - view.x) / view.k,
-      offsetY: point === undefined ? 0 : point.y - (at.y - view.y) / view.k,
+      offsetX: point === undefined ? 0 : point.x - under.x,
+      offsetY: point === undefined ? 0 : point.y - under.y,
     }
   }
 
@@ -638,12 +670,8 @@ export function VaultGraph({
         if (held.node === -1) {
           viewRef.current = { ...view, x: view.x + dx, y: view.y + dy }
         } else {
-          const at = local(event)
-          simulation.pin(
-            held.node,
-            (at.x - view.x) / view.k + held.offsetX,
-            (at.y - view.y) / view.k + held.offsetY,
-          )
+          const at = toWorld(view, local(event))
+          simulation.pin(held.node, at.x + held.offsetX, at.y + held.offsetY)
           // Reduced motion: the node moves, nothing else does.
           if (!reduced) {
             simulation.reheat()
@@ -655,7 +683,7 @@ export function VaultGraph({
       return
     }
     const at = local(event)
-    const hit = hitTest(shown.nodes, simulation.points, viewRef.current, at.x, at.y, nodeScale)
+    const hit = hitTest(shown.nodes, simulation.points, viewRef.current, at.x, at.y, dotScale)
     setHovered((previous) => (previous === hit ? previous : hit))
   }
 
@@ -676,7 +704,7 @@ export function VaultGraph({
     const hit =
       held.node !== -1
         ? held.node
-        : hitTest(shown.nodes, simulation.points, viewRef.current, at.x, at.y, nodeScale)
+        : hitTest(shown.nodes, simulation.points, viewRef.current, at.x, at.y, dotScale)
     const node = hit === -1 ? undefined : shown.nodes[hit]
     if (node !== undefined) onOpen?.(node.path)
   }

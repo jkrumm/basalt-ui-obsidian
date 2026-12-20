@@ -3,12 +3,16 @@ import { describe, expect, test } from 'bun:test'
 import type { GraphNode } from '../src/core/graph.js'
 import {
   claimLabel,
+  clearance,
   clampLabel,
   fitView,
   hitTest,
   labelSpots,
+  placeTitles,
+  roomScale,
   screenRadius,
   toScreen,
+  toWorld,
   zoomAt,
 } from '../src/graph/view.js'
 
@@ -165,8 +169,126 @@ describe('labelSpots', () => {
       { x: 50.5, y: 109.5, w: 40, h: 12 },
       { x: 109.5, y: 78.5, w: 40, h: 12 },
       { x: 50.5, y: 78.5, w: 40, h: 12 },
+      { x: 90, y: 114, w: 40, h: 12 },
+      { x: 70, y: 114, w: 40, h: 12 },
+      { x: 90, y: 74, w: 40, h: 12 },
+      { x: 70, y: 74, w: 40, h: 12 },
       { x: 80, y: 126, w: 40, h: 12 },
       { x: 80, y: 62, w: 40, h: 12 },
     ])
+  })
+})
+
+describe('a tall box', () => {
+  const square = [
+    { x: -50, y: -50 },
+    { x: 50, y: 50 },
+  ]
+
+  test('spreads the points down it, up to maxStretch', () => {
+    const view = fitView(square, 140, 400, 20, { maxStretch: 1.8 })
+
+    expect(view.k).toBeCloseTo(1)
+    expect(view.stretch).toBeCloseTo(1.8)
+    expect(toScreen(view, { x: 50, y: 50 })).toEqual({ x: 120, y: 290 })
+  })
+
+  test('keeps the shape of a graph in a wide box', () => {
+    expect(fitView(square, 400, 140, 20, { maxStretch: 1.8 }).stretch).toBe(1)
+  })
+
+  test('toWorld undoes toScreen, and a zoom keeps the stretch', () => {
+    const view = zoomAt({ x: 10, y: 20, k: 2, stretch: 1.5 }, 30, 40, 2, { min: 0.1, max: 10 })
+
+    expect(view.stretch).toBe(1.5)
+    expect(toWorld(view, toScreen(view, { x: 7, y: -3 }))).toEqual({ x: 7, y: -3 })
+  })
+})
+
+describe('roomScale', () => {
+  test('keeps dots whole with room to spare and shrinks them where notes crowd', () => {
+    expect(roomScale(1500, 900, 40)).toBe(1)
+    expect(roomScale(370, 680, 40)).toBe(0.35)
+    expect(roomScale(650, 690, 37)).toBeCloseTo(0.47, 2)
+    expect(roomScale(370, 450, 500)).toBe(0.35)
+  })
+})
+
+describe('placeTitles', () => {
+  const box = { width: 400, height: 400, line: 10 }
+  const title = { dot: 0, w: 60, named: true, must: false }
+  const own = { x: 200, y: 200, r: 5 }
+
+  test('puts a title under its dot where nothing else is near', () => {
+    expect(placeTitles([own], [title], box)).toEqual([
+      { x: 170, y: 209, w: 60, h: 12, wrapped: false },
+    ])
+  })
+
+  test('turns away from a spot another dot would claim', () => {
+    const below = { x: 200, y: 232, r: 5 }
+    const [placed] = placeTitles([own, below], [title], box)
+
+    expect(placed?.y).toBeLessThan(own.y)
+    expect(placed?.leader).toBeUndefined()
+  })
+
+  test('a named title with no spot beside its dot moves out on a leader line', () => {
+    // A ring of dots just outside every adjacent spot, open straight down.
+    const ring = [0, 45, 135, 180, 225, 270, 315].map((angle) => ({
+      x: own.x + Math.cos((angle * Math.PI) / 180) * 24,
+      y: own.y + Math.sin((angle * Math.PI) / 180) * 24,
+      r: 5,
+    }))
+    const near = [
+      { x: 168, y: 215, r: 5 },
+      { x: 232, y: 215, r: 5 },
+    ]
+    const [placed] = placeTitles([own, ...ring, ...near], [title], box)
+
+    expect(placed?.leader).toBeDefined()
+    for (const dot of [...ring, ...near]) {
+      expect(placed === undefined ? -1 : clearance(placed, dot)).toBeGreaterThanOrEqual(10)
+    }
+  })
+
+  test('an unnamed title is dropped rather than read as another dot', () => {
+    const below = { x: 200, y: 215, r: 5 }
+
+    expect(placeTitles([own, below], [{ ...title, named: false }], box)).toEqual([undefined])
+  })
+
+  test('one that must show does, however crowded', () => {
+    const crowd = Array.from({ length: 400 }, (_, i) => ({
+      x: 10 + (i % 20) * 20,
+      y: 10 + Math.floor(i / 20) * 20,
+      r: 6,
+    }))
+    const [placed] = placeTitles(crowd, [{ ...title, dot: 210, must: true }], box)
+
+    expect(placed).toBeDefined()
+  })
+
+  test('breaks a title over two lines where one finds no spot', () => {
+    // Dots to the left and right, near enough that only a narrow title clears them.
+    const sides = [
+      { x: 160, y: 215, r: 5 },
+      { x: 240, y: 215, r: 5 },
+      { x: 200, y: 170, r: 5 },
+    ]
+    const wide = { dot: 0, w: 120, wrappedW: 50, named: true, must: false }
+
+    expect(placeTitles([own, ...sides], [wide], box)[0]).toMatchObject({ wrapped: true, h: 22 })
+  })
+
+  test('never lays a title slid in from the side over its own dot', () => {
+    const edge = { x: 396, y: 200, r: 5 }
+    const crowd = [
+      { x: 366, y: 214, r: 5 },
+      { x: 366, y: 186, r: 5 },
+    ]
+    const [placed] = placeTitles([edge, ...crowd], [{ ...title, must: true }], box)
+
+    expect(placed === undefined ? -1 : clearance(placed, edge)).toBeGreaterThanOrEqual(0)
   })
 })

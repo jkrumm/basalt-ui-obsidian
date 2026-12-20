@@ -5,7 +5,13 @@
 import { nodeRadius } from '../core/graph.js'
 import type { GraphNode, GraphPoint } from '../core/graph.js'
 
-export type GraphView = { readonly x: number; readonly y: number; readonly k: number }
+export type GraphView = {
+  readonly x: number
+  readonly y: number
+  readonly k: number
+  /** The vertical scale as a multiple of `k`, over 1 where a fit spreads a graph down a tall box. Default 1. */
+  readonly stretch?: number
+}
 
 /** The most a fitted view magnifies: a graph of three notes should not fill the screen. */
 const MAX_FIT = 5
@@ -18,6 +24,11 @@ export type FitOptions = {
   readonly center?: GraphPoint | undefined
   /** Extra room under the lowest point, for the title drawn below a node. */
   readonly labelRoom?: number
+  /**
+   * How much more than across a fit may spread the points down, to use a box taller than the graph
+   * (a phone's), where titles need the room. Default 1: the graph keeps its shape.
+   */
+  readonly maxStretch?: number
 }
 
 /**
@@ -33,7 +44,12 @@ export function fitView(
   options: FitOptions = {},
 ): GraphView {
   if (points.length === 0 || width <= 0 || height <= 0) return { x: width / 2, y: height / 2, k: 1 }
-  const { center, labelRoom = 0 } = options
+  const { center, labelRoom = 0, maxStretch = 1 } = options
+  /** The scale and stretch for the most the box takes across (`across`) and down (`down`). */
+  const scaleFor = (across: number, down: number) => {
+    const k = Math.max(Math.min(MAX_FIT, across, down), 0.01)
+    return { k, stretch: Math.max(1, Math.min(maxStretch, down / k)) }
+  }
   if (center !== undefined) {
     let reachX = 1
     let above = 1
@@ -43,14 +59,11 @@ export function fitView(
       above = Math.max(above, center.y - y)
       below = Math.max(below, y - center.y)
     }
-    const k = Math.min(
-      MAX_FIT,
+    const { k, stretch } = scaleFor(
       (width / 2 - pad) / reachX,
-      (height / 2 - pad) / above,
-      (height / 2 - pad - labelRoom) / below,
+      Math.min((height / 2 - pad) / above, (height / 2 - pad - labelRoom) / below),
     )
-    const scale = Math.max(k, 0.01)
-    return { k: scale, x: width / 2 - center.x * scale, y: height / 2 - center.y * scale }
+    return { k, stretch, x: width / 2 - center.x * k, y: height / 2 - center.y * k * stretch }
   }
 
   let minX = Infinity
@@ -66,12 +79,12 @@ export function fitView(
 
   const spanX = Math.max(maxX - minX, 1)
   const spanY = Math.max(maxY - minY, 1)
-  const k = Math.min(MAX_FIT, (width - 2 * pad) / spanX, (height - 2 * pad) / spanY)
-  const scale = Math.max(k, 0.01)
+  const { k, stretch } = scaleFor((width - 2 * pad) / spanX, (height - 2 * pad) / spanY)
   return {
-    k: scale,
-    x: width / 2 - ((minX + maxX) / 2) * scale,
-    y: height / 2 - ((minY + maxY) / 2) * scale,
+    k,
+    stretch,
+    x: width / 2 - ((minX + maxX) / 2) * k,
+    y: height / 2 - ((minY + maxY) / 2) * k * stretch,
   }
 }
 
@@ -85,7 +98,7 @@ export function zoomAt(
 ): GraphView {
   const k = Math.min(limits.max, Math.max(limits.min, view.k * factor))
   const ratio = k / view.k
-  return { k, x: px - (px - view.x) * ratio, y: py - (py - view.y) * ratio }
+  return { ...view, k, x: px - (px - view.x) * ratio, y: py - (py - view.y) * ratio }
 }
 
 /** The screen rectangle a title occupies: `x`, `y` its top left. */
@@ -111,10 +124,231 @@ export function claimLabel(taken: LabelBox[], box: LabelBox): boolean {
   return true
 }
 
-/** `box` slid sideways to lie inside a canvas `width` wide; a box wider than the canvas is left at the left edge. */
-export function clampLabel(box: LabelBox, width: number): LabelBox {
-  const x = Math.max(0, Math.min(box.x, width - box.w))
+/**
+ * `box` slid sideways to lie inside a canvas `width` wide, `edge` pixels from its sides; a box wider
+ * than that is left at the left edge.
+ */
+export function clampLabel(box: LabelBox, width: number, edge = 0): LabelBox {
+  const x = Math.max(edge, Math.min(box.x, width - edge - box.w))
   return x === box.x ? box : { ...box, x }
+}
+
+/** A dot as drawn: its centre and radius in canvas pixels. */
+export type ScreenDot = GraphPoint & { readonly r: number }
+
+/**
+ * Pixels every other dot keeps from a title, over the 4 to 6 between the title and its own, so the
+ * title reads as its own dot's.
+ */
+export const TITLE_CLEARANCE = 10
+/** Pixels more for a dot over or under a title: there it is read as that dot's name. */
+const LINE_CLEARANCE = 16
+/** Pixels a title keeps from the sides of its box. */
+const EDGE = 6
+/** Pixels kept between two titles above each other, so they do not read as one. */
+const TITLE_GAP = 4
+/** How often titles are placed again with the ones left over first. */
+const TITLE_ROUNDS = 6
+/** Pixels a leader line keeps from every other dot, so it does not read as a link to one. */
+const LEADER_ROOM = 4
+/** The most leader lines in one picture: more would read as links, and each costs a search. */
+const MAX_LEADERS = 8
+
+/** Pixels between a title's rectangle and the rim of a dot; negative where it covers the dot. */
+export function clearance(box: LabelBox, dot: ScreenDot): number {
+  const dx = Math.max(box.x - dot.x, 0, dot.x - (box.x + box.w))
+  const dy = Math.max(box.y - dot.y, 0, dot.y - (box.y + box.h))
+  return Math.hypot(dx, dy) - dot.r
+}
+
+/** `claimLabel` with `TITLE_GAP` kept above and below. */
+function claimSpaced(taken: LabelBox[], spot: LabelBox): boolean {
+  const spaced = { ...spot, y: spot.y - TITLE_GAP, h: spot.h + 2 * TITLE_GAP }
+  if (taken.some((held) => overlaps(spaced, held))) return false
+  taken.push(spot)
+  return true
+}
+
+/** A title's rectangle, with the line to its dot where it could not sit beside it. */
+export type PlacedTitle = LabelBox & {
+  /** Set where the title goes on two lines. */
+  readonly wrapped?: boolean | undefined
+  readonly leader?: { readonly from: GraphPoint; readonly to: GraphPoint } | undefined
+}
+
+export type WantedTitle = {
+  /** Index into the dots of the note the title names. */
+  readonly dot: number
+  readonly w: number
+  /** The width of the title broken over two lines, tried where one line finds no spot. */
+  readonly wrappedW?: number | undefined
+  /** May go anywhere around its dot, not only under it, and further out on a leader line. */
+  readonly named: boolean
+  /** Must show: with no spot and no leader it takes the spot farthest from the other dots. */
+  readonly must: boolean
+}
+
+/**
+ * A rectangle for each wanted title, or `undefined` where it is dropped. Call with the titles that
+ * matter first: each takes the first spot inside the box that no earlier title holds and that reads as
+ * its own, every other dot staying `TITLE_CLEARANCE` away. A title that must show and found no such
+ * spot goes first in another round (the first wanted one stays first), and the round with the fewest
+ * left over wins. A named title still left over moves further out on a leader line that crosses no
+ * other dot, and one that must show and finds none takes the spot farthest from the other dots.
+ */
+export function placeTitles(
+  dots: readonly (ScreenDot | undefined)[],
+  wanted: readonly WantedTitle[],
+  box: { readonly width: number; readonly height: number; readonly line: number },
+): (PlacedTitle | undefined)[] {
+  const candidates = wanted.map((title) => spotsFor(dots[title.dot], title, box))
+  // Which of them read as the title's own, judged once for all rounds.
+  const own = wanted.map((title, i) =>
+    (candidates[i] ?? []).filter((spot) => readsAsOwn(dots, title.dot, spot)),
+  )
+  const attempt = (order: readonly number[]) => {
+    const taken: LabelBox[] = []
+    const placed: (PlacedTitle | undefined)[] = wanted.map(() => undefined)
+    for (const i of order) {
+      placed[i] = own[i]?.find((spot) => claimSpaced(taken, spot))
+    }
+    const missed = order.filter((i) => wanted[i]?.must === true && placed[i] === undefined)
+    return { taken, placed, missed }
+  }
+
+  let order: number[] = wanted.map((_, i) => i)
+  let best = attempt(order)
+  for (let round = 1; round < TITLE_ROUNDS && best.missed.length > 0; round++) {
+    const missed = attempt(order).missed
+    const first = order.slice(0, 1)
+    const front = missed.filter((i) => !first.includes(i))
+    order = [...first, ...front, ...order.filter((i) => !first.includes(i) && !front.includes(i))]
+    const next = attempt(order)
+    if (next.missed.length < best.missed.length) best = next
+  }
+
+  let leaders = 0
+  wanted.forEach((title, i) => {
+    if (!title.named || best.placed[i] !== undefined) return
+    const leader = leaders < MAX_LEADERS ? leaderSpot(dots, title, box, best.taken) : undefined
+    if (leader !== undefined) leaders++
+    best.placed[i] = leader
+    if (leader !== undefined || !title.must) return
+    best.placed[i] = candidates[i]
+      ?.map((spot) => ({ spot, room: roomAround(dots, title.dot, spot) }))
+      .toSorted((a, b) => b.room - a.room)
+      .find(({ spot }) => claimLabel(best.taken, spot))?.spot
+  })
+  return best.placed
+}
+
+/** How far past its dot's rim a title on a leader line may sit, nearest first. */
+const LEADER_GAPS = [22, 32, 44, 58, 72]
+/** The directions a leader tries, as degrees clockwise from the right: down, up, sides, corners, between. */
+const LEADER_ANGLES = [90, 270, 0, 180, 45, 135, 315, 225, 68, 112, 248, 292, 22, 158, 202, 338]
+
+/**
+ * A spot out on a leader line, claimed in `taken` together with the line: the title keeps
+ * `TITLE_CLEARANCE` from the other dots and the line crosses none, so it reads as its own.
+ */
+function leaderSpot(
+  dots: readonly (ScreenDot | undefined)[],
+  title: WantedTitle,
+  box: { readonly width: number; readonly height: number; readonly line: number },
+  taken: LabelBox[],
+): PlacedTitle | undefined {
+  const { dot: own } = title
+  const at = dots[own]
+  if (at === undefined || at.x < 0 || at.x > box.width || at.y < 0 || at.y > box.height) return
+  const others = dots.filter((dot, j): dot is ScreenDot => j !== own && dot !== undefined)
+  const tries = shapes(title, box.line).flatMap((shape) =>
+    LEADER_GAPS.map((gap) => ({ ...shape, gap })),
+  )
+  // The shortest leader first, on one line before two.
+  for (const { w, h, wrapped, gap } of tries.toSorted((a, b) => a.gap - b.gap)) {
+    for (const angle of LEADER_ANGLES) {
+      const cos = Math.cos((angle * Math.PI) / 180)
+      const sin = Math.sin((angle * Math.PI) / 180)
+      const to = { x: at.x + cos * (at.r + gap), y: at.y + sin * (at.r + gap) }
+      const spot = { x: to.x + ((cos - 1) * w) / 2, y: to.y + ((sin - 1) * h) / 2, w, h }
+      if (
+        spot.x < EDGE ||
+        spot.x + w > box.width - EDGE ||
+        spot.y < 0 ||
+        spot.y + h - 2 > box.height
+      ) {
+        continue
+      }
+      const from = { x: at.x + cos * (at.r + 1), y: at.y + sin * (at.r + 1) }
+      // Points along the line, as small boxes: clear of the other dots and of every title.
+      const line = Array.from({ length: 5 }, (_, i) => ({
+        x: from.x + ((to.x - from.x) * i) / 4 - 1,
+        y: from.y + ((to.y - from.y) * i) / 4 - 1,
+        w: 2,
+        h: 2,
+      }))
+      if (roomAround(dots, own, spot, TITLE_CLEARANCE) < TITLE_CLEARANCE) continue
+      if (line.some((part) => others.some((dot) => clearance(part, dot) < LEADER_ROOM))) continue
+      if ([spot, ...line].some((part) => taken.some((held) => overlaps(part, held)))) continue
+      taken.push(spot, ...line)
+      return { ...spot, wrapped, leader: { from, to } }
+    }
+  }
+  return undefined
+}
+
+/** The sizes a title may be drawn at: one line, then two where it can be broken. */
+function shapes({ w, wrappedW }: WantedTitle, line: number) {
+  const one = { w, h: line + 2, wrapped: false }
+  return wrappedW === undefined ? [one] : [one, { w: wrappedW, h: 2 * line + 2, wrapped: true }]
+}
+
+/** The spots a title may take inside the box, best first. */
+function spotsFor(
+  at: ScreenDot | undefined,
+  title: WantedTitle,
+  box: { readonly width: number; readonly height: number; readonly line: number },
+): PlacedTitle[] {
+  // Off the canvas: nothing to read, and nothing to claim.
+  if (at === undefined || at.x < 0 || at.x > box.width || at.y < 0 || at.y > box.height) return []
+  return shapes(title, box.line).flatMap(({ w, h, wrapped }) =>
+    labelSpots(at, at.r, w, h, title.named)
+      // At the side: slid in, so it is not cut.
+      .map((spot) => ({ ...clampLabel(spot, box.width, EDGE), wrapped }))
+      // Slid in, it may have landed on its own dot.
+      .filter((spot) => spot.y >= 0 && spot.y + h - 2 <= box.height && clearance(spot, at) >= 0),
+  )
+}
+
+/** How near a dot other than `own` comes to a title at `spot`; stops looking once under `enough`. */
+function roomAround(
+  dots: readonly (ScreenDot | undefined)[],
+  own: number,
+  spot: LabelBox,
+  enough = -Infinity,
+): number {
+  let room = Infinity
+  for (let j = 0; j < dots.length && room >= enough; j++) {
+    const other = dots[j]
+    if (j === own || other === undefined) continue
+    // A dot over or under a title reads as the one it names, from further off.
+    const inLine = other.x > spot.x - other.r && other.x < spot.x + spot.w + other.r
+    room = Math.min(room, clearance(spot, other) - (inLine ? LINE_CLEARANCE : 0))
+  }
+  return room
+}
+
+/** True where a title at `spot` reads as the one of dot `own`. */
+function readsAsOwn(
+  dots: readonly (ScreenDot | undefined)[],
+  own: number,
+  spot: LabelBox,
+): boolean {
+  const at = dots[own]
+  if (at === undefined) return false
+  // Its own dot stays the nearest: a spot further out needs that much more room.
+  const needed = Math.max(TITLE_CLEARANCE, clearance(spot, at) + 6)
+  return roomAround(dots, own, spot, needed) >= needed
 }
 
 /**
@@ -144,14 +378,37 @@ export function labelSpots(
     { x: at.x - d - w, y: at.y + d, w, h },
     { x: at.x + d, y: at.y - d - h, w, h },
     { x: at.x - d - w, y: at.y - d - h, w, h },
-    // One line further out, for a title that found no room beside the dot.
+    // Under or over with the dot near one end, then one line further out.
+    { ...under, x: at.x - w / 4 },
+    { ...under, x: at.x - (w * 3) / 4 },
+    { ...under, x: at.x - w / 4, y: over },
+    { ...under, x: at.x - (w * 3) / 4, y: over },
     { ...under, y: under.y + h },
     { ...under, y: over - h },
   ]
 }
 
 export function toScreen(view: GraphView, point: GraphPoint): GraphPoint {
-  return { x: point.x * view.k + view.x, y: point.y * view.k + view.y }
+  return { x: point.x * view.k + view.x, y: point.y * view.k * (view.stretch ?? 1) + view.y }
+}
+
+/** The layout point under a canvas point: `toScreen` backwards. */
+export function toWorld(view: GraphView, point: GraphPoint): GraphPoint {
+  return { x: (point.x - view.x) / view.k, y: (point.y - view.y) / (view.k * (view.stretch ?? 1)) }
+}
+
+/** The side of the square a note needs for a dot at its full size. */
+const FULL_ROOM = 160
+/** The least share of its size a dot keeps. */
+const MIN_ROOM = 0.35
+
+/**
+ * The share of their size dots keep with `count` of them in a `width` x `height` box: where notes
+ * crowd, a phone's box above all, they shrink by the room each has, to leave it to the titles.
+ */
+export function roomScale(width: number, height: number, count: number): number {
+  const room = (width * height) / Math.max(count, 1)
+  return Math.min(1, Math.max(MIN_ROOM, room / FULL_ROOM ** 2))
 }
 
 /**
@@ -164,9 +421,13 @@ export function screenRadius(view: GraphView, node: GraphNode, scale = 1): numbe
   return Math.max(2, nodeRadius(node.degree) * zoom * scale)
 }
 
+/** The least a note can be pointed at, as a radius: a shrunk dot is still a finger's target. */
+const MIN_TARGET = 12
+
 /**
  * The node under the canvas point (`px`, `py`), or `-1`. The pointer gets 3 px of slack beyond a
- * node's edge; where nodes overlap the nearest centre wins. `scale` is the one `screenRadius` draws with.
+ * node's edge, and at least `MIN_TARGET` around its centre; where nodes overlap the nearest centre
+ * wins. `scale` is the one `screenRadius` draws with.
  */
 export function hitTest(
   nodes: readonly GraphNode[],
@@ -182,10 +443,12 @@ export function hitTest(
     const node = nodes[i]
     const point = points[i]
     if (node === undefined || point === undefined) continue
-    const dx = point.x * view.k + view.x - px
-    const dy = point.y * view.k + view.y - py
-    const distance = Math.hypot(dx, dy)
-    if (distance <= screenRadius(view, node, scale) + 3 && distance < bestDistance) {
+    const at = toScreen(view, point)
+    const distance = Math.hypot(at.x - px, at.y - py)
+    if (
+      distance <= Math.max(MIN_TARGET, screenRadius(view, node, scale) + 3) &&
+      distance < bestDistance
+    ) {
       best = i
       bestDistance = distance
     }

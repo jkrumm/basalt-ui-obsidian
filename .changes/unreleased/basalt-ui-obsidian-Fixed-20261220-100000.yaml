@@ -1,0 +1,4 @@
+project: basalt-ui-obsidian
+kind: Fixed
+body: 'On a narrow VaultGraph every named title reads as its own dot''s: dots shrink where notes crowd, a tall box spreads the graph down it, a title keeps away from other dots and may break onto two lines, and one with no room beside its dot sits on a short leader line.'
+time: 2026-12-20T10:00:00.000+01:00
