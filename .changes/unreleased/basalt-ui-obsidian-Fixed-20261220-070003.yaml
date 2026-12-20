@@ -1,0 +1,4 @@
+project: basalt-ui-obsidian
+kind: Fixed
+body: A backlink context stays in the paragraph, list item or table row of its link, shows no list, task or table markup, and is cut between words and marked with an ellipsis when a sentence is too long.
+time: 2026-12-20T07:00:03.000+01:00

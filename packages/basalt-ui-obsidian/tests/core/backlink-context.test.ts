@@ -73,6 +73,27 @@ describe('extractBacklinkContext', () => {
     expect(result).toContain('See X here.')
   })
 
+  test('stays in the block of the link and drops its markers', () => {
+    const testLink: VaultLink = { raw: '[[X]]', target: 'X', embed: false }
+    const list = '## Autumn\n- Oil the wood\n- [ ] Check the [[X]]\n- Bleed the radiators'
+    expect(extractBacklinkContext(list, testLink)).toBe('Check the X')
+    const table = '| Fun | 250 EUR |\n| [[X]] | 600 EUR |\nLarge items follow.'
+    expect(extractBacklinkContext(table, testLink)).toBe('X 600 EUR')
+    const quote = '> [!tip] Order the [[X]] first'
+    expect(extractBacklinkContext(quote, testLink)).toBe('Order the X first')
+    expect(extractBacklinkContext('A wrapped\nline about [[X]] here.', testLink)).toBe(
+      'A wrapped line about X here.',
+    )
+  })
+
+  test('a sentence longer than the window is cut between words and marked', () => {
+    const testLink: VaultLink = { raw: '[[X]]', target: 'X', embed: false }
+    const words = 'lorem '.repeat(40)
+    const result = extractBacklinkContext(`${words}[[X]] ${words}`, testLink) ?? ''
+    expect(result.startsWith('…lorem ')).toBe(true)
+    expect(result.endsWith(' lorem…')).toBe(true)
+  })
+
   test('returns undefined when the raw link text cannot be located in the body', () => {
     const testLink: VaultLink = { raw: '[[missing]]', target: 'missing', embed: false }
     expect(

@@ -7,7 +7,7 @@ import type { VaultLink } from './types.js'
 
 /** How far (characters) a context window reaches on each side of `link.raw`'s occurrence before
  * trimming inward to the nearest sentence boundary — generous enough to usually contain a full
- * sentence on both sides without pulling in an unrelated paragraph. */
+ * sentence on both sides. The window never leaves the link's own block. */
 const CONTEXT_RADIUS = 120
 
 /** Matches a sentence-ending `.`/`!`/`?` followed by whitespace or the string's end. */
@@ -65,20 +65,43 @@ function flattenBody(
   return start === -1 ? undefined : { text, start, end }
 }
 
-/** Strips the markdown syntax a sentence-length window can plausibly contain. Not a full
- * flattener — tables, fenced code, … don't survive a short window intact anyway, and a "Linked
- * mentions" context line never needs to render them. */
-function stripContextMarkdown(text: string): string {
-  return text
+/** Strips the inline markdown a sentence can plausibly contain; block markers are already gone
+ * (`blockAround`). Table pipes only in a table row: elsewhere a `|` is prose. */
+function stripContextMarkdown(text: string, tableRow: boolean): string {
+  return (tableRow ? text.replace(/\|/g, ' ') : text)
     .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1') // images -> alt text
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1') // links -> link text
-    .replace(/^#{1,6}\s+/, '') // heading marker
     .replace(/(\*\*\*|\*\*|\*|___|__|_|~~|`)/g, '') // emphasis/strikethrough/code markers
-    .replace(/^\s*>+\s?/, '') // blockquote marker
-    .replace(/^\s*[-*+]\s+/, '') // unordered list marker
-    .replace(/^\s*\d+\.\s+/, '') // ordered list marker
     .replace(/\s+/g, ' ')
     .trim()
+}
+
+/** A line that starts a block of its own: heading, list item, table row or quote. */
+const BLOCK_START_RE = /^\s*(#{1,6}\s|[-*+]\s|\d+\.\s|\||>)/
+/** A block no following line continues. */
+const ONE_LINE_BLOCK_RE = /^\s*(#{1,6}\s|\|)/
+/** The markers that open a block: quote and callout tag, heading, list bullet and task box. */
+const BLOCK_MARKER_RE =
+  /^\s*(?:>+\s*(?:\[![\w-]+\][+-]?\s*)?)?(?:#{1,6}\s+|(?:[-*+]|\d+\.)\s+(?:\[.\]\s+)?)?/
+
+/** The paragraph, list item, heading or table row of `text` that holds the character at `at`. A
+ * sentence never crosses one, so the context never runs into the list or table next to it. */
+function blockAround(text: string, at: number): { start: number; end: number } {
+  let start = 0
+  let end = 0
+  let closed = true
+  let offset = 0
+  for (const line of text.split('\n')) {
+    const blank = line.trim() === ''
+    if (closed || blank || BLOCK_START_RE.test(line)) {
+      if (offset > at) break
+      start = offset
+    }
+    closed = blank || ONE_LINE_BLOCK_RE.test(line)
+    end = offset + line.length
+    offset = end + 1
+  }
+  return { start, end }
 }
 
 /** Indices of `SENTENCE_END_RE` matches within `text`, in order. */
@@ -109,22 +132,46 @@ export function extractBacklinkContext(sourceBody: string, link: VaultLink): str
   }
 
   const { text: flatBody, start: matchStart, end: matchEnd } = flat
-  const windowStart = Math.max(0, matchStart - CONTEXT_RADIUS)
-  const windowEnd = Math.min(flatBody.length, matchEnd + CONTEXT_RADIUS)
+  const block = blockAround(flatBody, matchStart)
+  const blockText = flatBody.slice(block.start, block.end)
+  const marker = BLOCK_MARKER_RE.exec(blockText)?.[0].length ?? 0
+  const from = Math.min(block.start + marker, matchStart)
+  const windowStart = Math.max(from, matchStart - CONTEXT_RADIUS)
+  const windowEnd = Math.min(block.end, matchEnd + CONTEXT_RADIUS)
   const windowText = flatBody.slice(windowStart, windowEnd)
 
   const relativeStart = matchStart - windowStart
   const relativeEnd = matchEnd - windowStart
   const boundaries = sentenceBoundaryIndices(windowText)
 
-  const leftBoundary =
-    windowStart > 0 ? boundaries.filter((index) => index < relativeStart).at(-1) : undefined
-  const rightBoundary =
-    windowEnd < flatBody.length ? boundaries.find((index) => index >= relativeEnd) : undefined
+  const leftBoundary = boundaries.filter((index) => index < relativeStart).at(-1)
+  const rightBoundary = boundaries.find((index) => index >= relativeEnd)
 
-  const leftCut = leftBoundary !== undefined ? leftBoundary + 1 : 0
-  const rightCut = rightBoundary !== undefined ? rightBoundary + 1 : windowText.length
+  let leftCut = 0
+  let prefix = ''
+  if (windowStart > from) {
+    if (leftBoundary !== undefined) leftCut = leftBoundary + 1
+    else {
+      // No sentence starts here: begin at the next whole word and say the start is missing.
+      const space = windowText.slice(0, relativeStart).search(/\s/)
+      leftCut = space === -1 ? 0 : space + 1
+      prefix = '…'
+    }
+  }
+  let rightCut = windowText.length
+  let suffix = ''
+  if (windowEnd < block.end) {
+    if (rightBoundary !== undefined) rightCut = rightBoundary + 1
+    else {
+      const tail = /\s+\S*$/.exec(windowText.slice(relativeEnd))
+      if (tail !== null) rightCut = relativeEnd + tail.index
+      suffix = '…'
+    }
+  }
 
-  const snippet = stripContextMarkdown(windowText.slice(leftCut, rightCut))
-  return snippet === '' ? undefined : snippet
+  const snippet = stripContextMarkdown(
+    windowText.slice(leftCut, rightCut),
+    blockText.trimStart().startsWith('|'),
+  )
+  return snippet === '' ? undefined : `${prefix}${snippet}${suffix}`
 }
