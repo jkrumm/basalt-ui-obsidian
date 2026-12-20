@@ -1,6 +1,7 @@
 /**
  * Search browse route — `VaultSearchPanel` as the page, `autoFocus`ed since a search page's whole
- * reason for existing is to type into it immediately. See `routes/index.tsx`'s module doc for the
+ * reason for existing is to type into it immediately — except on a phone, where the focus would raise
+ * the keyboard and take the bottom bar with it. See `routes/index.tsx`'s module doc for the
  * phone-tab / desktop-panel duality this and every other browse route share.
  *
  * The `q` search param seeds `VaultSearchPanel`'s `initialQuery` — this is what makes a saved
@@ -8,7 +9,7 @@
  * `../components/sidebar-panels.tsx` and `routes/bookmarks.tsx`) navigates here with `search: { q }`.
  */
 import { createFileRoute } from '@tanstack/react-router'
-import { Page } from 'basalt-ui/page'
+import { Page, useSizeClass } from 'basalt-ui/page'
 import { VaultSearchPanel } from 'basalt-ui-obsidian'
 import { useSearchIndexQuery } from '../lib/vault-data'
 
@@ -24,11 +25,12 @@ function SearchPage() {
   // own fallback index from the vault when `searchIndex` is omitted, so there's nothing to gate
   // rendering on while this query is still in flight.
   const { data: searchIndex } = useSearchIndexQuery()
+  const compact = useSizeClass() === 'compact'
 
   return (
     <Page>
       <VaultSearchPanel
-        autoFocus
+        autoFocus={!compact}
         {...(q !== undefined && { initialQuery: q })}
         {...(searchIndex !== undefined && { searchIndex })}
       />
