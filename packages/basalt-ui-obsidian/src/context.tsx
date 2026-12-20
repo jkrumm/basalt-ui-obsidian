@@ -60,8 +60,19 @@ export type VaultEmbed = {
 /** Draws an embed of a file that is not a note — see `VaultProviderProps.renderEmbed`. */
 export type VaultEmbedRenderer = (embed: VaultEmbed) => ReactNode
 
-/** A link preview's hover delay, in milliseconds. Present only when the vault turned previews on. */
-export type VaultLinkPreview = { readonly delay: number }
+/**
+ * Reads one note's text for a link preview, for a host whose index carries no bodies: the file's
+ * text, with or without its frontmatter.
+ */
+export type VaultNoteLoader = (path: string) => Promise<string>
+
+/** A link preview's settings. Present only when the vault turned previews on. */
+export type VaultLinkPreview = {
+  /** Milliseconds of pointer hover before the panel opens. */
+  readonly delay: number
+  /** `undefined` when the consumer supplied none — the preview then reads the index's body. */
+  readonly load?: VaultNoteLoader | undefined
+}
 
 /** The hover delay a `preview` gets when it names none. */
 const DEFAULT_PREVIEW_DELAY_MS = 400
@@ -149,8 +160,13 @@ export type VaultProviderProps = {
    * Opens a linked note's opening text beside a wikilink: on pointer hover after `delay` ms (default
    * 400), at once on keyboard focus, closed by leave, blur or Escape. A link still navigates. Default:
    * off. A pointer that cannot hover (touch) gets no hover preview.
+   *
+   * A host whose index carries no note bodies passes `load`: each time a panel opens it reads the
+   * linked note's text (the file's text, with or without frontmatter) and redraws when it resolves.
+   * Cache in the loader if a read is costly, and keep it stable: a new identity re-renders every
+   * note body.
    */
-  readonly preview?: boolean | { readonly delay?: number }
+  readonly preview?: boolean | { readonly delay?: number; readonly load?: VaultNoteLoader }
   readonly children: ReactNode
 }
 
@@ -195,6 +211,7 @@ export function VaultProvider({
   children,
 }: VaultProviderProps) {
   const previewDelay = previewDelayOf(preview)
+  const previewLoad = typeof preview === 'object' ? preview.load : undefined
   const value = useMemo<VaultContextValue>(() => {
     const href = hrefFor ?? defaultHrefFor
     return {
@@ -206,7 +223,8 @@ export function VaultProvider({
       resolveEmbed,
       renderEmbed,
       fetchImage,
-      linkPreview: previewDelay === undefined ? undefined : { delay: previewDelay },
+      linkPreview:
+        previewDelay === undefined ? undefined : { delay: previewDelay, load: previewLoad },
       // Bound once here, so a store built from a class works and the hook's subscribe stays stable.
       bookmarks: bookmarks && {
         read: () => bookmarks.read(),
@@ -230,6 +248,7 @@ export function VaultProvider({
     fetchImage,
     bookmarks,
     previewDelay,
+    previewLoad,
   ])
 
   return <VaultContext value={value}>{children}</VaultContext>

@@ -3,6 +3,8 @@
  * `delay` ms of pointer hover, at once on keyboard focus. It takes no click, so the link still
  * navigates. Leaving the link, blur and Escape close the panel.
  *
+ * The text is the index's body, or what the host's `load` reads each time the panel opens.
+ *
  * The panel is a controlled Popover anchored to the wrapper and drawn inside the wrapper's React
  * tree, so a pointer that moves onto the panel keeps it open. A pointer that cannot hover, or a touch,
  * never opens it on hover.
@@ -11,9 +13,13 @@ import { useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent, PointerEvent, ReactNode } from 'react'
 import { Markdown } from 'basalt-ui/content'
 import { Popover, PopoverContent } from 'basalt-ui/ui/popover'
+import { EmptyState } from 'basalt-ui/page'
 import { ScrollArea } from 'basalt-ui/ui/scroll-area'
+import { Spinner } from 'basalt-ui/ui/skeleton'
 
 import { useVault } from '../context.js'
+import type { VaultNoteLoader } from '../context.js'
+import { parseFrontmatter } from '../core/frontmatter.js'
 import { previewBody } from '../core/slice.js'
 import classes from './link-preview.module.css'
 import { NoEmbeds } from './note-embed.js'
@@ -37,6 +43,63 @@ function PreviewText({ path, text }: { readonly path: string; readonly text: str
   return <NoEmbeds>{markdown}</NoEmbeds>
 }
 
+/** The text under the title; no scroll box when the note has none to show. */
+function PreviewScroll({
+  path,
+  text,
+}: {
+  readonly path: string
+  readonly text: string | undefined
+}) {
+  if (text === undefined) return null
+  return (
+    <ScrollArea aria-label="Note text" className="max-h-72">
+      <PreviewText path={path} text={text} />
+    </ScrollArea>
+  )
+}
+
+type Read = {
+  readonly path: string
+  readonly body: string | undefined
+  readonly cause: string | undefined
+}
+
+type LoadedPreviewProps = {
+  readonly path: string
+  readonly anchor: string | undefined
+  readonly load: VaultNoteLoader
+  /** The index's own opening text, shown until the loader answers and when it fails. */
+  readonly fallback: string | undefined
+}
+
+/** Mounted only while the panel is open, so each opening reads the note again. */
+function LoadedPreview({ path, anchor, load, fallback }: LoadedPreviewProps) {
+  const [read, setRead] = useState<Read>()
+
+  useEffect(() => {
+    let current = true
+    const settle = (body: string | undefined, cause: string | undefined): void => {
+      if (current) setRead({ path, body, cause })
+    }
+    void load(path).then(
+      (text) => settle(parseFrontmatter(text).body, undefined),
+      (error: unknown) => settle(undefined, error instanceof Error ? error.message : String(error)),
+    )
+    return () => {
+      current = false
+    }
+  }, [load, path])
+
+  const settled = read?.path === path ? read : undefined
+  if (settled?.body !== undefined) {
+    return <PreviewScroll path={path} text={previewBody(settled.body, anchor)} />
+  }
+  if (fallback !== undefined) return <PreviewScroll path={path} text={fallback} />
+  if (settled === undefined) return <Spinner />
+  return <EmptyState tier="section" title="Preview failed to load" cause={settled.cause ?? ''} />
+}
+
 export type LinkPreviewProps = {
   /** Vault path of the note the link names. */
   readonly path: string
@@ -44,11 +107,13 @@ export type LinkPreviewProps = {
   readonly anchor: string | undefined
   /** Milliseconds of pointer hover before the panel opens. */
   readonly delay: number
+  /** Reads the note's text when the panel opens; without it the index's body is shown. */
+  readonly load: VaultNoteLoader | undefined
   /** The link, as the link renderer drew it. */
   readonly children: ReactNode
 }
 
-export function LinkPreview({ path, anchor, delay, children }: LinkPreviewProps) {
+export function LinkPreview({ path, anchor, delay, load, children }: LinkPreviewProps) {
   const { index } = useVault()
   const note = index.byPath.get(path)
   const [open, setOpen] = useState(false)
@@ -105,10 +170,10 @@ export function LinkPreview({ path, anchor, delay, children }: LinkPreviewProps)
           className="w-88"
         >
           <div className={classes.title}>{note.title}</div>
-          {text !== undefined && (
-            <ScrollArea aria-label="Note text" className="max-h-72">
-              <PreviewText path={path} text={text} />
-            </ScrollArea>
+          {load === undefined ? (
+            <PreviewScroll path={path} text={text} />
+          ) : (
+            <LoadedPreview path={path} anchor={anchor} load={load} fallback={text} />
           )}
         </PopoverContent>
       </Popover>

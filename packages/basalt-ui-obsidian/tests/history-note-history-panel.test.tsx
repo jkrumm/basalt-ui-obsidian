@@ -79,6 +79,32 @@ describe('NoteHistoryPanel', () => {
     expect(await screen.findByText(/No earlier revision/)).toBeDefined()
   })
 
+  test('Against current compares a revision with the newest one', async () => {
+    panel()
+    fireEvent.click(await row('add the note'))
+    fireEvent.click(await screen.findByRole('button', { name: 'Against current' }))
+    await screen.findByRole('list', { name: 'Changes' })
+
+    expect(lines().slice(3)).toEqual(['-One line.', '+Two **bold** lines.', ' Stays.'])
+  })
+
+  test('Against current compares with the text the host gives', async () => {
+    panel({ currentText: '---\ntitle: hidden\n---\nTwo **bold** lines.\nUnsaved.\n' })
+    fireEvent.click(await row('say two'))
+    fireEvent.click(await screen.findByRole('button', { name: 'Against current' }))
+    await screen.findByRole('list', { name: 'Changes' })
+
+    expect(lines().slice(3)).toEqual([' Two **bold** lines.', '-Stays.', '+Unsaved.'])
+  })
+
+  test('the newest revision does not differ from itself', async () => {
+    panel()
+    fireEvent.click(await row('say two'))
+    fireEvent.click(await screen.findByRole('button', { name: 'Against current' }))
+
+    expect(await screen.findByText(/No line differs from the current text/)).toBeDefined()
+  })
+
   test('Text renders the revision as Markdown, without its frontmatter', async () => {
     const { container } = panel()
     fireEvent.click(await row('say two'))

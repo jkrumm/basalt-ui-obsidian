@@ -1,6 +1,7 @@
 /**
  * `NoteHistoryPanel` — one note's revisions as basalt-ui's `RevisionList`, and the selected one below
- * it: its changed lines against the next older revision, or its text as the note renders. It reads
+ * it: its changed lines against the next older revision, its difference to the current text, or its
+ * text as the note renders. It reads
  * through the `NoteHistory` port and writes nothing; restoring is the host's `onRestore`.
  *
  * The line diff is this directory's own surface (listed under `bespoke` in `.basalt/manifest.json`):
@@ -29,6 +30,11 @@ export type NoteHistoryPanelProps = {
   readonly history: NoteHistory
   /** Draws a Restore button for the selected revision; it gets the revision's id and whole text. */
   readonly onRestore?: (id: string, text: string) => void
+  /**
+   * The note's whole file text as it is now, for the "Against current" view. Default: the newest
+   * revision, which misses what is not yet saved as one.
+   */
+  readonly currentText?: string
 }
 
 type Loaded<T> =
@@ -68,10 +74,17 @@ function Failed({ title, cause }: { readonly title: string; readonly cause: stri
 const MARKERS: Record<DiffLine['kind'], string> = { same: ' ', added: '+', removed: '-' }
 const LINE_ELEMENTS = { same: 'span', added: 'ins', removed: 'del' } as const
 
-function Changes({ before, after }: { readonly before: string; readonly after: string }) {
+type ChangesProps = {
+  readonly before: string
+  readonly after: string
+  /** What to say when no line differs. */
+  readonly unchanged: string
+}
+
+function Changes({ before, after, unchanged }: ChangesProps) {
   const lines = diffLines(before, after)
   if (lines.every((line) => line.kind === 'same')) {
-    return <EmptyState tier="section" cause="No line of the note changed in this revision." />
+    return <EmptyState tier="section" cause={unchanged} />
   }
   return (
     <ul className={classes.diff} aria-label="Changes">
@@ -102,9 +115,40 @@ function RevisionText({ path, text }: { readonly path: string; readonly text: st
   )
 }
 
-type View = 'changes' | 'text'
+type AgainstCurrentProps = {
+  readonly path: string
+  readonly history: NoteHistory
+  /** The selected revision's text. */
+  readonly text: string
+  readonly newestId: string
+  readonly currentText: string | undefined
+}
+
+/** What changed from the selected revision to the note's current text. */
+function AgainstCurrent({ path, history, text, newestId, currentText }: AgainstCurrentProps) {
+  const load = useCallback(
+    async () => currentText ?? history.read(path, newestId),
+    [history, path, newestId, currentText],
+  )
+  const current = useLoaded(load)
+
+  if (current.status === 'loading') return <Spinner />
+  if (current.status === 'failed') {
+    return <Failed title="Current text failed to load" cause={current.cause} />
+  }
+  return (
+    <Changes
+      before={text}
+      after={current.value}
+      unchanged="No line differs from the current text."
+    />
+  )
+}
+
+type View = 'changes' | 'current' | 'text'
 const VIEWS = [
   { label: 'Changes', value: 'changes' },
+  { label: 'Against current', value: 'current' },
   { label: 'Text', value: 'text' },
 ] as const
 
@@ -114,10 +158,12 @@ type SelectedProps = {
   readonly id: string
   /** The next older revision; none for the oldest one listed. */
   readonly olderId: string | undefined
+  readonly newestId: string
+  readonly currentText: string | undefined
   readonly view: View
 }
 
-function Selected({ path, history, id, olderId, view }: SelectedProps) {
+function Selected({ path, history, id, olderId, newestId, currentText, view }: SelectedProps) {
   const load = useCallback(
     () =>
       Promise.all([
@@ -134,13 +180,30 @@ function Selected({ path, history, id, olderId, view }: SelectedProps) {
   }
   const [text, older] = texts.value
   if (view === 'text') return <RevisionText path={path} text={text} />
+  if (view === 'current') {
+    return (
+      <AgainstCurrent
+        path={path}
+        history={history}
+        text={text}
+        newestId={newestId}
+        currentText={currentText}
+      />
+    )
+  }
   if (older === undefined) {
     return <EmptyState tier="section" cause="No earlier revision is listed to compare with." />
   }
-  return <Changes before={older} after={text} />
+  return (
+    <Changes
+      before={older}
+      after={text}
+      unchanged="No line of the note changed in this revision."
+    />
+  )
 }
 
-function Panel({ path, history, onRestore }: NoteHistoryPanelProps) {
+function Panel({ path, history, onRestore, currentText }: NoteHistoryPanelProps) {
   const load = useCallback(() => history.list(path), [history, path])
   const revisions = useLoaded<readonly Revision[]>(load)
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -164,6 +227,7 @@ function Panel({ path, history, onRestore }: NoteHistoryPanelProps) {
 
   const position = list.findIndex((revision) => revision.id === selectedId)
   const selected = list[position]
+  const newestId = list[0]?.id ?? ''
   const select = (id: string): void => {
     setSelectedId(id)
     setRestoreCause(undefined)
@@ -210,6 +274,8 @@ function Panel({ path, history, onRestore }: NoteHistoryPanelProps) {
             history={history}
             id={selected.id}
             olderId={list[position + 1]?.id}
+            newestId={newestId}
+            currentText={currentText}
             view={view}
           />
         </>

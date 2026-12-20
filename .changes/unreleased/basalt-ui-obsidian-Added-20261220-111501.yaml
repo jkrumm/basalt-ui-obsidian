@@ -1,0 +1,4 @@
+project: basalt-ui-obsidian
+kind: Added
+body: NoteHistoryPanel compares the selected revision with the current text, the newest revision or your `currentText`.
+time: 2026-12-20T11:15:01.000+01:00

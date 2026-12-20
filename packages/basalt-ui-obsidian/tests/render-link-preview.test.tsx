@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { VaultProvider } from '../src/context.js'
+import type { VaultNoteLoader } from '../src/context.js'
 import { readVault } from '../src/core/index.js'
 import { NoteView } from '../src/render/note-view.js'
 
@@ -22,7 +23,25 @@ const FILES: Record<string, string> = {
 await Promise.all(Object.entries(FILES).map(([name, text]) => writeFile(join(dir, name), text)))
 const index = await readVault(dir)
 
-type Preview = boolean | { readonly delay?: number }
+type Preview = boolean | { readonly delay?: number; readonly load?: VaultNoteLoader }
+
+/** The index as a server host sends it: every note, no bodies. */
+const bodiless = {
+  ...index,
+  byPath: new Map([...index.byPath].map(([path, note]) => [path, { ...note, body: '' }])),
+}
+
+function drawBodiless(load: VaultNoteLoader, path = 'Plain.md') {
+  const note = index.byPath.get(path)
+  if (note === undefined) throw new Error(path)
+  return render(
+    <VaultProvider index={bodiless} preview={{ delay: 10, load }}>
+      <NoteView note={note} />
+    </VaultProvider>,
+  )
+}
+
+const fileText: VaultNoteLoader = async (path) => `---\ntitle: hidden\n---\n${FILES[path] ?? ''}`
 
 function draw(path: string, preview?: Preview) {
   const note = index.byPath.get(path)
@@ -109,6 +128,43 @@ describe('LinkPreview', () => {
     const panel = await screen.findByRole('dialog', { name: 'Preview of Target' })
     expect(panel.textContent).toContain('Second section text.')
     expect(panel.textContent).not.toContain('Opening paragraph of the target.')
+  })
+
+  test('with bodies left out, hover shows the text the loader reads', async () => {
+    drawBodiless(fileText)
+    fireEvent.pointerEnter(targetLink(), { pointerType: 'mouse' })
+    const panel = await screen.findByRole('dialog', { name: 'Preview of Target' })
+    await waitFor(() =>
+      expect(panel.textContent?.includes('Opening paragraph of the target.')).toBe(true),
+    )
+    expect(panel.textContent).not.toContain('title: hidden')
+  })
+
+  test('with bodies left out, keyboard focus redraws when the loader resolves', async () => {
+    const { promise, resolve } = Promise.withResolvers<string>()
+    drawBodiless(() => promise)
+    act(() => targetLink().focus())
+    const panel = await screen.findByRole('dialog', { name: 'Preview of Target' })
+    expect(panel.textContent).not.toContain('Opening paragraph')
+    act(() => resolve(FILES['Target.md'] ?? ''))
+    await waitFor(() =>
+      expect(panel.textContent?.includes('Opening paragraph of the target.')).toBe(true),
+    )
+  })
+
+  test('the loaded text is cut to the linked section', async () => {
+    drawBodiless(fileText, 'Anchored.md')
+    act(() => targetLink().focus())
+    const panel = await screen.findByRole('dialog', { name: 'Preview of Target' })
+    await waitFor(() => expect(panel.textContent?.includes('Second section text.')).toBe(true))
+    expect(panel.textContent).not.toContain('Opening paragraph of the target.')
+  })
+
+  test('a loader that fails says why', async () => {
+    drawBodiless(() => Promise.reject(new Error('server is down')))
+    act(() => targetLink().focus())
+    const panel = await screen.findByRole('dialog', { name: 'Preview of Target' })
+    await waitFor(() => expect(panel.textContent?.includes('server is down')).toBe(true))
   })
 
   test('an embed inside the preview is not expanded', async () => {

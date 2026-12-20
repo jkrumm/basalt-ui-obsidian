@@ -65,6 +65,15 @@ client-side navigation.
 </VaultProvider>
 ```
 
+The host app has to provide two things:
+
+- **Tailwind sources.** Tailwind does not scan `node_modules`, so add
+  `@source '../node_modules/basalt-ui-obsidian/dist';` to your CSS entry, with the path relative to that
+  file. Without it, the preview popover spans the whole window.
+- **A height for the graph.** `VaultGraph` needs a parent with a definite height, such as `height: 70dvh`
+  or a fixed-size flex or grid cell. In a plain block parent, the canvas takes its own intrinsic size and
+  is cut off.
+
 Only `index` is required. Without `hrefFor` a note is at `/<slug>`, without
 `renderLink` a link is a plain `<a>`, without `renderIcon` no icon is drawn, and
 without `resolveEmbed` an image embed stays text, and without `fetchImage` an image draws
@@ -125,6 +134,18 @@ anchored link (`[[Note#Heading]]`) previews that section only. The text is the f
 note in full, then whole blocks while the text stays within 700 characters; an embed inside it draws its title link
 only. Off by default, so a note page does not change until a host turns it on; the demo turns it on.
 
+If your index has no note bodies (the usual server case), feed the hover preview through `preview={{ load }}`:
+
+```tsx
+const loadNote = (path: string) => api.noteText(path) // (path) => Promise<string>, your own route
+
+<VaultProvider index={index} preview={{ load: loadNote }} />
+```
+
+`load(path)` returns a `Promise<string>` with the file's text, with or without frontmatter. It runs each
+time the panel opens, so cache there if reads are costly, and keep it stable because a new identity
+re-renders every note body.
+
 ## Obsidian syntax
 
 `NoteView` draws these constructs the way Obsidian does. The remark plugins behind them are in
@@ -144,7 +165,7 @@ the core.
 | Properties                          | frontmatter keys                                                | with `showProperties`, a list under the title: every key but `title`, `description`, `date`, `tags`, `aliases` |
 | Task, footnote, Mermaid, image size | `- [x]`, `[^1]`, a `mermaid` fence, an image embed with a width | as before                                                                                                      |
 
-An embed of a drawing or a PDF, a hover preview, a tag index page and Dataview results are not drawn
+An embed of a drawing or a PDF, a tag index page and Dataview results are not drawn
 (a `dataview` fence shows its query).
 
 ```tsx
@@ -201,7 +222,7 @@ Colours are dealt by folder size over the graph `VaultGraph` is given. An app th
 (a folder filter) passes `folders={graphFolders(whole)}`, the order of the unfiltered graph, so a
 folder keeps its colour when another is switched off.
 
-The graph fills its parent: give that parent a height. `layoutGraph`, `localGraph` and
+The graph fills its parent, which needs a definite height (see [Use it in a host app](#use-it-in-a-host-app)). `layoutGraph`, `localGraph` and
 `neighboursOf` are in the core too, for a server that wants the positions.
 
 A server imports only `basalt-ui-obsidian/core` (and `/core/remark`, `/core/search`).
@@ -304,9 +325,12 @@ subfolder): `git log --follow` for the list, so a renamed note keeps its revisio
 text. It needs `git` on the host, and `read` takes only an id that `list` returns for that path.
 `diffLines(before, after)` returns the lines as `same`, `added` or `removed`.
 
-`NoteHistoryPanel` draws the port's revisions with basalt-ui's `RevisionList`. Selecting one shows its
-**Changes** against the next older revision (added and removed lines tinted and marked `+` or `-`) or
-its **Text** as the note renders. Keep `history` stable: a new identity reads again.
+`NoteHistoryPanel` draws the port's revisions with basalt-ui's `RevisionList`. Selecting a revision shows
+**Changes** (against the next older revision, with added and removed lines tinted and marked `+` or `-`),
+**Against current** (what changed from that revision to the current text) or **Text** (the revision as the
+note renders). **Against current** treats the newest revision as the current text, so if you hold unsaved or
+uncommitted edits, pass the whole file text as `currentText`. Keep `history` stable: a new identity reads
+again.
 
 ```tsx
 <NoteHistoryPanel path={note.path} history={history} />

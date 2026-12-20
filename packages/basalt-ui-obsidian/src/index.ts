@@ -17,6 +17,7 @@ export type {
   VaultHrefResolver,
   VaultImageFetcher,
   VaultLinkRenderer,
+  VaultNoteLoader,
   VaultProviderProps,
 } from './context.js'
 

@@ -1,0 +1,4 @@
+project: basalt-ui-obsidian
+kind: Added
+body: The hover preview takes a loader, `preview={{ load }}`, for a host whose index carries no note bodies.
+time: 2026-12-20T11:15:00.000+01:00

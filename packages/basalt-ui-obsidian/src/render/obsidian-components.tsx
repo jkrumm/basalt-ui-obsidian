@@ -475,6 +475,7 @@ export function createObsidianLinkComponent(
           path={path}
           anchor={typeof anchor === 'string' ? anchor : undefined}
           delay={linkPreview.delay}
+          load={linkPreview.load}
         >
           {link}
         </LinkPreview>
