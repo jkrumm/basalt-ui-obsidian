@@ -57,6 +57,12 @@ export type VaultEmbed = {
   readonly size?: { readonly width?: number; readonly height?: number }
 }
 
+/**
+ * The href of the host's page for an attachment (a drawing, a PDF), by its vault-relative path;
+ * `anchor` is the `#` text of the link, when written.
+ */
+export type VaultFileHrefResolver = (path: string, anchor?: string) => string | undefined
+
 /** Draws an embed of a file that is not a note — see `VaultProviderProps.renderEmbed`. */
 export type VaultEmbedRenderer = (embed: VaultEmbed) => ReactNode
 
@@ -93,7 +99,7 @@ export type VaultContextValue = {
   readonly renderChevron: VaultChevronRenderer | undefined
   /**
    * Resolves a raw wikilink target from a note to a complete href, anchor included, or `undefined`
-   * for a dead link. This is exactly the callback `remarkObsidianWikilink` wants — it is built
+   * for a dead link or an attachment with no href (see `hrefForAttachment`). This is exactly the callback `remarkObsidianWikilink` wants — it is built
    * here so the anchor-slugging rule lives in one place.
    */
   readonly resolveWikilink: (
@@ -101,6 +107,16 @@ export type VaultContextValue = {
     fromPath: string,
     anchor?: string,
   ) => string | undefined
+  /**
+   * The href of a resolved attachment: `hrefForFile`'s, else the URL `resolveEmbed` serves the
+   * file from, else `undefined`.
+   */
+  readonly hrefForAttachment: (file: {
+    readonly path: string
+    readonly target: string
+    readonly fromPath: string
+    readonly anchor?: string | undefined
+  }) => string | undefined
   /** `undefined` when the consumer supplied none — image embeds then stay text. */
   readonly resolveEmbed: ((target: string, fromPath: string) => string | undefined) | undefined
   /** `undefined` when the consumer supplied none — a file embed is then a chip with the file name. */
@@ -130,6 +146,12 @@ export type VaultProviderProps = {
   /** @deprecated See {@link VaultChevronRenderer}. */
   readonly renderChevron?: VaultChevronRenderer
   /**
+   * The href of a plain link to a file that is not a note (`[[drawing.excalidraw]]`): the host's
+   * page for it, drawn through `renderLink`. The chip of a file embed links there too. Default, and
+   * when it returns `undefined`: the URL `resolveEmbed` gives, else the link stays text.
+   */
+  readonly hrefForFile?: VaultFileHrefResolver
+  /**
    * Maps an image embed (`![[file.svg]]`) in the note at `fromPath` to the URL serving the file.
    * Default: none, and the embed renders as text — this package serves no vault files.
    */
@@ -138,7 +160,7 @@ export type VaultProviderProps = {
    * Draws an embed of a file that is not a note or an image (`![[drawing.excalidraw]]`) that
    * resolves to a vault attachment: the host's viewer for it (this package holds the slot, not a
    * drawing viewer). Default: none, and the embed is a chip with the file name, a link when
-   * `resolveEmbed` gives it a URL. Keep it stable (a module-level or `useCallback` one): a new
+   * `hrefForFile` or `resolveEmbed` gives it a URL. Keep it stable (a module-level or `useCallback` one): a new
    * identity re-renders every note body.
    */
   readonly renderEmbed?: VaultEmbedRenderer
@@ -203,6 +225,7 @@ export function VaultProvider({
   renderLink,
   renderIcon,
   renderChevron,
+  hrefForFile,
   resolveEmbed,
   renderEmbed,
   fetchImage,
@@ -214,6 +237,8 @@ export function VaultProvider({
   const previewLoad = typeof preview === 'object' ? preview.load : undefined
   const value = useMemo<VaultContextValue>(() => {
     const href = hrefFor ?? defaultHrefFor
+    const hrefForAttachment: VaultContextValue['hrefForAttachment'] = (file) =>
+      hrefForFile?.(file.path, file.anchor) ?? resolveEmbed?.(file.target, file.fromPath)
     return {
       index,
       hrefFor: href,
@@ -232,9 +257,14 @@ export function VaultProvider({
         remove: (match) => bookmarks.remove(match),
         subscribe: (listener) => bookmarks.subscribe(listener),
       },
+      hrefForAttachment,
       resolveWikilink: (target, fromPath, anchor) => {
         const note = index.resolve(target, fromPath)
-        return note === undefined ? undefined : href(note, anchor)
+        if (note !== undefined) return href(note, anchor)
+        const path = index.resolveFile(target, fromPath)
+        return path === undefined
+          ? undefined
+          : hrefForAttachment({ path, target, fromPath, anchor })
       },
     }
   }, [
@@ -243,6 +273,7 @@ export function VaultProvider({
     renderLink,
     renderIcon,
     renderChevron,
+    hrefForFile,
     resolveEmbed,
     renderEmbed,
     fetchImage,

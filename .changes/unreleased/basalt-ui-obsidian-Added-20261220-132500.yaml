@@ -1,0 +1,4 @@
+project: basalt-ui-obsidian
+kind: Added
+body: 'Plain wikilinks to non-note files now resolve and link to your page for the file, set by the new `VaultProvider` prop `hrefForFile(path, anchor)`. The fallback is the `resolveEmbed` URL, then plain text. `graphOf` draws an edge when the file''s extension is listed in `attachments`.'
+time: 2026-12-20T13:25:00.000+01:00

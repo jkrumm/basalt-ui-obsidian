@@ -15,6 +15,7 @@ import type { ExtraProps, FenceRenderers } from 'basalt-ui/content'
 import { Callout } from 'basalt-ui/page'
 
 import type {
+  VaultContextValue,
   VaultEmbed,
   VaultEmbedRenderer,
   VaultImageFetcher,
@@ -301,17 +302,17 @@ function embedSizeOf(value: unknown): VaultEmbed['size'] {
 
 type SpanOptions = {
   readonly renderEmbed: VaultEmbedRenderer | undefined
-  readonly resolveEmbed: ((target: string, fromPath: string) => string | undefined) | undefined
+  readonly hrefForAttachment: VaultContextValue['hrefForAttachment']
 }
 
 /**
  * `span` — `remarkObsidianTag` marks an inline `#tag` with `dataTag`; it draws as a quiet,
  * monospaced token. `remarkObsidianMath` marks inline math with `dataMath`; it draws as MathML.
  * `remarkObsidianWikilink` marks an embed of a file that is not a note with `dataEmbed="file"`; the
- * vault's `renderEmbed` draws it (not inside a link preview or past the embed depth), else a chip with the file name, a link when `resolveEmbed` gives a
+ * vault's `renderEmbed` draws it (not inside a link preview or past the embed depth), else a chip with the file name, a link when `hrefForAttachment` gives a
  * URL. Any other span (a footnote's, say) falls through untouched.
  */
-export function createObsidianSpanComponent({ renderEmbed, resolveEmbed }: SpanOptions) {
+export function createObsidianSpanComponent({ renderEmbed, hrefForAttachment }: SpanOptions) {
   return function ObsidianSpan({ node, children, ...rest }: SpanProps) {
     const embedsDrawn = useEmbedsDrawn()
     const props = node?.properties
@@ -346,7 +347,7 @@ export function createObsidianSpanComponent({ renderEmbed, resolveEmbed }: SpanO
       }
       // A link preview, or an embed nested too deep, shows text, not the host's viewer: the chip.
       if (renderEmbed !== undefined && embedsDrawn) return <>{renderEmbed(embed)}</>
-      const href = resolveEmbed?.(target, fromPath)
+      const href = hrefForAttachment({ path, target, fromPath, anchor: embed.anchor })
       return (
         <span {...rest} data-embed="file" className={classes.fileEmbed}>
           {href === undefined ? children : <a href={href}>{children}</a>}

@@ -136,10 +136,10 @@ export async function readVault(dir: string, options: ReadVaultOptions = {}): Pr
 
   const notes: VaultNote[] = pending.map((note) => {
     const links: VaultLink[] = note.rawLinks.map((raw) => {
-      // A note first; an embed that names no note may name an attachment (a drawing, a PDF).
+      // A note first; a link or embed that names no note may name an attachment (a drawing, a PDF).
       const resolvedPath =
         resolveLinkPath(raw.target, note.path, allPaths, aliases) ??
-        (raw.embed ? resolveLinkPath(raw.target, note.path, attachments) : undefined)
+        resolveLinkPath(raw.target, note.path, attachments)
       return { ...raw, ...(resolvedPath !== undefined ? { resolvedPath } : {}) }
     })
 
@@ -163,7 +163,7 @@ export async function readVault(dir: string, options: ReadVaultOptions = {}): Pr
   const backlinks = new Map<string, VaultBacklink[]>()
   for (const note of notes) {
     for (const link of note.links) {
-      // Backlinks stay notes only: an embedded attachment has no page to list them on.
+      // Backlinks stay notes only: an attachment has no page to list them on.
       if (link.resolvedPath === undefined || link.resolvedPath === note.path) continue
       if (!byPath.has(link.resolvedPath)) continue
 

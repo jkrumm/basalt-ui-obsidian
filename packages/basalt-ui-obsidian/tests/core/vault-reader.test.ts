@@ -307,12 +307,13 @@ describe('readVault attachments', () => {
     expect(index.byPath.get('a.md')?.links[0]?.resolvedPath).toBe('Drawing.excalidraw.md')
   })
 
-  test('a plain link to an attachment stays dead', async () => {
+  test('a plain link resolves to an attachment and gives it no backlinks', async () => {
     await writeNote(root, 'a.md', '[[x.pdf]]')
     await writeNote(root, 'x.pdf', 'pdf')
 
     const index = await readVault(root)
 
-    expect(index.byPath.get('a.md')?.links[0]?.resolvedPath).toBeUndefined()
+    expect(index.byPath.get('a.md')?.links[0]?.resolvedPath).toBe('x.pdf')
+    expect(index.backlinks.get('x.pdf')).toBeUndefined()
   })
 })

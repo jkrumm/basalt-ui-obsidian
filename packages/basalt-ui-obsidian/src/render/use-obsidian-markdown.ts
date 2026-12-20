@@ -7,7 +7,7 @@
  * rest (`mark`, tags, embeds, math) go in as `sanitize` additions.
  *
  * Every returned value is `useMemo`'d on the inputs that can change it: `remarkPlugins` and the `a`
- * override on `[resolveWikilink, resolveEmbed, path]`/`[renderLink, linkPreview, linkPreviews]`, `components` on the link, image and span (`[renderEmbed, resolveEmbed]`) overrides,
+ * override on `[resolveWikilink, resolveEmbed, path]`/`[renderLink, linkPreview, linkPreviews]`, `components` on the link, image and span (`[renderEmbed, hrefForAttachment]`) overrides,
  * `fenceRenderers` is a module-level constant. `<Markdown>` feeds
  * `components`/`remarkPlugins` straight into `React.memo`-gated streaming block renderers (see the
  * module JSDoc + the `fenceRenderers` prop doc in basalt's `markdown.tsx`), so an inline
@@ -79,8 +79,16 @@ export function useObsidianMarkdown({
   path,
   linkPreviews = true,
 }: ObsidianMarkdownConfig): ObsidianMarkdownProps {
-  const { index, resolveWikilink, resolveEmbed, renderEmbed, renderLink, fetchImage, linkPreview } =
-    useVault()
+  const {
+    index,
+    resolveWikilink,
+    resolveEmbed,
+    hrefForAttachment,
+    renderEmbed,
+    renderLink,
+    fetchImage,
+    linkPreview,
+  } = useVault()
 
   // unified's `PluggableList` expects the ATTACHER itself (a bare plugin function it calls to
   // produce the transformer, or a `[plugin, options]` tuple) — NOT an already-invoked transformer.
@@ -122,8 +130,8 @@ export function useObsidianMarkdown({
   )
 
   const spanComponent = useMemo(
-    () => createObsidianSpanComponent({ renderEmbed, resolveEmbed }),
-    [renderEmbed, resolveEmbed],
+    () => createObsidianSpanComponent({ renderEmbed, hrefForAttachment }),
+    [renderEmbed, hrefForAttachment],
   )
 
   const components = useMemo<NonNullable<ObsidianMarkdownProps['components']>>(

@@ -22,6 +22,8 @@ const FILES: Record<string, string> = {
     'Sized ![[drawing.excalidraw|300x200]] and ![[Drawings/drawing.excalidraw#page=2]]',
   'Notes/image.md': '![[photo.png]]',
   'Notes/dead.md': '![[nowhere.excalidraw]]',
+  'Notes/link.md': '[[drawing.excalidraw]] and [[drawing.excalidraw#page=2|Second page]]',
+  'Notes/property.md': '---\nsource: "[[drawing.excalidraw]]"\n---\n\nBody',
   'Drawings/drawing.excalidraw': '{}',
   'Drawings/photo.png': 'png',
 }
@@ -50,6 +52,57 @@ function draw(path: string, props: Partial<VaultProviderProps> = {}): HTMLElemen
     </VaultProvider>,
   ).container
 }
+
+describe('a plain link to an attachment', () => {
+  const links = (container: HTMLElement): [string | null, string | null][] =>
+    [...container.querySelectorAll('a')].map((a) => [a.getAttribute('href'), a.textContent])
+
+  test('carries the href hrefForFile gives, with the anchor passed along', () => {
+    const hrefForFile = (path: string, anchor?: string) =>
+      `/draw/${path}${anchor === undefined ? '' : `?${anchor}`}`
+
+    expect(links(draw('Notes/link.md', { hrefForFile }))).toEqual([
+      ['/draw/Drawings/drawing.excalidraw', 'drawing.excalidraw'],
+      ['/draw/Drawings/drawing.excalidraw?page=2', 'Second page'],
+    ])
+  })
+
+  test('falls back to the URL resolveEmbed gives', () => {
+    const container = draw('Notes/link.md', { resolveEmbed: (target) => `/files/${target}` })
+
+    expect(links(container).map(([href]) => href)).toEqual([
+      '/files/drawing.excalidraw',
+      '/files/drawing.excalidraw',
+    ])
+  })
+
+  test('stays text when the host gives no href', () => {
+    const container = draw('Notes/link.md')
+
+    expect(links(container)).toEqual([])
+    expect(container.textContent).toContain('drawing.excalidraw and Second page')
+  })
+
+  test('is a link in the properties list too', () => {
+    const note = index.byPath.get('Notes/property.md')
+    if (note === undefined) throw new Error('Notes/property.md')
+    const { container } = render(
+      <VaultProvider index={index} hrefForFile={(path) => `/draw/${path}`}>
+        <NoteView note={note} showProperties />
+      </VaultProvider>,
+    )
+
+    expect(links(container)).toEqual([['/draw/Drawings/drawing.excalidraw', 'drawing.excalidraw']])
+  })
+
+  test('the chip of a file embed links to the hrefForFile page', () => {
+    const container = draw('Notes/a.md', { hrefForFile: (path) => `/draw/${path}` })
+
+    expect(container.querySelector('[data-embed="file"] a')?.getAttribute('href')).toBe(
+      '/draw/Drawings/drawing.excalidraw',
+    )
+  })
+})
 
 describe('renderEmbed', () => {
   test('is called with the target, the resolved path and the note, and what it returns is drawn', () => {

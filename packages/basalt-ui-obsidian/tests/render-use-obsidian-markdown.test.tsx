@@ -27,7 +27,10 @@ function makeIndex(): VaultIndex {
     backlinks: new Map(),
     tags: new Map(),
     tree: { name: '', path: '', kind: 'folder', children: [] },
+    bookmarks: [],
+    attachments: [],
     resolve: (target) => (target === 'Ernährungsplan' ? SKIN_NOTE : undefined),
+    resolveFile: () => undefined,
   }
 }
 

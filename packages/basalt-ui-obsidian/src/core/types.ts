@@ -19,7 +19,7 @@ export type VaultLink = {
   /** Whether the link had a leading `!` (an embed). */
   readonly embed: boolean
   /**
-   * Vault-relative path of the resolved target: a note, or, for an embed that names no note, an
+   * Vault-relative path of the resolved target: a note, or, when the target names no note, an
    * attachment (see `VaultIndex.attachments`). `undefined` means a dead link.
    */
   readonly resolvedPath?: string
@@ -134,7 +134,7 @@ export type VaultIndex = {
   /**
    * Vault-relative paths of every file that is not a note (`Drawings/drawing.excalidraw`, a PDF, an
    * image), sorted: not a dotfile, not under a hard-skipped, hidden or ignored folder. Backlinks, the
-   * tree and search stay notes only; an embed of one resolves to it, and `graphOf` can draw it.
+   * tree and search stay notes only; a link or embed of one resolves to it, and `graphOf` can draw it.
    */
   readonly attachments: readonly string[]
 

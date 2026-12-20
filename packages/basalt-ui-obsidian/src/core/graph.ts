@@ -63,8 +63,8 @@ export type GraphOfOptions = {
   readonly exclude?: readonly string[]
   /**
    * File extensions, with the dot (`['.excalidraw']`), whose attachments the graph draws: each one
-   * a note embeds gets a node (`kind: 'attachment'`, the file name as its title) and an edge from
-   * every note that embeds it. Compared case-insensitively. Default: none, and an attachment is not
+   * a note links or embeds gets a node (`kind: 'attachment'`, the file name as its title) and an
+   * edge from every such note. Compared case-insensitively. Default: none, and an attachment is not
    * in the graph. `exclude` applies to attachment paths too.
    */
   readonly attachments?: readonly string[]

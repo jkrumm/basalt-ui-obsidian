@@ -473,6 +473,17 @@ describe('graphOf attachments', () => {
     expect([without.nodes.length, without.edges.length]).toEqual([1, 0])
   })
 
+  test('one note with only a plain link to a drawing gives 1 edge', async () => {
+    await writeNote(root, 'Notes/a.md', '[[drawing.excalidraw]]')
+    await writeNote(root, 'Drawings/drawing.excalidraw', '{}')
+
+    const graph = graphOf(await readVault(root), { attachments: ['.excalidraw'] })
+
+    expect(graph.edges).toEqual([
+      { from: 'Notes/a.md', to: 'Drawings/drawing.excalidraw', embed: false },
+    ])
+  })
+
   test('exclude drops an attachment path too', async () => {
     const graph = graphOf(await drawingVault(), {
       attachments: ['.EXCALIDRAW'],

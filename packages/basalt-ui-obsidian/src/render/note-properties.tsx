@@ -26,7 +26,7 @@ const HIDDEN_KEYS: ReadonlySet<string> = new Set([
 const WIKILINK_SPLIT_RE = /(\[\[[^[\]]+\]\])/
 const WIKILINK_PARTS_RE = /^\[\[([^[\]|#]*)(#[^[\]|]*)?(\|[^[\]]*)?\]\]$/
 
-type Vault = Pick<VaultContextValue, 'index' | 'hrefFor' | 'renderLink'>
+type Vault = Pick<VaultContextValue, 'resolveWikilink' | 'renderLink'>
 
 function wikilink(text: string, fromPath: string, vault: Vault): ReactNode {
   const parts = WIKILINK_PARTS_RE.exec(text)
@@ -36,9 +36,8 @@ function wikilink(text: string, fromPath: string, vault: Vault): ReactNode {
   const alias = parts[3]?.slice(1).trim()
   const label =
     alias !== undefined && alias !== '' ? alias : target.slice(target.lastIndexOf('/') + 1)
-  const note = vault.index.resolve(target, fromPath)
-  if (note === undefined) return label
-  return vault.renderLink(vault.hrefFor(note, anchor === '' ? undefined : anchor), label)
+  const href = vault.resolveWikilink(target, fromPath, anchor === '' ? undefined : anchor)
+  return href === undefined ? label : vault.renderLink(href, label)
 }
 
 function text(value: string, fromPath: string, vault: Vault): ReactNode {
@@ -85,8 +84,8 @@ function propertyValue(value: unknown, fromPath: string, vault: Vault): ReactNod
 }
 
 export function NoteProperties({ note }: { readonly note: VaultNote }) {
-  const { index, hrefFor, renderLink } = useVault()
-  const vault: Vault = { index, hrefFor, renderLink }
+  const { resolveWikilink, renderLink } = useVault()
+  const vault: Vault = { resolveWikilink, renderLink }
   const rows: FactRow[] = []
   for (const [key, value] of Object.entries(note.frontmatter)) {
     if (HIDDEN_KEYS.has(key)) continue

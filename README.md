@@ -58,6 +58,7 @@ client-side navigation.
   renderLink={(href, children) => <Link to={href}>{children}</Link>} // your router
   renderIcon={(name) => icons[name]} // a folder or note's Iconize name
   resolveEmbed={(target, fromPath) => attachmentUrl(target, fromPath)} // ![[image]]
+  hrefForFile={(path) => (path.endsWith('.excalidraw') ? `/draw/${path}` : undefined)} // [[file]]
   fetchImage={fetchWithBearer} // optional: (src, fromPath) => Promise<Blob | undefined>
 >
   <NoteView note={note} />
@@ -76,7 +77,7 @@ The host app has to provide two things:
 
 Only `index` is required. Without `hrefFor` a note is at `/<slug>`, without
 `renderLink` a link is a plain `<a>`, without `renderIcon` no icon is drawn, and
-without `resolveEmbed` an image embed stays text, and without `fetchImage` an image draws
+without `resolveEmbed` an image embed is no image, and without `fetchImage` an image draws
 straight from its URL. Without `preview` a wikilink is a plain link (see [Hover preview](#hover-preview)).
 
 `fetchImage` is for images the browser's own request cannot authenticate: it gets the image's URL
@@ -99,9 +100,9 @@ the server.
 
 `readVault` also lists `index.attachments`: every vault-relative path of a file that is not a note,
 sorted (dotfiles, hidden, hard-skipped and ignored folders left out). `index.resolveFile(target, fromPath)`
-resolves a name or path suffix to one, by the rules of a wikilink. An embed that names no note
-(`![[drawing.excalidraw]]`) gets that path as its `resolvedPath`; a plain link to a file stays dead, and
-backlinks, the tree and search stay notes only. The bundle is `version: 3` with `attachments`;
+resolves a name or path suffix to one, by the rules of a wikilink. A link or embed that names no note
+(`[[drawing.excalidraw]]`, `![[drawing.excalidraw]]`) gets that path as its `resolvedPath`. Backlinks,
+the tree and search stay notes only. The bundle is `version: 3` with `attachments`;
 `fromVaultBundle` still reads a version 2 bundle, with none.
 
 An embed of a file that is not a note or an image goes to `renderEmbed`; this package draws no
@@ -118,12 +119,17 @@ drawing or PDF viewer, the host does:
 
 `size` is the `|300x200` of the embed (`|300` gives a width only), `anchor` the text after `#`. The
 embed is inline (a `span`): keep the returned node valid inside a paragraph. Without `renderEmbed` it is
-a chip with the file name, a link when `resolveEmbed` returns a URL. Image embeds stay on
+a chip with the file name, a link when `hrefForFile` or `resolveEmbed` returns a URL. Image embeds stay on
 `resolveEmbed`. It is not called inside a link preview, which shows the chip. Keep `renderEmbed` stable: a new identity re-renders every note body.
 
 `graphOf(index, { attachments: ['.excalidraw'] })` gives each attachment of a listed extension that a
-note embeds a node (`kind: 'attachment'`, the file name as its title) and an edge from every note that
-embeds it; the default is none.
+note links or embeds a node (`kind: 'attachment'`, the file name as its title) and an edge from every
+such note; the default is none.
+
+A plain wikilink to a file that is not a note, such as `[[drawing.excalidraw|Title]]`, links to your
+app's page for that file. It is drawn through `renderLink`, with the href from the `VaultProvider` prop
+`hrefForFile(path, anchor)`. Without that prop, or where it returns `undefined`, the href is the URL
+`resolveEmbed` gives. With neither, the link is plain text.
 
 ## Hover preview
 
