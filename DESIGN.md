@@ -20,7 +20,7 @@ accent marks links and the active row.
 
 ## Series dictionary
 
-None: the reader draws no chart. `basalt.tokens.ts` holds an empty `series`. The note graph (`VaultGraph`) is not a chart kind: it takes its colours from `--basalt-chart-1` to `--basalt-chart-5` by top folder (the biggest folder first, notes at the vault root in `--basalt-ink-faint`), read through a probe so they follow the scheme.
+None: the reader draws no chart. `basalt.tokens.ts` holds an empty `series`. The note graph (`VaultGraph`) is not a chart kind: it takes its colours from `--basalt-chart-1` to `--basalt-chart-5` by top folder (the biggest folder first, notes at the vault root in `--basalt-ink-faint`), read through a probe so they follow the scheme. Colour is never the only sign: each tone has its shape (circle, square, triangle, diamond, cross; the vault root a ring), drawn on the canvas and repeated in the key and the settings list from one outline (`graph/folder-mark.tsx`).
 
 ## App deviations
 

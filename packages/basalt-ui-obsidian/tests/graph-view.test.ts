@@ -141,14 +141,14 @@ describe('hitTest', () => {
   })
 
   test('screenRadius grows with the root of the zoom once it magnifies', () => {
-    const at = (k: number) => screenRadius({ x: 0, y: 0, k }, node(4))
+    const at = (k: number) => screenRadius({ x: 0, y: 0, k }, node(16))
     expect(at(4)).toBeCloseTo(2 * at(1))
     expect(at(0.5)).toBeCloseTo(at(1) / 2)
   })
 
-  test('screenRadius grows with degree and never drops under 2 px', () => {
+  test('screenRadius grows with degree and never drops under the size a shape reads at', () => {
     expect(screenRadius(view, node(9))).toBeGreaterThan(screenRadius(view, node(0)))
-    expect(screenRadius({ x: 0, y: 0, k: 0.01 }, node(0))).toBe(2)
+    expect(screenRadius({ x: 0, y: 0, k: 0.01 }, node(0))).toBe(4.5)
   })
 })
 

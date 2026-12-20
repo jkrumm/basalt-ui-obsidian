@@ -26,7 +26,7 @@ import { Slider } from 'basalt-ui/ui/slider'
 import { filterGraph, findNodes, graphFolders } from '../core/graph.js'
 import type { VaultGraph } from '../core/graph.js'
 import type { VaultGraphProps } from './vault-graph.js'
-import dots from './folder-dot.module.css'
+import { FolderMark } from './folder-mark.js'
 import { folderTone } from './folder-tone.js'
 import classes from './graph-controls.module.css'
 
@@ -233,7 +233,7 @@ export function GraphControls({
                       change({ hiddenFolders: toggled(options.hiddenFolders, folder, !on) })
                     }
                   />
-                  <span className={dots.dot} data-tone={folderTone(order, folder)} aria-hidden />
+                  <FolderMark tone={folderTone(order, folder)} />
                   <span>{folder === '' ? 'Vault root' : folder}</span>
                 </label>
               )

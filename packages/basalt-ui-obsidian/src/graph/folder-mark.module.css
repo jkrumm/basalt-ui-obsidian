@@ -1,0 +1,32 @@
+/* A folder's mark beside its name, dealt as the canvas deals it (`folderTone`): the root faint. */
+.mark {
+  flex: none;
+  width: calc(var(--basalt-space) * 3);
+  height: calc(var(--basalt-space) * 3);
+  fill: var(--basalt-ink-faint);
+}
+
+.ring {
+  fill: none;
+  stroke: var(--basalt-ink-faint);
+}
+
+.mark[data-tone='1'] {
+  fill: var(--basalt-chart-1);
+}
+
+.mark[data-tone='2'] {
+  fill: var(--basalt-chart-2);
+}
+
+.mark[data-tone='3'] {
+  fill: var(--basalt-chart-3);
+}
+
+.mark[data-tone='4'] {
+  fill: var(--basalt-chart-4);
+}
+
+.mark[data-tone='5'] {
+  fill: var(--basalt-chart-5);
+}

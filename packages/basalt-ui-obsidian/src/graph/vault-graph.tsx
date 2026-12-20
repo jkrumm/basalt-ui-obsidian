@@ -1,6 +1,6 @@
 /**
  * VaultGraph — the note graph as a canvas: every note a dot sized by how many notes it is linked
- * with and coloured by its top folder, every link a line. `graphOf` (core) makes the data; this
+ * with, coloured and shaped by its top folder, every link a line. `graphOf` (core) makes the data; this
  * component lays it out (`simulateGraph`, a seeded force layout, so the same graph is the same
  * picture) and draws it.
  *
@@ -22,7 +22,7 @@ import type { PointerEvent as ReactPointerEvent } from 'react'
 import { Pressable } from 'basalt-ui/ui/button'
 import { graphFolders, localGraph, neighboursOf, nodeRadius, simulateGraph } from '../core/graph.js'
 import type { GraphForces, GraphNode, VaultGraph as VaultGraphData } from '../core/graph.js'
-import dots from './folder-dot.module.css'
+import { drawFolderMark, FolderMark, folderShape, markReach } from './folder-mark.js'
 import { FOLDER_TONES, folderTone } from './folder-tone.js'
 import classes from './vault-graph.module.css'
 import {
@@ -372,10 +372,11 @@ export function VaultGraph({
     const isLit = (i: number) =>
       active === -1 ? marked === undefined || marked.has(i) : i === active || lit?.has(i) === true
 
-    const colourOf = (node: GraphNode): string => {
-      const tone = folderTone(folders, node.folder)
-      return (tone === undefined ? undefined : palette.folder[tone - 1]) ?? palette.inkFaint
-    }
+    const toneOf = nodes.map((node) => folderTone(folders, node.folder))
+    const shapeOf = toneOf.map(folderShape)
+    /** How far note `i`'s mark reaches from its centre, in pixels. */
+    const reachOf = (node: GraphNode, i: number) =>
+      screenRadius(view, node, dotScale) * markReach(shapeOf[i] ?? 'circle')
 
     // Links: the dimmed ones first, so a lit link lies on top.
     ctx.lineWidth = linkWidth
@@ -406,17 +407,22 @@ export function VaultGraph({
       if (node === undefined || point === undefined) continue
       const at = toScreen(view, point)
       ctx.globalAlpha = isLit(i) ? 1 : 0.18
-      ctx.fillStyle = colourOf(node)
-      ctx.beginPath()
-      ctx.arc(at.x, at.y, screenRadius(view, node, dotScale), 0, Math.PI * 2)
-      ctx.fill()
+      const tone = toneOf[i]
+      drawFolderMark(ctx, {
+        shape: shapeOf[i] ?? 'circle',
+        x: at.x,
+        y: at.y,
+        r: screenRadius(view, node, dotScale),
+        colour: (tone === undefined ? undefined : palette.folder[tone - 1]) ?? palette.inkFaint,
+        hole: palette.canvas,
+      })
       if (i === focusIndex || i === active || i === listIndex) {
         ctx.globalAlpha = 1
         // Ink, not the accent: the accent's blue is also a folder's.
         ctx.strokeStyle = palette.ink
         ctx.lineWidth = 2
         ctx.beginPath()
-        ctx.arc(at.x, at.y, screenRadius(view, node, dotScale) + 3, 0, Math.PI * 2)
+        ctx.arc(at.x, at.y, reachOf(node, i) + 3, 0, Math.PI * 2)
         ctx.stroke()
       }
     }
@@ -462,7 +468,7 @@ export function VaultGraph({
     const circles = points.map((point, i) => {
       const node = nodes[i]
       if (node === undefined) return undefined
-      return { ...toScreen(view, point), r: screenRadius(view, node, dotScale) }
+      return { ...toScreen(view, point), r: reachOf(node, i) }
     })
     const textHeight = Number.parseFloat(palette.font) * 1.3 || 16
     const texts = titles.map(({ i }) => clip(nodes[i]?.title ?? ''))
@@ -760,10 +766,10 @@ export function VaultGraph({
       {/* The key of the folders; the neighbour list takes its place while it has focus. */}
       <div className={classes.foot}>
         {key.length > 1 && (
-          <ul className={classes.key} aria-label="Folder colours">
+          <ul className={classes.key} aria-label="Folder marks">
             {key.map((folder) => (
               <li key={folder}>
-                <span className={dots.dot} data-tone={folderTone(folders, folder)} aria-hidden />
+                <FolderMark tone={folderTone(folders, folder)} />
                 {folder === '' ? 'Vault root' : folder}
               </li>
             ))}

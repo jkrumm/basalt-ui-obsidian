@@ -1,0 +1,4 @@
+project: basalt-ui-obsidian
+kind: Changed
+body: "VaultGraph tells a note's folder by shape as well as colour (circle, square, triangle, diamond, cross; a ring for the vault root). The key and GraphControls' folder list repeat the marks. Dots no longer shrink below 4.5 px radius."
+time: 2026-12-20T13:43:00.000+01:00

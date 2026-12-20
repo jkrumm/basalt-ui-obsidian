@@ -215,6 +215,21 @@ describe('VaultGraph', () => {
     }
   })
 
+  test('the key gives every folder its own shape, the vault root a ring', () => {
+    render(<VaultGraph graph={GRAPH} />)
+
+    const key = screen.getByRole('list', { name: 'Folder marks' })
+    const marks = [...key.querySelectorAll('li')].map((li) => [
+      li.textContent,
+      li.querySelector('svg')?.getAttribute('data-shape'),
+    ])
+    expect(marks).toEqual([
+      ['wiki', 'circle'],
+      ['Areas', 'square'],
+      ['Vault root', 'ring'],
+    ])
+  })
+
   test('an empty graph renders the canvas and no list', () => {
     render(<VaultGraph graph={{ nodes: [], edges: [] }} />)
 

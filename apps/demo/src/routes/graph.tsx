@@ -1,6 +1,6 @@
 /**
- * Graph route — `VaultGraph` over the whole vault: every note a dot sized by its links and coloured
- * by its top folder. Hover lifts a note and its neighbours, a click opens the note, a drag on a note
+ * Graph route — `VaultGraph` over the whole vault: every note a dot sized by its links, coloured and
+ * shaped by its top folder. Hover lifts a note and its neighbours, a click opens the note, a drag on a note
  * moves it, a drag on empty ground pans and the wheel zooms; the settings button opens the search,
  * the folder and tag filters and the force sliders. The shell's crumb and the nav label name the page, so no heading sits above it.
  */

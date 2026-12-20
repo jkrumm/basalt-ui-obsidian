@@ -449,14 +449,17 @@ export function roomScale(width: number, height: number, count: number): number 
   return Math.min(1, Math.max(MIN_ROOM, room / FULL_ROOM ** 2))
 }
 
+/** Pixels of radius under which a square, a diamond and a circle look alike. */
+const MIN_MARK = 4.5
+
 /**
- * A node's radius on screen, never under 2 px so a hub's neighbours stay visible zoomed out. Past 1x
+ * A node's radius on screen, never under `MIN_MARK` so its folder's shape still reads zoomed out. Past 1x
  * it grows with the root of the zoom, so magnifying opens room between the dots for their titles.
  * `scale` (default 1) grows or shrinks every node alike.
  */
 export function screenRadius(view: GraphView, node: GraphNode, scale = 1): number {
   const zoom = view.k > 1 ? Math.sqrt(view.k) : view.k
-  return Math.max(2, nodeRadius(node.degree) * zoom * scale)
+  return Math.max(MIN_MARK, nodeRadius(node.degree) * zoom * scale)
 }
 
 /** The least a note can be pointed at, as a radius: a shrunk dot is still a finger's target. */

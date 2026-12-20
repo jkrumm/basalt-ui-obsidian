@@ -189,9 +189,10 @@ these constructs need.
 
 `graphOf(index, { exclude })` (in `basalt-ui-obsidian/core`) turns the index into nodes and links;
 `VaultGraph` draws it on a canvas: dots sized by how many notes they are linked with, coloured by
-top folder from basalt-ui's chart tokens, a seeded force layout (`d3-force`) so the same graph is
+top folder from basalt-ui's chart tokens and shaped by it too (circle, square, triangle, diamond,
+cross; a ring for the vault root), a seeded force layout (`d3-force`) so the same graph is
 the same picture, and the layout settles in view unless the reader prefers reduced motion, when it
-is done before the first paint. A key under the picture names the folder colours, and the busiest notes
+is done before the first paint. A key under the picture names each folder's mark, and the busiest notes
 carry their titles while nothing is pointed at. Hover lifts a note and its neighbours, a click calls `onOpen`, a drag
 on a note moves it (the others settle around it; `draggable={false}` makes every drag a pan), a drag on
 empty ground pans, the wheel zooms, and Tab reaches a list of the active note's neighbours.
