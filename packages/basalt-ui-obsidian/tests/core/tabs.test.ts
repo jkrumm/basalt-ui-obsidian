@@ -14,7 +14,7 @@ import {
   reopenClosed,
   tabPath,
 } from '../../src/core/tabs.js'
-import type { TabsState } from '../../src/core/tabs.js'
+import type { NoteTab, TabsState } from '../../src/core/tabs.js'
 
 /** One tab per path, the last one active. */
 function opened(...paths: string[]): TabsState {
@@ -82,6 +82,21 @@ describe('note tabs', () => {
     expect(paths(pin(state, idOf(state, 'c'), false))).toEqual(['c', 'a', 'b'])
     const fromPinned = openNote(activate(state, idOf(state, 'c')), 'd', { newTab: true })
     expect(paths(fromPinned)).toEqual(['c', 'd', 'a', 'b'])
+  })
+
+  test('openNote on a pinned active tab leaves it alone and shows the note in another tab', () => {
+    let state = opened('a', 'b')
+    state = pin(activate(state, idOf(state, 'a')), idOf(state, 'a'))
+    const pinnedA = state.tabs[0]
+    state = openNote(state, 'c')
+    expect(state.tabs.find((tab) => tab.id === pinnedA?.id)).toEqual(pinnedA as NoteTab)
+    expect(paths(state)).toEqual(['a', 'c', 'b'])
+    expect(shown(state)).toBe('c')
+    state = openNote(activate(state, idOf(state, 'a')), 'b')
+    expect(paths(state)).toEqual(['a', 'c', 'b'])
+    expect(shown(state)).toBe('b')
+    const onA = activate(state, idOf(state, 'a'))
+    expect(openNote(onA, 'a')).toBe(onA)
   })
 
   test('closeOtherTabs keeps the pinned tabs and the named one', () => {

@@ -51,7 +51,8 @@ function addTab(state: TabsState, path: string): TabsState {
 
 /**
  * Shows `path`: pushed after the active tab's cursor, dropping the forward entries, or in a tab of
- * its own with `newTab` (and when no tab is active).
+ * its own with `newTab` (and when no tab is active). A pinned active tab is never written to: the
+ * note goes to the tab already showing it, else to a tab of its own.
  */
 export function openNote(
   state: TabsState,
@@ -61,6 +62,11 @@ export function openNote(
   const tab = activeTab(state)
   if (options.newTab === true || tab === undefined) return addTab(state, path)
   if (tabPath(tab) === path) return state
+  // A pinned tab keeps its note: the path goes to the tab already showing it, else to a tab of its own.
+  if (tab.pinned) {
+    const showing = state.tabs.find((other) => tabPath(other) === path)
+    return showing === undefined ? addTab(state, path) : activate(state, showing.id)
+  }
   const history = [...tab.history.slice(0, tab.cursor + 1), path].slice(-MAX_HISTORY)
   return replaceTab(state, { ...tab, history, cursor: history.length - 1 })
 }

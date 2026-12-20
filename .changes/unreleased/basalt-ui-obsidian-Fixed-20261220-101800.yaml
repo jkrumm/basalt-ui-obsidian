@@ -1,0 +1,4 @@
+project: basalt-ui-obsidian
+kind: Fixed
+body: 'A pinned note tab keeps its note: opening another note activates the tab already showing it, else opens a new tab, instead of replacing the pinned tab''s note.'
+time: 2026-12-20T10:18:00.000000+01:00
