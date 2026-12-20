@@ -1,0 +1,4 @@
+project: basalt-ui-obsidian
+kind: Fixed
+body: NoteTabs puts its tab strip on its own line in a narrow box, so a title is no longer cut at its start.
+time: 2026-12-20T07:00:01.000+01:00

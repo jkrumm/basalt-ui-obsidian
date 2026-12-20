@@ -81,7 +81,7 @@ export function NoteTabs({ className, ...options }: NoteTabsProps) {
   }
 
   return (
-    <div className={cn('flex min-w-0 items-center gap-2', className)}>
+    <div className={cn('flex min-w-0 flex-wrap items-center gap-2', className)}>
       <div className="flex shrink-0 items-center gap-2 pointer-coarse:gap-5">
         <HistoryButton label="Back" glyph="back" disabled={!tabs.canBack} onClick={tabs.back} />
         <HistoryButton
@@ -99,7 +99,8 @@ export function NoteTabs({ className, ...options }: NoteTabsProps) {
       </div>
       <DocumentTabs
         label="Open notes"
-        className="flex-1"
+        // Narrower than this a tab's title is cut at its start, so the strip takes its own line.
+        className="min-w-64 flex-1"
         tabs={tabs.tabs.map(item)}
         activeId={tabs.activeId}
         onSelect={tabs.select}
