@@ -2,7 +2,8 @@
  * `VAULT_NAV` — the ONE typed navigation definition (basalt-ui `defineNav`).
  *
  * It drives every surface `AppShell` renders: the desktop rail, the phone's bottom bar, the
- * breadcrumb and the command palette's destinations. `AppShell nav={VAULT_NAV}` (`routes/__root.tsx`)
+ * breadcrumb and the command palette's destinations. On desktop `routes/__root.tsx` hides the five
+ * browse items from the rail and the palette; they still name their pages' crumbs. `AppShell nav={VAULT_NAV}` (`routes/__root.tsx`)
  * resolves active state through the router.
  *
  * Every destination is marked `mobile: 'slot'`, which makes the five of them the phone bar's slots

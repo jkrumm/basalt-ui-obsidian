@@ -18,6 +18,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  min-height: var(--basalt-ctl-h);
   border-radius: var(--basalt-radius-chip);
   color: var(--basalt-ink-muted);
 }

@@ -7,21 +7,22 @@
  * `nav={VAULT_NAV}`, which renders it as the desktop rail, the phone's bottom bar and the
  * breadcrumb.
  *
- * The five browse destinations appear TWICE on desktop by design, and the two are different things:
- * the rail section navigates (each destination is a full page with a shareable URL), while the
- * rail's custom block (`../components/sidebar-panels.tsx`) switches a LOCAL panel beside the note
- * you are reading without leaving it. Before the five routes existed they had no desktop entry
- * point at all.
+ * The five browse destinations appear once per screen, as in Obsidian: on desktop the rail's custom
+ * block (`../components/sidebar-panels.tsx`) switches a panel beside the note you are reading, so the
+ * shell leaves their nav rows out (`hidden`); on a phone, which has no rail, the bar navigates to
+ * their full pages. The routes exist at every size, for a shared URL.
  */
 import { useMemo, useState } from 'react'
 import { createRootRoute, Link, Outlet, useRouterState } from '@tanstack/react-router'
-import { EmptyState } from 'basalt-ui/page'
+import { EmptyState, useSizeClass } from 'basalt-ui/page'
 import { AppShell } from 'basalt-ui/shell'
 import { Spinner } from 'basalt-ui/ui/skeleton'
+import { PanelLeft } from 'lucide-react'
 import { VaultProvider, encodeSlugPath, localBookmarkStore } from 'basalt-ui-obsidian'
 import type { VaultHrefResolver, VaultLinkRenderer } from 'basalt-ui-obsidian'
 import { SidebarPanels } from '../components/sidebar-panels'
 import { TabStrip } from '../components/tab-strip'
+import { BROWSE_SURFACES } from '../lib/browse-surfaces'
 import { VAULT_NAV } from '../lib/nav'
 import { useVaultIndexQuery } from '../lib/vault-data'
 import { renderVaultIcon } from '../lib/vault-icons'
@@ -42,10 +43,14 @@ const hrefFor: VaultHrefResolver = (note, anchor) => {
 
 const renderLink: VaultLinkRenderer = (href, children) => <Link to={href as never}>{children}</Link>
 
+/** The nav rows the sidebar's panel strip already stands for. */
+const PANEL_NAV_IDS = BROWSE_SURFACES.map((surface) => surface.key)
+
 function RootLayout() {
   const { data: index, isLoading, isError, error } = useVaultIndexQuery()
   const pathname = useRouterState({ select: (state) => state.location.pathname })
   const [paletteOpen, setPaletteOpen] = useState(false)
+  const compact = useSizeClass() === 'compact'
   // Favourites are per device here: the vault's own bookmarks are the list until the first change.
   // Built once the index is in (the store's seed is fixed at its first call).
   const bookmarks = useMemo(
@@ -92,10 +97,13 @@ function RootLayout() {
         search={{ onOpen: () => setPaletteOpen(true) }}
         // A note page sets its own `document.title` (`routes/$.tsx`); the shell leaves it alone.
         documentTitle={false}
+        hidden={compact ? [] : PANEL_NAV_IDS}
         blocks={[
           {
             kind: 'custom',
             id: 'vault-panels',
+            // The collapsed rail keeps the panels, behind one icon.
+            collapsed: { label: 'Browse vault', icon: PanelLeft },
             render: () => <SidebarPanels activePath={activePath} />,
           },
         ]}

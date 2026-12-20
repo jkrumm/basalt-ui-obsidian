@@ -6,9 +6,9 @@
  * Selection is local state persisted to this device (`persisted`, key `brain:sidebar-panel`) —
  * deliberately NOT URL-driven. The desktop sidebar sits BESIDE a note: switching to Tags while reading
  * a note must not navigate away from it, and a single pathname can't encode "show note X" and "show
- * panel Y" at once. The five NAV destinations (`../lib/nav.tsx`, rendered by basalt-ui's own shell as
- * the rail section above this strip and as the phone's bottom bar) are URL-driven for exactly the
- * opposite reason — there the panel IS the whole page, so the URL is the natural, shareable,
+ * panel Y" at once. The five NAV destinations (`../lib/nav.tsx`, drawn by the shell as the phone's
+ * bottom bar, and left out of the desktop rail for this strip) are URL-driven for exactly the opposite
+ * reason — there the panel IS the whole page, so the URL is the natural, shareable,
  * back-button-friendly source of truth for it.
  *
  * `TABS` reads from `../lib/browse-surfaces.ts` — the single source of truth for the five browse
@@ -16,6 +16,7 @@
  */
 import { persisted, useControl } from 'basalt-ui'
 import { Pressable } from 'basalt-ui/ui/button'
+import { Tooltip } from 'basalt-ui/ui/tooltip'
 import {
   VaultBookmarksPanel,
   VaultRecentPanel,
@@ -73,14 +74,15 @@ export function SidebarPanels({ activePath }: SidebarPanelsProps) {
     <div>
       <div role="group" aria-label="Browse vault" className={classes.strip}>
         {TABS.map(({ key, label, Icon }) => (
-          <Pressable
-            key={key}
-            aria-label={label}
-            aria-pressed={panel === key}
-            onClick={() => setPanel(key)}
-          >
-            <Icon size={16} aria-hidden="true" />
-          </Pressable>
+          <Tooltip key={key} label={label}>
+            <Pressable
+              aria-label={label}
+              aria-pressed={panel === key}
+              onClick={() => setPanel(key)}
+            >
+              <Icon size={16} aria-hidden="true" />
+            </Pressable>
+          </Tooltip>
         ))}
       </div>
       {panel === 'tree' && <VaultTreePanel {...(activePath !== undefined && { activePath })} />}

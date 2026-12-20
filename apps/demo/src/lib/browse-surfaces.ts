@@ -4,7 +4,7 @@
  * LOCAL panel rather than navigating.
  *
  * The routed counterpart is `./nav.tsx`'s `defineNav` definition, which basalt-ui's shell renders as
- * both the sidebar nav section and the mobile bottom bar. The two are deliberately NOT one data
+ * the mobile bottom bar (on desktop its rows for these five are hidden). The two are deliberately NOT one data
  * structure: `defineNav` needs literal `to` values for TanStack's compile-time route validation, and
  * this one needs a `useState` switch value — the same five names, two shapes neither can express for
  * the other.

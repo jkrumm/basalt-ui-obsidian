@@ -8,12 +8,25 @@
  * most-recently-edited notes is the one view that earns that slot the rail doesn't already own.
  */
 import { createFileRoute } from '@tanstack/react-router'
-import { Page, useSizeClass } from 'basalt-ui/page'
+import { Page, PageBar, useSizeClass } from 'basalt-ui/page'
 import { VaultRecentPanel, VaultTreePanel } from 'basalt-ui-obsidian'
 
 function IndexPage() {
   const compact = useSizeClass() === 'compact'
-  return <Page>{compact ? <VaultTreePanel /> : <VaultRecentPanel />}</Page>
+  if (compact) {
+    return (
+      <Page>
+        <VaultTreePanel />
+      </Page>
+    )
+  }
+  // Not the tree here, so not the tree's name either.
+  return (
+    <Page>
+      <PageBar title="Home" />
+      <VaultRecentPanel />
+    </Page>
+  )
 }
 
 export const Route = createFileRoute('/')({ component: IndexPage })
