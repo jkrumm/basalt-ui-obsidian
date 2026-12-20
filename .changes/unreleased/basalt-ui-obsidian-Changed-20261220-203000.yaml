@@ -1,0 +1,4 @@
+project: basalt-ui-obsidian
+kind: Changed
+body: "The fourth folder tone is lighter on a dark page: basalt-ui 3.38.0 moves its chart-4 dark token to #76b7b2."
+time: 2026-12-20T20:30:00.000+01:00
