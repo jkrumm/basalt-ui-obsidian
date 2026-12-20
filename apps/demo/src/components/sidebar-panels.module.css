@@ -1,7 +1,6 @@
 /*
  * Chrome for `sidebar-panels.tsx`'s five-tab strip: sticky inside the rail's scroll region, a row
- * of equal `Pressable` tabs, the selected one on a neutral fill (the same position-marker idiom
- * `basalt-ui-obsidian`'s own `panel.module.css` uses for an active row, not a call to action).
+ * of equal `Pressable` tabs, the selected one underlined.
  */
 .strip {
   position: sticky;
@@ -19,11 +18,12 @@
   align-items: center;
   justify-content: center;
   min-height: var(--basalt-ctl-h);
-  border-radius: var(--basalt-radius-chip);
+  border-bottom: 2px solid transparent;
   color: var(--basalt-ink-muted);
 }
 
+/* An underline, as a tab: the filled row above marks the page, this marks the panel. */
 .strip > button[aria-pressed='true'] {
   color: var(--basalt-ink);
-  background-color: var(--basalt-selected);
+  border-bottom-color: var(--basalt-ink);
 }

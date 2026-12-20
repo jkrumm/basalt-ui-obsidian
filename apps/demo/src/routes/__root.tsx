@@ -94,7 +94,9 @@ function RootLayout() {
       <AppShell
         brand={{ name: 'Vault' }}
         nav={VAULT_NAV}
-        search={{ onOpen: () => setPaletteOpen(true) }}
+        // Desktop has the Search panel in the sidebar and Mod+K for the palette; a second Search row
+        // would be the same icon twice. The phone's More sheet keeps the palette's way in.
+        {...(compact && { search: { onOpen: () => setPaletteOpen(true) } })}
         // A note page sets its own `document.title` (`routes/$.tsx`); the shell leaves it alone.
         documentTitle={false}
         hidden={compact ? [] : PANEL_NAV_IDS}
