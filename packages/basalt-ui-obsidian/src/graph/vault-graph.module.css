@@ -83,22 +83,24 @@
   white-space: nowrap;
 }
 
-.neighboursHeading {
+/* A long title wraps, here and in the entry: neither is cut, nor pushed past the card. */
+.neighboursHeading,
+.neighboursList {
   min-width: 0;
   margin: 0;
-  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.neighboursHeading {
   color: var(--basalt-ink-muted);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .neighboursList {
-  flex-shrink: 0;
-  margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .neighbour {
-  padding: calc(var(--basalt-space) * 0.5) calc(var(--basalt-space) * 1.5);
+  padding-inline: calc(var(--basalt-space) * 1.5);
+  white-space: normal;
 }
