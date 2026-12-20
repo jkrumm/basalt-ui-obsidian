@@ -1,0 +1,4 @@
+project: basalt-ui-obsidian
+kind: Fixed
+body: BookmarkToggle carries its own look: a consumer that imports only the star gets its sized target and its hover, pressed and focus states, which were missing from the package's styling.
+time: 2026-12-20T12:00:00.000+01:00

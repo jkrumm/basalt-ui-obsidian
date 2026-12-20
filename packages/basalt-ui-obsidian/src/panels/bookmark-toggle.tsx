@@ -2,10 +2,13 @@
  * `BookmarkToggle` — the star that adds a note to the favourites and takes it out again. It reads
  * `useBookmarks()`, so it draws nothing when `VaultProvider` has no `bookmarks` store: a read-only
  * reader has no star to press. Its look is
- * `panel.module.css`'s `[data-favourite-toggle]`. The glyph is inline SVG, the `TaskCheckboxGlyph` pattern, so the
+ * `panel.module.css`'s `[data-favourite-toggle]`. The sheet is imported here so a consumer that imports only this
+ * component gets its look; `package.json` lists the CSS as side-effectful, since the rest of the package is
+ * `sideEffects: false` and a bundler that honours that flag may drop the bare import. The glyph is inline SVG, the `TaskCheckboxGlyph` pattern, so the
  * package takes no icon library.
  */
 import { Pressable } from 'basalt-ui/ui/button'
+import './panel.module.css'
 import { useBookmarks } from './use-bookmarks.js'
 
 export type BookmarkToggleProps = {
