@@ -1,9 +1,6 @@
 /**
- * `VaultTreePanel`'s summary strip — the module doc claims its per-top-level-folder counts always
- * match `countNotes` (`vault-nav.tsx`) for the same nodes, since both read from the same function.
- * Nothing checked that before this file: it renders the panel against a tree with nested folders and
- * a folder-note, then asserts the summary line's numbers equal `countNotes` computed directly against
- * the same `VaultTreeNode`s.
+ * `VaultTreePanel`'s summary line: the vault's note count, root-level notes included, and no
+ * per-folder count — the tree rows below carry those.
  */
 import { describe, expect, test } from 'bun:test'
 import { render, screen } from '@testing-library/react'
@@ -90,8 +87,8 @@ function buildIndex(): VaultIndex {
   }
 }
 
-describe('VaultTreePanel summary strip', () => {
-  test('each top-level folder segment matches countNotes(node) for that same folder', () => {
+describe('VaultTreePanel summary line', () => {
+  test('counts every note, root-level ones too, and repeats no folder count', () => {
     const index = buildIndex()
     render(
       <VaultProvider index={index}>
@@ -99,15 +96,7 @@ describe('VaultTreePanel summary strip', () => {
       </VaultProvider>,
     )
 
-    const expectedAreas = countNotes(AREAS)
-    const expectedWiki = countNotes(WIKI)
-    const expectedTotal = countNotes(AREAS) + countNotes(WIKI) + 1 // + the root-level Inbox note
-
-    expect(expectedAreas).toBe(4)
-    expect(expectedWiki).toBe(0)
-
-    const summary = screen.getByText(new RegExp(`${expectedTotal} notes`))
-    expect(summary.textContent).toContain(`Areas ${expectedAreas}`)
-    expect(summary.textContent).toContain(`wiki ${expectedWiki}`)
+    const total = countNotes(AREAS) + countNotes(WIKI) + 1 // + the root-level Inbox note
+    expect(screen.getByText(new RegExp(`^${total} notes`)).textContent).toBe(`${total} notes`)
   })
 })

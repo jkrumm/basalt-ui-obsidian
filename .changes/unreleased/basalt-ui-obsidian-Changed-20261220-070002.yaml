@@ -1,0 +1,4 @@
+project: basalt-ui-obsidian
+kind: Changed
+body: The line over VaultTreePanel says only how many notes the vault holds; the per-folder counts are the tree rows.
+time: 2026-12-20T07:00:02.000+01:00
