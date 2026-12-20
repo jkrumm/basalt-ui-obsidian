@@ -1,3 +1,5 @@
-# Authenticated images and a calmer graph
+# Tabs, graph controls, Obsidian syntax
 
-`NoteView` takes a header slot under the title, and `VaultProvider` takes `fetchImage`, so an image behind a bearer token renders. `VaultGraph` keeps a folder's colour when another folder is hidden and stops drawing titles on top of each other.
+Notes open in tabs, and the graph gets a settings panel, node dragging and filters. A note now renders highlights, comments, nested tags, block links, embeds and math, and a wikilink can preview the note it names. You can also change favourites and read a note's history.
+
+The `basalt-ui` peer range rose to `^3.37.0`, so upgrade `basalt-ui` first.
