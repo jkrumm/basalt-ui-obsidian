@@ -1,0 +1,4 @@
+project: basalt-ui-obsidian
+kind: Added
+body: NoteView takes a footer, drawn after the article in its column.
+time: 2026-12-20T07:00:05.000+01:00

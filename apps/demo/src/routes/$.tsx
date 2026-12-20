@@ -98,36 +98,39 @@ function NotePage() {
     )
   }
 
+  const appendix = (
+    <>
+      <Backlinks path={note.path} />
+      {history !== undefined && (
+        // Keyed by note, so the next note's history starts closed too.
+        <Section key={note.path} title="History" collapsible={{ defaultOpen: false }}>
+          <NoteHistoryPanel path={note.path} history={history} />
+        </Section>
+      )}
+      {graph.nodes.some((n) => n.path === note.path && n.degree > 0) && (
+        <Section title="Graph">
+          <div className={classes.note}>
+            <Card flush>
+              <div className={classes.stage}>
+                <VaultGraph
+                  {...applied}
+                  folders={folders}
+                  focus={note.path}
+                  depth={controls.options.depth}
+                  onOpen={openNote}
+                />
+                <GraphSettings graph={graph} controls={controls} local />
+              </div>
+            </Card>
+          </div>
+        </Section>
+      )}
+    </>
+  )
+
   return (
     <Page>
-      <div className="flex flex-col gap-8">
-        <NoteView note={note} header={<BookmarkToggle path={note.path} />} />
-        <Backlinks path={note.path} />
-        {history !== undefined && (
-          // Keyed by note, so the next note's history starts closed too.
-          <Section key={note.path} title="History" collapsible={{ defaultOpen: false }}>
-            <NoteHistoryPanel path={note.path} history={history} />
-          </Section>
-        )}
-        {graph.nodes.some((n) => n.path === note.path && n.degree > 0) && (
-          <Section title="Graph">
-            <div className={classes.note}>
-              <Card flush>
-                <div className={classes.stage}>
-                  <VaultGraph
-                    {...applied}
-                    folders={folders}
-                    focus={note.path}
-                    depth={controls.options.depth}
-                    onOpen={openNote}
-                  />
-                  <GraphSettings graph={graph} controls={controls} local />
-                </div>
-              </Card>
-            </div>
-          </Section>
-        )}
-      </div>
+      <NoteView note={note} header={<BookmarkToggle path={note.path} />} footer={appendix} />
     </Page>
   )
 }

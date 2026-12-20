@@ -19,6 +19,7 @@
   z-index: 1;
 }
 
+/* On a note the graph has the reading column, so it takes the height to fill it. */
 .note {
-  height: calc(var(--basalt-space) * 80);
+  height: calc(var(--basalt-space) * 120);
 }

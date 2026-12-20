@@ -14,6 +14,9 @@ declare const classes: {
   readonly dataviewCode: string
   readonly body: string
   readonly header: string
+  readonly footer: string
+  readonly footerGrid: string
+  readonly footerColumn: string
   readonly cell: string
   readonly headerCell: string
   readonly taskCheckbox: string

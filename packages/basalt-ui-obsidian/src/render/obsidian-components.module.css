@@ -81,6 +81,33 @@
   margin-bottom: calc(var(--basalt-space) * 6);
 }
 
+/* `NoteView`'s `footer` slot: the text column of `ArticleLayout`'s grid (its measure and its `wide`
+ * step, 800px), so what follows the article starts and ends where its text does. */
+.footer {
+  container-type: inline-size;
+  margin-top: calc(var(--basalt-space) * 12);
+}
+
+.footerGrid {
+  display: grid;
+  grid-template-columns: minmax(0, var(--basalt-measure));
+  justify-content: center;
+}
+
+.footerColumn {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--basalt-space) * 8);
+  min-width: 0;
+}
+
+/* The table of contents' track (56 steps) and its gap (12), left empty. */
+@container (min-width: 800px) {
+  .footerGrid[data-toc] {
+    padding-inline-end: calc(var(--basalt-space) * 68);
+  }
+}
+
 /* `NoteView`'s `header` slot: the host's own block between the title and the body. */
 .header {
   margin-bottom: calc(var(--basalt-space) * 6);

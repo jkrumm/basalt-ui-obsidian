@@ -77,6 +77,8 @@ and returns the bytes as a `Blob`, which the note draws from a blob URL (revoked
 ever see a credential. Keep it stable: a new identity reloads every image.
 
 `<NoteView note={note} header={<Tags />} />` draws the host's own block under the title, above the body.
+`footer={<Backlinks path={note.path} />}` draws one after the article, in its column, outside the table of
+contents.
 
 `Backlinks` computes its entries from the index and the note bodies. A host whose
 index carries no bodies passes them as `given`:
@@ -160,7 +162,8 @@ these constructs need.
 `VaultGraph` draws it on a canvas: dots sized by how many notes they are linked with, coloured by
 top folder from basalt-ui's chart tokens, a seeded force layout (`d3-force`) so the same graph is
 the same picture, and the layout settles in view unless the reader prefers reduced motion, when it
-is done before the first paint. Hover lifts a note and its neighbours, a click calls `onOpen`, a drag
+is done before the first paint. A key under the picture names the folder colours, and the busiest notes
+carry their titles while nothing is pointed at. Hover lifts a note and its neighbours, a click calls `onOpen`, a drag
 on a note moves it (the others settle around it; `draggable={false}` makes every drag a pan), a drag on
 empty ground pans, the wheel zooms, and Tab reaches a list of the active note's neighbours.
 

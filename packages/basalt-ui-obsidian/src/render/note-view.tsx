@@ -44,6 +44,11 @@ export type NoteViewProps = {
    */
   readonly header?: ReactNode
   /**
+   * Drawn after the article, in its column: what the host says about the note once it is read
+   * (backlinks, history, a local graph). Outside the prose styles and the table of contents.
+   */
+  readonly footer?: ReactNode
+  /**
    * Draw the note's frontmatter as a list of properties under the title, above `header`: every key
    * but `title`, `description`, `date`, `tags` and `aliases`. Default `false`, so a page that draws
    * its own properties is unchanged.
@@ -107,6 +112,7 @@ export function NoteView({
   toc,
   readingProgress,
   header,
+  footer,
   showProperties = false,
 }: NoteViewProps) {
   const markdownProps = useObsidianMarkdown({ path: note.path })
@@ -132,6 +138,13 @@ export function NoteView({
           </EmbedRoot>
         </div>
       </ArticleLayout>
+      {footer !== undefined && footer !== null && footer !== false && (
+        <div className={classes.footer}>
+          <div className={classes.footerGrid} data-toc={toc === false ? undefined : ''}>
+            <div className={classes.footerColumn}>{footer}</div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

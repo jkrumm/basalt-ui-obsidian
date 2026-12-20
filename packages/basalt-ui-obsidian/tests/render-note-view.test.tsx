@@ -157,3 +157,21 @@ describe('NoteView — duplicate leading heading', () => {
     expect(container.querySelectorAll('h1')).toHaveLength(2)
   })
 })
+
+describe('NoteView — footer slot', () => {
+  test('draws the footer after the article, outside it', async () => {
+    const { container } = render(
+      <VaultProvider index={makeIndex([NOTE])}>
+        <NoteView note={NOTE} footer={<p data-testid="appendix">mentions</p>} />
+      </VaultProvider>,
+    )
+
+    const appendix = await screen.findByTestId('appendix')
+    const article = container.querySelector('[data-slot="article-layout"]')
+    expect(article?.contains(appendix)).toBe(false)
+    expect(
+      article !== null &&
+        (article.compareDocumentPosition(appendix) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0,
+    ).toBe(true)
+  })
+})
