@@ -149,8 +149,13 @@ const EDGE = 6
 const TITLE_GAP = 4
 /** How often titles are placed again with the ones left over first. */
 const TITLE_ROUNDS = 6
-/** Pixels a leader line keeps from every other dot, so it does not read as a link to one. */
+/**
+ * Pixels a leader line and the title at its end keep from every other dot. Less than a title beside its
+ * dot needs: the line says whose it is.
+ */
 const LEADER_ROOM = 4
+/** Pixels more, past `LEADER_ROOM`, for a dot over or under a title on a leader: it reads as its name. */
+const LEADER_STACK_CLEARANCE = 10
 /**
  * How many titles are searched for a leader spot in one picture: a search scans every dot many times,
  * and a hovered hub of a large vault names a hundred neighbours. Covers the hubs named at rest.
@@ -202,7 +207,7 @@ export type WantedTitle = {
  * its own, every other dot staying `TITLE_CLEARANCE` away. A title that must show and found no such
  * spot goes first in another round (the first wanted one stays first), and the round with the fewest
  * left over wins. A named title still left over moves further out on a leader line that crosses no
- * other dot, and one that must show and finds none takes the spot farthest from the other dots.
+ * other dot, the title needing only the line's own room there, and one that must show and finds none takes the spot farthest from the other dots.
  */
 export function placeTitles(
   dots: readonly (ScreenDot | undefined)[],
@@ -272,13 +277,16 @@ function roomiest(
 }
 
 /** How far past its dot's rim a title on a leader line may sit, nearest first. */
-const LEADER_GAPS = [22, 32, 44, 58, 72]
+const LEADER_GAPS = [10, 16, 22, 28, 36, 44, 58, 72, 88]
 /** The directions a leader tries, as degrees clockwise from the right: down, up, sides, corners, between. */
-const LEADER_ANGLES = [90, 270, 0, 180, 45, 135, 315, 225, 68, 112, 248, 292, 22, 158, 202, 338]
+const LEADER_ANGLES = [
+  90, 270, 0, 180, 45, 135, 315, 225, 68, 112, 248, 292, 22, 158, 202, 338, 79, 101, 259, 281, 11,
+  169, 191, 349, 56, 124, 236, 304, 34, 146, 214, 326,
+]
 
 /**
- * A spot out on a leader line, claimed in `taken` together with the line: the title keeps
- * `TITLE_CLEARANCE` from the other dots and the line crosses none, so it reads as its own.
+ * A spot out on a leader line, claimed in `taken` together with the line: title and line keep
+ * `LEADER_ROOM` from the other dots, so the line says whose the title is.
  */
 function leaderSpot(
   dots: readonly (ScreenDot | undefined)[],
@@ -316,7 +324,7 @@ function leaderSpot(
         w: 2,
         h: 2,
       }))
-      if (roomAround(dots, own, spot, TITLE_CLEARANCE) < TITLE_CLEARANCE) continue
+      if (roomAround(dots, own, spot, LEADER_ROOM, LEADER_STACK_CLEARANCE) < LEADER_ROOM) continue
       if (line.some((part) => others.some((dot) => clearance(part, dot) < LEADER_ROOM))) continue
       if ([spot, ...line].some((part) => taken.some((held) => overlaps(part, held)))) continue
       taken.push(spot, ...line)
@@ -355,6 +363,7 @@ function roomAround(
   own: number,
   spot: LabelBox,
   enough = -Infinity,
+  stacked = LINE_CLEARANCE,
 ): number {
   let room = Infinity
   for (let j = 0; j < dots.length && room >= enough; j++) {
@@ -362,7 +371,7 @@ function roomAround(
     if (j === own || other === undefined) continue
     // A dot over or under a title reads as the one it names, from further off.
     const inLine = other.x > spot.x - other.r && other.x < spot.x + spot.w + other.r
-    room = Math.min(room, clearance(spot, other) - (inLine ? LINE_CLEARANCE : 0))
+    room = Math.min(room, clearance(spot, other) - (inLine ? stacked : 0))
   }
   return room
 }

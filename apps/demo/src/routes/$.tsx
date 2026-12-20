@@ -108,7 +108,9 @@ function NotePage() {
         </Section>
       )}
       {graph.nodes.some((n) => n.path === note.path && n.degree > 0) && (
-        <Section title="Graph">
+        <Section
+          title={`Graph, ${controls.options.depth} ${controls.options.depth === 1 ? 'link' : 'links'} out`}
+        >
           <div className={classes.note}>
             <Card flush>
               <div className={classes.stage}>

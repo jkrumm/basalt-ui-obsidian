@@ -8,7 +8,7 @@ declare const classes: {
   readonly canvas: string
   readonly key: string
   readonly neighbours: string
-  readonly neighboursScroll: string
+  readonly foot: string
   readonly neighboursHeading: string
   readonly neighboursList: string
   readonly neighbour: string

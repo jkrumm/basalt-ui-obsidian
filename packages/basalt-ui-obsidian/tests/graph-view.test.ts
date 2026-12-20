@@ -248,7 +248,25 @@ describe('placeTitles', () => {
 
     expect(placed?.leader).toBeDefined()
     for (const dot of [...ring, ...near]) {
-      expect(placed === undefined ? -1 : clearance(placed, dot)).toBeGreaterThanOrEqual(10)
+      expect(placed === undefined ? -1 : clearance(placed, dot)).toBeGreaterThanOrEqual(4)
+    }
+  })
+
+  test('a title on a leader line sits closer to other dots than one beside its dot', () => {
+    // Rows of dots 68 px apart: no gap holds a title with the room a spot beside a dot needs.
+    const at = { x: 200, y: 200, r: 4 }
+    const rows = [-6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6]
+    const grid = rows.flatMap((j) =>
+      rows.flatMap((i) => {
+        if (i === 0 && j === 0) return []
+        return [{ x: at.x + i * 30 + (j % 2 === 0 ? 0 : 15), y: at.y + j * 68, r: 3 }]
+      }),
+    )
+    const [placed] = placeTitles([at, ...grid], [{ ...title, w: 90 }], { ...box, line: 16 })
+
+    expect(placed?.leader).toBeDefined()
+    for (const dot of grid) {
+      expect(placed === undefined ? -1 : clearance(placed, dot)).toBeGreaterThanOrEqual(4)
     }
   })
 

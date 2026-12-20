@@ -6,7 +6,8 @@
  *
  * Canvas, not SVG: the vault this is built for has about 500 notes and 2,000 links, and a node per
  * DOM element would cost more than the layout does. The price is that a canvas has no accessible
- * tree, so the keyboard route is a real list of the active note's neighbours (see `Neighbours`).
+ * tree, so the keyboard route is a real list of the active note's neighbours, shown in the key's
+ * place, one note at a time, while a control in it has focus.
  *
  * Colour comes from basalt-ui's chart and ink tokens only. A canvas cannot read `var()`, so each
  * token is resolved through a probe element in the page — which also keeps it right when the scheme
@@ -19,7 +20,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import { Pressable } from 'basalt-ui/ui/button'
-import { ScrollArea } from 'basalt-ui/ui/scroll-area'
 import { graphFolders, localGraph, neighboursOf, nodeRadius, simulateGraph } from '../core/graph.js'
 import type { GraphForces, GraphNode, VaultGraph as VaultGraphData } from '../core/graph.js'
 import dots from './folder-dot.module.css'
@@ -329,11 +329,14 @@ export function VaultGraph({
     return best
   }, [shown])
   const listIndex = listFocus === undefined ? -1 : (adjacency.slot.get(listFocus) ?? -1)
-  /** What the pointer or the keyboard is on; the neighbour list follows it. */
-  const active = hovered !== -1 ? hovered : listIndex
   // The list follows the pointer, not its own focus: moving through the list must not swap the list
   // under the focused entry, and a pointer passing over the canvas must not either (`pinned`).
   const pinnedIndex = pinned === undefined ? -1 : (adjacency.slot.get(pinned) ?? -1)
+  /**
+   * The note whose links are lit: the hovered one, else the one a focused list is for, so the picture
+   * shows what the list counts while `listIndex` marks the entry focus is on.
+   */
+  const active = hovered !== -1 ? hovered : pinnedIndex
   const subject =
     pinnedIndex !== -1
       ? pinnedIndex
@@ -407,7 +410,7 @@ export function VaultGraph({
       ctx.beginPath()
       ctx.arc(at.x, at.y, screenRadius(view, node, dotScale), 0, Math.PI * 2)
       ctx.fill()
-      if (i === focusIndex || i === active) {
+      if (i === focusIndex || i === active || i === listIndex) {
         ctx.globalAlpha = 1
         // Ink, not the accent: the accent's blue is also a folder's.
         ctx.strokeStyle = palette.ink
@@ -429,8 +432,11 @@ export function VaultGraph({
     ctx.textBaseline = 'top'
     ctx.lineJoin = 'round'
     const focusAround = focusIndex === -1 ? undefined : adjacency.around[focusIndex]
+    // A focused list lights one note's links: the busiest notes among them keep their names.
     const hubs = new Set(
-      active === -1 && focusIndex === -1 && marked === undefined ? busiest(nodes) : [],
+      hovered === -1 && focusIndex === -1 && marked === undefined
+        ? busiest(nodes).filter(isLit)
+        : [],
     )
     const titles: { i: number; named: boolean; rank: number }[] = []
     for (let i = 0; i < nodes.length; i++) {
@@ -440,6 +446,7 @@ export function VaultGraph({
       const named =
         i === active ||
         i === focusIndex ||
+        i === listIndex ||
         hubs.has(i) ||
         (active !== -1 &&
           lit?.has(i) === true &&
@@ -508,7 +515,9 @@ export function VaultGraph({
     adjacency,
     folders,
     active,
+    hovered,
     focusIndex,
+    listIndex,
     marked,
     labelZoom,
     labelFade,
@@ -601,6 +610,15 @@ export function VaultGraph({
   }, [simulation, reduced, refit])
 
   useEffect(() => () => cancelAnimationFrame(frameRef.current), [])
+
+  // A canvas is not repainted when its font arrives: titles measured in the fallback face would stay
+  // until the next paint and then move.
+  useEffect(() => {
+    const { fonts } = document
+    fonts?.addEventListener('loadingdone', schedulePaint)
+    void fonts?.ready?.then(schedulePaint)
+    return () => fonts?.removeEventListener('loadingdone', schedulePaint)
+  }, [schedulePaint])
 
   // The wheel zooms. React attaches wheel listeners as passive, which cannot stop the page scrolling.
   useEffect(() => {
@@ -739,30 +757,31 @@ export function VaultGraph({
         onPointerCancel={onPointerUp}
         onPointerLeave={onPointerLeave}
       />
-      {key.length > 1 && (
-        <ul className={classes.key} aria-label="Folder colours">
-          {key.map((folder) => (
-            <li key={folder}>
-              <span className={dots.dot} data-tone={folderTone(folders, folder)} aria-hidden />
-              {folder === '' ? 'Vault root' : folder}
-            </li>
-          ))}
-        </ul>
-      )}
-      {subjectNode === undefined ? null : (
-        <nav
-          className={classes.neighbours}
-          aria-label={`Notes linked with ${subjectNode.title}`}
-          onFocus={() => setPinned((held) => held ?? subjectNode.path)}
-          onBlur={(event) => {
-            if (!event.currentTarget.contains(event.relatedTarget)) setPinned(undefined)
-          }}
-        >
-          <p className={classes.neighboursHeading}>
-            {subjectNode.title}: {neighbours.length} linked{' '}
-            {neighbours.length === 1 ? 'note' : 'notes'}
-          </p>
-          <ScrollArea className={classes.neighboursScroll}>
+      {/* The key of the folders; the neighbour list takes its place while it has focus. */}
+      <div className={classes.foot}>
+        {key.length > 1 && (
+          <ul className={classes.key} aria-label="Folder colours">
+            {key.map((folder) => (
+              <li key={folder}>
+                <span className={dots.dot} data-tone={folderTone(folders, folder)} aria-hidden />
+                {folder === '' ? 'Vault root' : folder}
+              </li>
+            ))}
+          </ul>
+        )}
+        {subjectNode === undefined ? null : (
+          <nav
+            className={classes.neighbours}
+            aria-label={`Notes linked with ${subjectNode.title}`}
+            onFocus={() => setPinned((held) => held ?? subjectNode.path)}
+            onBlur={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget)) setPinned(undefined)
+            }}
+          >
+            <p className={classes.neighboursHeading}>
+              {subjectNode.title}: {neighbours.length} linked{' '}
+              {neighbours.length === 1 ? 'note' : 'notes'}
+            </p>
             <ul className={classes.neighboursList}>
               {neighbours.map((node) => (
                 <li key={node.path}>
@@ -782,9 +801,9 @@ export function VaultGraph({
                 </li>
               ))}
             </ul>
-          </ScrollArea>
-        </nav>
-      )}
+          </nav>
+        )}
+      </div>
     </div>
   )
 }

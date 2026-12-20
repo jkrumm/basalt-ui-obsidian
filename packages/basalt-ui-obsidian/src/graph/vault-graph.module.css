@@ -43,57 +43,62 @@
   cursor: grabbing;
 }
 
+/* Under the picture: the key, and over it the neighbour list while that has focus. */
+.foot {
+  position: relative;
+  flex-shrink: 0;
+  min-height: calc(var(--basalt-space) * 8);
+}
+
 /*
  * The neighbour list is the keyboard route into the picture. Clipped to nothing until a control in it
- * has focus, then a small panel in the corner: it is always in the tab order, never in the way.
+ * has focus, then it stands in the key's place and shows the one note focus is on: it is always in the
+ * tab order, never over a dot or a title, and the picture does not move.
  */
 .neighbours {
   position: absolute;
+  inset: 0;
   display: flex;
-  flex-direction: column;
-  inset-block-start: calc(var(--basalt-space) * 2);
-  inset-inline-start: calc(var(--basalt-space) * 2);
-  max-width: calc(100% - var(--basalt-space) * 4);
-  max-height: calc(100% - var(--basalt-space) * 4);
-  width: calc(var(--basalt-space) * 64);
-  padding: calc(var(--basalt-space) * 2);
-  border-radius: var(--basalt-radius-card);
-  background-color: var(--basalt-raised);
-  box-shadow: var(--basalt-shadow-overlay);
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--basalt-space) * 3);
+  padding-inline: calc(var(--basalt-space) * 3);
+  font-size: var(--basalt-text-xs);
+  line-height: var(--basalt-text-xs-lh);
 }
 
-/* As tall as the graph allows, so a list is cut only where there is no room for it. */
-.neighboursScroll {
-  min-height: 0;
+.foot:focus-within .key {
+  visibility: hidden;
 }
 
-.neighbours:not(:focus-within) {
+.neighbours:not(:focus-within),
+.neighboursList li:not(:focus-within) {
+  position: absolute;
+  inset: auto;
   width: 1px;
   height: 1px;
   padding: 0;
   overflow: hidden;
   clip-path: inset(50%);
-  box-shadow: none;
   white-space: nowrap;
 }
 
 .neighboursHeading {
-  flex-shrink: 0;
-  margin: 0 0 calc(var(--basalt-space) * 1);
-  font-size: var(--basalt-text-xs);
-  line-height: var(--basalt-text-xs-lh);
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
   color: var(--basalt-ink-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .neighboursList {
-  display: flex;
-  flex-direction: column;
+  flex-shrink: 0;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .neighbour {
-  font-size: var(--basalt-text-sm);
-  line-height: var(--basalt-text-sm-lh);
+  padding: calc(var(--basalt-space) * 0.5) calc(var(--basalt-space) * 1.5);
 }
