@@ -500,7 +500,7 @@ export function VaultGraph({
         ctx.lineWidth = 4
         ctx.stroke()
         ctx.strokeStyle = palette.ink
-        ctx.lineWidth = 1.5
+        ctx.lineWidth = 1
         ctx.stroke()
       }
       const x = box.x + box.w / 2
