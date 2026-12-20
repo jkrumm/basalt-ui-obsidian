@@ -14,6 +14,7 @@ import { EmptyState } from 'basalt-ui/page'
 import { RevisionList } from 'basalt-ui/ui/document-list'
 import { Segmented } from 'basalt-ui/ui/segmented'
 import { Spinner } from 'basalt-ui/ui/skeleton'
+import { causeOf } from '../cause-of.js'
 import { diffLines } from '../core/diff.js'
 import type { DiffLine } from '../core/diff.js'
 import { parseFrontmatter } from '../core/frontmatter.js'
@@ -43,10 +44,6 @@ type Loaded<T> =
   | { readonly status: 'ready'; readonly value: T }
 
 const LOADING = { status: 'loading' } as const
-
-function causeOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
-}
 
 /** What `load` resolves to; `loading` until the current one settles, so an old result never shows. */
 function useLoaded<T>(load: () => Promise<T>): Loaded<T> {

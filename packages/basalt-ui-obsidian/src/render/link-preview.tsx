@@ -17,6 +17,7 @@ import { EmptyState } from 'basalt-ui/page'
 import { ScrollArea } from 'basalt-ui/ui/scroll-area'
 import { Spinner } from 'basalt-ui/ui/skeleton'
 
+import { causeOf } from '../cause-of.js'
 import { useVault } from '../context.js'
 import type { VaultNoteLoader } from '../context.js'
 import { parseFrontmatter } from '../core/frontmatter.js'
@@ -84,7 +85,7 @@ function LoadedPreview({ path, anchor, load, fallback }: LoadedPreviewProps) {
     }
     void load(path).then(
       (text) => settle(parseFrontmatter(text).body, undefined),
-      (error: unknown) => settle(undefined, error instanceof Error ? error.message : String(error)),
+      (error: unknown) => settle(undefined, causeOf(error)),
     )
     return () => {
       current = false
