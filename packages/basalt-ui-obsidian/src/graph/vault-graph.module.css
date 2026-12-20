@@ -35,6 +35,14 @@
   gap: calc(var(--basalt-space) * 1.5);
 }
 
+.canvas[data-hover='true'] {
+  cursor: pointer;
+}
+
+.canvas[data-panning='true'] {
+  cursor: grabbing;
+}
+
 /*
  * The neighbour list is the keyboard route into the picture. Clipped to nothing until a control in it
  * has focus, then a small panel in the corner: it is always in the tab order, never in the way.
