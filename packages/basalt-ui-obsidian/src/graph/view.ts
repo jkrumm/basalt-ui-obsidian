@@ -442,7 +442,8 @@ const MIN_ROOM = 0.35
 
 /**
  * The share of their size dots keep with `count` of them in a `width` x `height` box: where notes
- * crowd, a phone's box above all, they shrink by the room each has, to leave it to the titles.
+ * crowd, a phone's box above all, they shrink by the room each has, to leave it to the titles
+ * (`screenRadius` still keeps a dot at `MIN_MARK`).
  */
 export function roomScale(width: number, height: number, count: number): number {
   const room = (width * height) / Math.max(count, 1)

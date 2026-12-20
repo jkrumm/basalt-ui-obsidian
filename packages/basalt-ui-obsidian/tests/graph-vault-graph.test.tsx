@@ -2,6 +2,8 @@ import { afterEach, describe, expect, mock, test } from 'bun:test'
 import { fireEvent, render, screen } from '@testing-library/react'
 
 import type { VaultGraph as GraphData } from '../src/core/graph.js'
+import { folderShape } from '../src/graph/folder-mark.js'
+import { FOLDER_TONES } from '../src/graph/folder-tone.js'
 import { VaultGraph } from '../src/graph/vault-graph.js'
 
 /** hub links a, b and c; c links d; z is alone. */
@@ -228,6 +230,12 @@ describe('VaultGraph', () => {
       ['Areas', 'square'],
       ['Vault root', 'ring'],
     ])
+  })
+
+  test('every folder tone has a shape of its own', () => {
+    const shapes = Array.from({ length: FOLDER_TONES }, (_, i) => folderShape(i + 1))
+
+    expect(new Set([...shapes, folderShape(undefined)]).size).toBe(FOLDER_TONES + 1)
   })
 
   test('an empty graph renders the canvas and no list', () => {
