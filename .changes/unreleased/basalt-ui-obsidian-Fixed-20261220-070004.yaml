@@ -1,0 +1,4 @@
+project: basalt-ui-obsidian
+kind: Fixed
+body: A task item that wraps continues under its text, not under its checkbox.
+time: 2026-12-20T07:00:04.000+01:00

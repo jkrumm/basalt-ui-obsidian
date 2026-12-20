@@ -160,7 +160,19 @@
   object-fit: contain;
 }
 
-/* A GFM task-list item drops its bullet; the checkbox glyph is its marker. */
+/* A GFM task-list item drops its bullet; the checkbox glyph is its marker, hanging so a wrapped
+ * line starts under the text. */
 .taskItem {
+  position: relative;
+  padding-inline-start: calc(var(--basalt-space) * 6);
   list-style-type: none;
+}
+
+.taskItem .taskCheckbox {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  align-items: center;
+  height: 1lh;
+  margin-right: 0;
 }
