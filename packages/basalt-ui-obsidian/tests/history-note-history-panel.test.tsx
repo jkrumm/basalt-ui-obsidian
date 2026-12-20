@@ -106,6 +106,14 @@ describe('NoteHistoryPanel', () => {
     expect(restored).toEqual([['one', TEXTS['one'] ?? '']])
   })
 
+  test('Restore is off for the newest revision, which the note already holds', async () => {
+    panel({ onRestore: () => {} })
+    fireEvent.click(await row('say two'))
+    await screen.findByRole('list', { name: 'Changes' })
+
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Restore' }).disabled).toBe(true)
+  })
+
   test('says so when the note has no revision', async () => {
     panel({ path: 'b.md' })
 
