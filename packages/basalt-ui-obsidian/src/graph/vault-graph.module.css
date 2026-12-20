@@ -8,6 +8,16 @@
   touch-action: none;
 }
 
+/* The picture and, over its lower corner, the neighbour list; the list is bounded by its height. */
+.stage {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  container-type: size;
+}
+
 .canvas {
   display: block;
   flex: 1;
@@ -19,6 +29,7 @@
 /* The key of the folder colours, under the picture. */
 .key {
   display: flex;
+  flex-shrink: 0;
   flex-wrap: wrap;
   gap: var(--basalt-space) calc(var(--basalt-space) * 3);
   margin: 0;
@@ -43,76 +54,89 @@
   cursor: grabbing;
 }
 
-/* Under the picture: the key, and over it the neighbour list while that has focus. */
-.foot {
-  position: relative;
-  flex-shrink: 0;
-  min-height: calc(var(--basalt-space) * 8);
-}
-
 /*
  * The neighbour list is the keyboard route into the picture. Clipped to nothing until a control in it
- * has focus, then it stands in the key's place and shows the one note focus is on: it is always in the
- * tab order, never over a dot or a title, and the picture does not move.
+ * has focus, then a panel in the lower corner: it is always in the tab order, leaves the key and most
+ * of the picture visible, and the picture does not move.
  */
 .neighbours {
+  --neighbour-row: calc(var(--basalt-space) * 10);
   position: absolute;
-  inset: 0;
+  inset-block-end: calc(var(--basalt-space) * 2);
+  inset-inline-start: calc(var(--basalt-space) * 2);
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: calc(var(--basalt-space) * 3);
-  padding-inline: calc(var(--basalt-space) * 3);
+  flex-direction: column;
+  width: calc(var(--basalt-space) * 64);
+  max-width: calc(100% - var(--basalt-space) * 4);
+  padding: calc(var(--basalt-space) * 2);
+  border-radius: var(--basalt-radius-card);
+  background-color: var(--basalt-raised);
+  box-shadow: var(--basalt-shadow-overlay);
   font-size: var(--basalt-text-xs);
   line-height: var(--basalt-text-xs-lh);
 }
 
-.foot:focus-within .key {
-  visibility: hidden;
-}
-
-.neighbours:not(:focus-within),
-.neighboursList li:not(:focus-within) {
-  position: absolute;
-  inset: auto;
+.neighbours:not(:focus-within) {
   width: 1px;
   height: 1px;
   padding: 0;
   overflow: hidden;
   clip-path: inset(50%);
+  box-shadow: none;
   white-space: nowrap;
 }
 
-/* A long title wraps, here and in the entry, so it is not pushed past the card. */
-.neighboursHeading,
-.neighboursList {
-  min-width: 0;
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
-/* The count keeps its share of the row, so a long entry does not squeeze it away. */
+/* A long note title wraps in the heading, clamped to two lines. */
 .neighboursHeading {
-  flex: 0 0 auto;
-  max-width: 45%;
+  display: -webkit-box;
+  flex-shrink: 0;
+  margin: 0;
+  padding: 0 calc(var(--basalt-space) * 1.5) var(--basalt-space);
+  overflow: hidden;
+  overflow-wrap: anywhere;
   color: var(--basalt-ink-muted);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* Whole rows only: the height is rounded down to them, and a scroll snaps to them. */
+.neighboursScroll {
+  max-height: 40cqh;
+  max-height: round(down, 40cqh, var(--neighbour-row));
+  scroll-snap-type: y mandatory;
 }
 
 .neighboursList {
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.neighbour {
-  padding-inline: calc(var(--basalt-space) * 1.5);
-  white-space: normal;
+.neighboursList li {
+  scroll-snap-align: start;
 }
 
-/* Two lines are the key row's height: a longer title is clamped, not spilled over the picture. */
-.neighboursHeading,
 .neighbour {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--neighbour-row);
+  padding-inline: calc(var(--basalt-space) * 1.5);
+  text-align: start;
+}
+
+/* The ring is drawn inside the row: the scroll box would cut one outside it. */
+.neighbour:focus-visible {
+  outline-offset: calc(var(--basalt-space) * -0.5);
+}
+
+/* Two lines fit a row: a longer title is clamped. */
+.neighbourTitle {
   display: -webkit-box;
   overflow: hidden;
+  overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }

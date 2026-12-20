@@ -6,8 +6,8 @@
  *
  * Canvas, not SVG: the vault this is built for has about 500 notes and 2,000 links, and a node per
  * DOM element would cost more than the layout does. The price is that a canvas has no accessible
- * tree, so the keyboard route is a real list of the active note's neighbours, shown in the key's
- * place, one note at a time, while a control in it has focus.
+ * tree, so the keyboard route is a real list of the active note's neighbours, shown as a scrolling
+ * panel over the picture's lower corner while a control in it has focus.
  *
  * Colour comes from basalt-ui's chart and ink tokens only. A canvas cannot read `var()`, so each
  * token is resolved through a probe element in the page — which also keeps it right when the scheme
@@ -20,6 +20,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import { Pressable } from 'basalt-ui/ui/button'
+import { ScrollArea } from 'basalt-ui/ui/scroll-area'
 import { graphFolders, localGraph, neighboursOf, nodeRadius, simulateGraph } from '../core/graph.js'
 import type { GraphForces, GraphNode, VaultGraph as VaultGraphData } from '../core/graph.js'
 import { drawFolderMark, FolderMark, folderShape, markReach } from './folder-mark.js'
@@ -748,33 +749,22 @@ export function VaultGraph({
 
   return (
     <div ref={rootRef} className={[classes.root, className].filter(Boolean).join(' ')}>
-      <canvas
-        ref={canvasRef}
-        className={classes.canvas}
-        role="img"
-        aria-label={`${label}: ${shown.nodes.length} notes, ${shown.edges.length} links${
-          marked === undefined ? '' : `, ${marked.size} highlighted`
-        }`}
-        data-hover={hovered !== -1}
-        data-panning={panning}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerCancel={onPointerUp}
-        onPointerLeave={onPointerLeave}
-      />
-      {/* The key of the folders; the neighbour list takes its place while it has focus. */}
-      <div className={classes.foot}>
-        {key.length > 1 && (
-          <ul className={classes.key} aria-label="Folder marks">
-            {key.map((folder) => (
-              <li key={folder}>
-                <FolderMark tone={folderTone(folders, folder)} />
-                {folder === '' ? 'Vault root' : folder}
-              </li>
-            ))}
-          </ul>
-        )}
+      <div className={classes.stage}>
+        <canvas
+          ref={canvasRef}
+          className={classes.canvas}
+          role="img"
+          aria-label={`${label}: ${shown.nodes.length} notes, ${shown.edges.length} links${
+            marked === undefined ? '' : `, ${marked.size} highlighted`
+          }`}
+          data-hover={hovered !== -1}
+          data-panning={panning}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerUp}
+          onPointerLeave={onPointerLeave}
+        />
         {subjectNode === undefined ? null : (
           <nav
             className={classes.neighbours}
@@ -788,28 +778,42 @@ export function VaultGraph({
               {subjectNode.title}: {neighbours.length} linked{' '}
               {neighbours.length === 1 ? 'note' : 'notes'}
             </p>
-            <ul className={classes.neighboursList}>
-              {neighbours.map((node) => (
-                <li key={node.path}>
-                  {onOpen === undefined ? (
-                    <span className={classes.neighbour}>{node.title}</span>
-                  ) : (
-                    <Pressable
-                      size="none"
-                      className={classes.neighbour}
-                      onClick={() => onOpen(node.path)}
-                      onFocus={() => setListFocus(node.path)}
-                      onBlur={() => setListFocus(undefined)}
-                    >
-                      {node.title}
-                    </Pressable>
-                  )}
-                </li>
-              ))}
-            </ul>
+            <ScrollArea className={classes.neighboursScroll} fit="wrap">
+              <ul className={classes.neighboursList}>
+                {neighbours.map((node) => (
+                  <li key={node.path}>
+                    {onOpen === undefined ? (
+                      <span className={classes.neighbour}>
+                        <span className={classes.neighbourTitle}>{node.title}</span>
+                      </span>
+                    ) : (
+                      <Pressable
+                        size="none"
+                        className={classes.neighbour}
+                        onClick={() => onOpen(node.path)}
+                        onFocus={() => setListFocus(node.path)}
+                        onBlur={() => setListFocus(undefined)}
+                      >
+                        <span className={classes.neighbourTitle}>{node.title}</span>
+                      </Pressable>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </ScrollArea>
           </nav>
         )}
       </div>
+      {key.length > 1 && (
+        <ul className={classes.key} aria-label="Folder marks">
+          {key.map((folder) => (
+            <li key={folder}>
+              <FolderMark tone={folderTone(folders, folder)} />
+              {folder === '' ? 'Vault root' : folder}
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   )
 }

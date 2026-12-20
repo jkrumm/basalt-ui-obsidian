@@ -1,0 +1,4 @@
+project: basalt-ui-obsidian
+kind: Fixed
+body: VaultGraph's keyboard list is a left-aligned panel with its own scroll in the lower corner of the picture; it leaves the folder key and most of the graph visible.
+time: 2026-12-20T18:00:00.000+01:00

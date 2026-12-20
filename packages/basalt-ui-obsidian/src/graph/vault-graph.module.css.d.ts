@@ -7,10 +7,12 @@ declare const classes: {
   readonly root: string
   readonly canvas: string
   readonly key: string
+  readonly stage: string
   readonly neighbours: string
-  readonly foot: string
   readonly neighboursHeading: string
+  readonly neighboursScroll: string
   readonly neighboursList: string
   readonly neighbour: string
+  readonly neighbourTitle: string
 }
 export default classes
