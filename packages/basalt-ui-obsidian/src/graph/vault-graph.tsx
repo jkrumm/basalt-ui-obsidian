@@ -29,6 +29,7 @@ import {
   fitView,
   hitTest,
   labelSpots,
+  overlaps,
   MAX_ZOOM,
   MIN_ZOOM,
   screenRadius,
@@ -249,10 +250,13 @@ export function VaultGraph({
       seed,
       forces: { center: centerForce, repel: repelForce, link: linkForce },
     })
+    // A local graph lays its neighbourhood around the focus, so the fitted view fills the box.
+    const own = shown.nodes.findIndex((node) => node.path === focus)
+    if (own !== -1) sim.pin(own, 0, 0)
     // Reduced motion: settled before anything is painted.
     if (reduced) while (sim.tick(50)) continue
     return sim
-  }, [shown, seed, reduced, centerForce, repelForce, linkForce])
+  }, [shown, focus, seed, reduced, centerForce, repelForce, linkForce])
 
   const adjacency = useMemo(() => {
     const slot = new Map(shown.nodes.map((node, i) => [node.path, i]))
@@ -428,8 +432,18 @@ export function VaultGraph({
       const rank = i === active ? 0 : i === focusIndex ? 1 : named ? 2 : 3
       titles.push({ i, named, rank })
     }
-    // The titles that matter first, then the busier notes; one that would land on a claimed one is dropped.
+    // The titles that matter first, then the busier notes. A title takes a spot clear of the other
+    // dots and titles; a neighbour of the focus or of the pointed note must show, so it may cover a
+    // dot, and any other is dropped.
     titles.sort((a, b) => a.rank - b.rank || (nodes[b.i]?.degree ?? 0) - (nodes[a.i]?.degree ?? 0))
+    const dots: (LabelBox | undefined)[] = points.map((point, i) => {
+      const node = nodes[i]
+      if (node === undefined) return undefined
+      const at = toScreen(view, point)
+      // The dot's inner square: a title may graze the rim, not cover the dot.
+      const r = screenRadius(view, node, nodeScale) * 0.75
+      return { x: at.x - r, y: at.y - r, w: 2 * r, h: 2 * r }
+    })
     const taken: LabelBox[] = []
     const textHeight = Number.parseFloat(palette.font) * 1.3 || 16
     for (const { i, named } of titles) {
@@ -444,11 +458,15 @@ export function VaultGraph({
       // Off the canvas: nothing to read, and nothing to claim.
       if (at.x < 0 || at.x > size.width || at.y < 0 || at.y > size.height) continue
       // At the side: slid in, so it is not cut.
-      const box = labelSpots(at, r, w, h, named)
+      const spots = labelSpots(at, r, w, h, named)
         .map((spot) => clampLabel(spot, size.width))
-        .find(
-          (spot) => spot.y >= 0 && spot.y + textHeight <= size.height && claimLabel(taken, spot),
-        )
+        .filter((spot) => spot.y >= 0 && spot.y + textHeight <= size.height)
+      const clear = (spot: LabelBox) =>
+        dots.every((dot, j) => j === i || dot === undefined || !overlaps(spot, dot))
+      const required = named && !hubs.has(i)
+      const box =
+        spots.find((spot) => clear(spot) && claimLabel(taken, spot)) ??
+        (required ? (spots.find((spot) => claimLabel(taken, spot)) ?? spots[0]) : undefined)
       if (box === undefined) continue
       const x = box.x + w / 2
       ctx.globalAlpha = named ? 1 : fade

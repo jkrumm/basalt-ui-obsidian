@@ -1,0 +1,4 @@
+project: basalt-ui-obsidian
+kind: Changed
+body: VaultGraph fits the picture up to 5x and grows a dot with the root of the zoom, keeps titles off the other dots, and lays a local graph around its focus.
+time: 2026-12-20T07:30:00.000+01:00

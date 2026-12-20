@@ -8,7 +8,7 @@ import type { GraphNode, GraphPoint } from '../core/graph.js'
 export type GraphView = { readonly x: number; readonly y: number; readonly k: number }
 
 /** The most a fitted view magnifies: a graph of three notes should not fill the screen. */
-const MAX_FIT = 2.5
+const MAX_FIT = 5
 /** How far the reader may zoom out and in, relative to the fitted view. */
 export const MIN_ZOOM = 0.4
 export const MAX_ZOOM = 12
@@ -96,15 +96,17 @@ export type LabelBox = {
   readonly h: number
 }
 
+/** True when the two rectangles share any area. */
+export function overlaps(a: LabelBox, b: LabelBox): boolean {
+  return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
+}
+
 /**
  * Claims `box` for a title: true, and recorded in `taken`, when it overlaps none already there;
  * false, nothing recorded, when it does. Call in priority order so the titles that matter stay.
  */
 export function claimLabel(taken: LabelBox[], box: LabelBox): boolean {
-  const clash = taken.some(
-    (t) => box.x < t.x + t.w && t.x < box.x + box.w && box.y < t.y + t.h && t.y < box.y + box.h,
-  )
-  if (clash) return false
+  if (taken.some((t) => overlaps(box, t))) return false
   taken.push(box)
   return true
 }
@@ -117,7 +119,7 @@ export function clampLabel(box: LabelBox, width: number): LabelBox {
 
 /**
  * Where the title of a node at `at` with radius `r` may go, best first: under it, and for a title
- * that has to show (`all`) over it, right of it or left of it too.
+ * that is named (`all`) over it, beside it or off a corner too.
  */
 export function labelSpots(
   at: GraphPoint,
@@ -128,11 +130,20 @@ export function labelSpots(
 ): LabelBox[] {
   const under = { x: at.x - w / 2, y: at.y + r + 4, w, h }
   if (!all) return [under]
+  const over = at.y - r - 4 - h
+  const right = at.x + r + 4
+  const left = at.x - r - 4 - w
+  // Off a corner: clear of the dot's own edge at 45 degrees.
+  const d = r * 0.75 + 2
   return [
     under,
-    { ...under, y: at.y - r - 4 - h },
-    { x: at.x + r + 4, y: at.y - h / 2, w, h },
-    { x: at.x - r - 4 - w, y: at.y - h / 2, w, h },
+    { ...under, y: over },
+    { x: right, y: at.y - h / 2, w, h },
+    { x: left, y: at.y - h / 2, w, h },
+    { x: at.x + d, y: at.y + d, w, h },
+    { x: at.x - d - w, y: at.y + d, w, h },
+    { x: at.x + d, y: at.y - d - h, w, h },
+    { x: at.x - d - w, y: at.y - d - h, w, h },
   ]
 }
 
@@ -141,11 +152,13 @@ export function toScreen(view: GraphView, point: GraphPoint): GraphPoint {
 }
 
 /**
- * A node's radius on screen, never under 2 px so a hub's neighbours stay visible zoomed out. `scale`
- * (default 1) grows or shrinks every node alike.
+ * A node's radius on screen, never under 2 px so a hub's neighbours stay visible zoomed out. Past 1x
+ * it grows with the root of the zoom, so magnifying opens room between the dots for their titles.
+ * `scale` (default 1) grows or shrinks every node alike.
  */
 export function screenRadius(view: GraphView, node: GraphNode, scale = 1): number {
-  return Math.max(2, nodeRadius(node.degree) * view.k * scale)
+  const zoom = view.k > 1 ? Math.sqrt(view.k) : view.k
+  return Math.max(2, nodeRadius(node.degree) * zoom * scale)
 }
 
 /**
