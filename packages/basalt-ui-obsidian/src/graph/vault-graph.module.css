@@ -83,7 +83,7 @@
   white-space: nowrap;
 }
 
-/* A long title wraps, here and in the entry: neither is cut, nor pushed past the card. */
+/* A long title wraps, here and in the entry, so it is not pushed past the card. */
 .neighboursHeading,
 .neighboursList {
   min-width: 0;
@@ -91,7 +91,10 @@
   overflow-wrap: anywhere;
 }
 
+/* The count keeps its share of the row, so a long entry does not squeeze it away. */
 .neighboursHeading {
+  flex: 0 0 auto;
+  max-width: 45%;
   color: var(--basalt-ink-muted);
 }
 
@@ -103,4 +106,13 @@
 .neighbour {
   padding-inline: calc(var(--basalt-space) * 1.5);
   white-space: normal;
+}
+
+/* Two lines are the key row's height: a longer title is clamped, not spilled over the picture. */
+.neighboursHeading,
+.neighbour {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
