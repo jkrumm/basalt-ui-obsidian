@@ -4,7 +4,7 @@ Read an Obsidian vault on the web. A framework-free parser plus a React
 reader built on [basalt-ui](https://github.com/jkrumm/basalt-ui).
 
 One package on npm, `basalt-ui-obsidian`: the React parts at
-`.` (peers on `basalt-ui` `^3.36.0`, Base UI and Tailwind 4, no Mantine) and a
+`.` (peers on `basalt-ui` `^3.37.0`, Base UI and Tailwind 4, no Mantine) and a
 framework-free core at `./core`, `./core/remark` and `./core/search` (the parser,
 the remark plugins, the MiniSearch index; zero React, zero DOM).
 
