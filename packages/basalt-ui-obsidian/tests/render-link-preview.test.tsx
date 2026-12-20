@@ -92,7 +92,8 @@ describe('LinkPreview', () => {
     act(() => link.focus())
     await screen.findByRole('dialog', { name: 'Preview of Target' })
     fireEvent.keyDown(link, { key: 'Escape' })
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    // A boolean, not the node: the first check fails, and formatting a failed DOM matcher can take seconds.
+    await waitFor(() => expect(screen.queryByRole('dialog') === null).toBe(true))
   })
 
   test('the link keeps its href and a click is not swallowed', () => {

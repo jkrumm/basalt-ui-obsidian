@@ -72,6 +72,8 @@ push to master that touches the app, the package, the sample vault or `infra/`, 
 - `src/core` is the UI-free half of the package: it imports no React, no basalt-ui and nothing outside
   `src/core`, and `tests/core/boundary.test.ts` enforces it. A new dependency the core needs goes in
   `dependencies` (it is the list the test allows), never in `peerDependencies`.
+- Inside `waitFor`, assert a boolean or a number, never a DOM node or list: every failed retry formats what it was
+  given, and on CI's Bun 1.4.3 one element with its React fiber was 560 MB and 6 s, which timed the test out.
 - `make verify`'s `MISMATCH` means the door is serving a different `dist/` than this tree's (wrong
   cwd or checkout), not staleness to rebuild past. `SKIPPED` means one side could not be read (e.g. no
   `build-id.txt` yet) — it is not a pass; don't treat it as one.

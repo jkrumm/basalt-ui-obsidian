@@ -185,7 +185,7 @@ describe('useObsidianMarkdown — fetchImage', () => {
       </VaultProvider>,
     )
 
-    await waitFor(() => expect(container.querySelectorAll('img')).toHaveLength(2))
+    await waitFor(() => expect(container.querySelectorAll('img').length).toBe(2))
     const srcs = [...container.querySelectorAll('img')].map((img) => img.getAttribute('src'))
     expect(srcs).toEqual(['blob:test/1', 'blob:test/2'])
     expect(calls).toEqual([
