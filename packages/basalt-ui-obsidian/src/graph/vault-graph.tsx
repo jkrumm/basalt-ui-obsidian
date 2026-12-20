@@ -28,6 +28,7 @@ import {
   clampLabel,
   fitView,
   hitTest,
+  labelSpots,
   MAX_ZOOM,
   MIN_ZOOM,
   screenRadius,
@@ -166,6 +167,15 @@ const MAX_NAMED_NEIGHBOURS = 12
 const LABEL_ROOM = 24
 /** Space kept between two titles. */
 const LABEL_GAP = 4
+/** How many of the busiest notes are named while nothing is pointed at. */
+const NAMED_HUBS = 6
+
+/** Which chart colour `folder` is dealt in `folders`; `undefined` for the vault root (the faint ink). */
+function colourSlot(folders: readonly string[], folder: string): number | undefined {
+  if (folder === '') return undefined
+  const dealt = folders.filter((f) => f !== '').indexOf(folder)
+  return dealt === -1 ? undefined : dealt % CHART_TOKENS.length
+}
 
 function clip(title: string): string {
   return title.length > TITLE_MAX ? `${title.slice(0, TITLE_MAX - 1)}…` : title
@@ -332,9 +342,8 @@ export function VaultGraph({
       active === -1 ? marked === undefined || marked.has(i) : i === active || lit?.has(i) === true
 
     const colourOf = (node: GraphNode): string => {
-      if (node.folder === '') return palette.inkFaint
-      const dealt = folders.filter((f) => f !== '').indexOf(node.folder)
-      return palette.folder[dealt % palette.folder.length] ?? palette.inkFaint
+      const slot = colourSlot(folders, node.folder)
+      return (slot === undefined ? undefined : palette.folder[slot]) ?? palette.inkFaint
     }
 
     // Links: the dimmed ones first, so a lit link lies on top.
@@ -372,7 +381,8 @@ export function VaultGraph({
       ctx.fill()
       if (i === focusIndex || i === active) {
         ctx.globalAlpha = 1
-        ctx.strokeStyle = i === active ? palette.ink : palette.brand
+        // Ink, not the accent: the accent's blue is also a folder's.
+        ctx.strokeStyle = palette.ink
         ctx.lineWidth = 2
         ctx.beginPath()
         ctx.arc(at.x, at.y, screenRadius(view, node, nodeScale) + 3, 0, Math.PI * 2)
@@ -381,7 +391,7 @@ export function VaultGraph({
     }
 
     // Titles: every one fades in towards `labelZoom`; always the active note, its neighbours, the
-    // focus and the highlighted notes.
+    // focus and the highlighted notes, and with none of those the busiest notes.
     const zoom = view.k / fitRef.current
     const fadeFrom = labelZoom * labelFade
     const fade =
@@ -392,6 +402,15 @@ export function VaultGraph({
     ctx.lineJoin = 'round'
     ctx.lineWidth = 3
     const focusAround = focusIndex === -1 ? undefined : adjacency.around[focusIndex]
+    const hubs = new Set(
+      active === -1 && focusIndex === -1 && marked === undefined
+        ? nodes
+            .map((node, i) => ({ i, degree: node.degree }))
+            .toSorted((a, b) => b.degree - a.degree)
+            .slice(0, NAMED_HUBS)
+            .map(({ i }) => i)
+        : [],
+    )
     const titles: { i: number; named: boolean; rank: number }[] = []
     for (let i = 0; i < nodes.length; i++) {
       const node = nodes[i]
@@ -400,6 +419,7 @@ export function VaultGraph({
       const named =
         i === active ||
         i === focusIndex ||
+        hubs.has(i) ||
         (active !== -1 &&
           lit?.has(i) === true &&
           (lit.size <= MAX_NAMED_NEIGHBOURS || zoom >= labelZoom)) ||
@@ -418,18 +438,24 @@ export function VaultGraph({
       if (node === undefined || point === undefined) continue
       const text = clip(node.title)
       const at = toScreen(view, point)
-      const y = at.y + screenRadius(view, node, nodeScale) + 4
+      const r = screenRadius(view, node, nodeScale)
       const w = ctx.measureText(text).width + LABEL_GAP
-      // Off the canvas: nothing to read, and nothing to claim. At the side: slid in, so it is not cut.
-      if (at.x < 0 || at.x > size.width || y + textHeight < 0 || y > size.height) continue
-      const box = clampLabel({ x: at.x - w / 2, y, w, h: textHeight + LABEL_GAP / 2 }, size.width)
-      if (!claimLabel(taken, box)) continue
+      const h = textHeight + LABEL_GAP / 2
+      // Off the canvas: nothing to read, and nothing to claim.
+      if (at.x < 0 || at.x > size.width || at.y < 0 || at.y > size.height) continue
+      // At the side: slid in, so it is not cut.
+      const box = labelSpots(at, r, w, h, named)
+        .map((spot) => clampLabel(spot, size.width))
+        .find(
+          (spot) => spot.y >= 0 && spot.y + textHeight <= size.height && claimLabel(taken, spot),
+        )
+      if (box === undefined) continue
       const x = box.x + w / 2
       ctx.globalAlpha = named ? 1 : fade
       ctx.strokeStyle = palette.canvas
-      ctx.strokeText(text, x, y)
+      ctx.strokeText(text, x, box.y)
       ctx.fillStyle = named ? palette.ink : palette.inkMuted
-      ctx.fillText(text, x, y)
+      ctx.fillText(text, x, box.y)
     }
     ctx.globalAlpha = 1
   }, [
@@ -475,17 +501,17 @@ export function VaultGraph({
 
   // Measure before the first paint, then follow the box.
   useLayoutEffect(() => {
-    const root = rootRef.current
-    if (root === null) return
+    const canvas = canvasRef.current
+    if (canvas === null) return
     const measure = () => {
-      const { width, height } = root.getBoundingClientRect()
+      const { width, height } = canvas.getBoundingClientRect()
       setSize((previous) =>
         previous.width === width && previous.height === height ? previous : { width, height },
       )
     }
     measure()
     const observer = new ResizeObserver(measure)
-    observer.observe(root)
+    observer.observe(canvas)
     return () => observer.disconnect()
   }, [])
 
@@ -644,6 +670,14 @@ export function VaultGraph({
 
   const onPointerLeave = () => setHovered(-1)
 
+  /** The folders in the picture, in the order their colours are dealt, the vault root last. */
+  const key = useMemo(() => {
+    const present = new Set(shown.nodes.map((node) => node.folder))
+    return [...folders.filter((folder) => folder !== ''), ''].filter((folder) =>
+      present.has(folder),
+    )
+  }, [shown, folders])
+
   const subjectNode = subject === -1 ? undefined : shown.nodes[subject]
   const neighbours = subjectNode === undefined ? [] : neighboursOf(shown, subjectNode.path)
 
@@ -664,6 +698,15 @@ export function VaultGraph({
         onPointerCancel={onPointerUp}
         onPointerLeave={onPointerLeave}
       />
+      {key.length > 1 && (
+        <ul className={classes.key} aria-label="Folder colours">
+          {key.map((folder) => (
+            <li key={folder} data-colour={colourSlot(folders, folder) ?? 'root'}>
+              {folder === '' ? 'Vault root' : folder}
+            </li>
+          ))}
+        </ul>
+      )}
       {subjectNode === undefined ? null : (
         <nav
           className={classes.neighbours}

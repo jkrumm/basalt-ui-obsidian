@@ -1,0 +1,4 @@
+project: basalt-ui-obsidian
+kind: Fixed
+body: VaultGraph shows a key of its folder colours, names the busiest notes at rest, places a title that has to show beside its dot when the spot under it is taken, rings the focused note in ink, and gives the neighbour list the height of the graph.
+time: 2026-12-20T07:00:06.000+01:00

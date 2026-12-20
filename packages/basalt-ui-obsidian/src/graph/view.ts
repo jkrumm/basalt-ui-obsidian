@@ -115,6 +115,27 @@ export function clampLabel(box: LabelBox, width: number): LabelBox {
   return x === box.x ? box : { ...box, x }
 }
 
+/**
+ * Where the title of a node at `at` with radius `r` may go, best first: under it, and for a title
+ * that has to show (`all`) over it, right of it or left of it too.
+ */
+export function labelSpots(
+  at: GraphPoint,
+  r: number,
+  w: number,
+  h: number,
+  all: boolean,
+): LabelBox[] {
+  const under = { x: at.x - w / 2, y: at.y + r + 4, w, h }
+  if (!all) return [under]
+  return [
+    under,
+    { ...under, y: at.y - r - 4 - h },
+    { x: at.x + r + 4, y: at.y - h / 2, w, h },
+    { x: at.x - r - 4 - w, y: at.y - h / 2, w, h },
+  ]
+}
+
 export function toScreen(view: GraphView, point: GraphPoint): GraphPoint {
   return { x: point.x * view.k + view.x, y: point.y * view.k + view.y }
 }

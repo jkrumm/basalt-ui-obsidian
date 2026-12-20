@@ -6,6 +6,7 @@ import {
   clampLabel,
   fitView,
   hitTest,
+  labelSpots,
   screenRadius,
   toScreen,
   zoomAt,
@@ -138,5 +139,22 @@ describe('hitTest', () => {
   test('screenRadius grows with degree and never drops under 2 px', () => {
     expect(screenRadius(view, node(9))).toBeGreaterThan(screenRadius(view, node(0)))
     expect(screenRadius({ x: 0, y: 0, k: 0.01 }, node(0))).toBe(2)
+  })
+})
+
+describe('labelSpots', () => {
+  const at = { x: 100, y: 100 }
+
+  test('a title that may be dropped has one spot, under the node', () => {
+    expect(labelSpots(at, 10, 40, 12, false)).toEqual([{ x: 80, y: 114, w: 40, h: 12 }])
+  })
+
+  test('a title that has to show may also go over, right or left of the node', () => {
+    expect(labelSpots(at, 10, 40, 12, true)).toEqual([
+      { x: 80, y: 114, w: 40, h: 12 },
+      { x: 80, y: 74, w: 40, h: 12 },
+      { x: 114, y: 94, w: 40, h: 12 },
+      { x: 46, y: 94, w: 40, h: 12 },
+    ])
   })
 })
