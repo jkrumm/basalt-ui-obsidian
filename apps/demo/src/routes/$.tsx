@@ -10,6 +10,7 @@ import { EmptyState, Page, Section } from 'basalt-ui/page'
 import {
   Backlinks,
   BookmarkToggle,
+  NoteHistoryPanel,
   NoteView,
   VaultGraph,
   applyGraphOptions,
@@ -20,6 +21,7 @@ import {
 import { graphFolders, graphOf } from 'basalt-ui-obsidian/core'
 import type { VaultNote } from 'basalt-ui-obsidian/core'
 import { GraphSettings } from '../components/graph-settings'
+import { useNoteHistory } from '../lib/note-history'
 import { useOpenNote } from '../lib/open-note'
 import classes from '../components/graph-frame.module.css'
 
@@ -65,6 +67,7 @@ function NotePage() {
     [graph, controls.options],
   )
   const openNote = useOpenNote()
+  const history = useNoteHistory(note?.path)
 
   // `document.title`/`lang` are global DOM state, not React-owned — set them imperatively on
   // mount/note-change and restore the app default on unmount (leaving the note route, e.g. back to
@@ -100,6 +103,12 @@ function NotePage() {
       <div className="flex flex-col gap-8">
         <NoteView note={note} header={<BookmarkToggle path={note.path} />} />
         <Backlinks path={note.path} />
+        {history !== undefined && (
+          // Keyed by note, so the next note's history starts closed too.
+          <Section key={note.path} title="History" collapsible={{ defaultOpen: false }}>
+            <NoteHistoryPanel path={note.path} history={history} />
+          </Section>
+        )}
         {graph.nodes.some((n) => n.path === note.path && n.degree > 0) && (
           <Section title="Graph">
             <div className={classes.note}>

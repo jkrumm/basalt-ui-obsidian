@@ -301,6 +301,18 @@ subfolder): `git log --follow` for the list, so a renamed note keeps its revisio
 text. It needs `git` on the host, and `read` takes only an id that `list` returns for that path.
 `diffLines(before, after)` returns the lines as `same`, `added` or `removed`.
 
+`NoteHistoryPanel` draws the port's revisions with basalt-ui's `RevisionList`. Selecting one shows its
+**Changes** against the next older revision (added and removed lines tinted and marked `+` or `-`) or
+its **Text** as the note renders. Keep `history` stable: a new identity reads again.
+
+```tsx
+<NoteHistoryPanel path={note.path} history={history} />
+<NoteHistoryPanel path={note.path} history={history} onRestore={(id, text) => save(note.path, text)} />
+```
+
+Without `onRestore` there is no Restore button. With it, the button is off for the newest revision,
+which is what the note holds. The package writes nothing: saving the text is the host's.
+
 A server that exposes history puts `list` and `read` behind its own routes, checks who may read an
 older text (it can hold what was since removed) and gives the browser a `NoteHistory` that calls them.
 The demo bakes `history.json` (the newest 5 revisions of each note with two or more) only when built

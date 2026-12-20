@@ -2916,7 +2916,8 @@
     },
     {
       "files": [
-        "packages/basalt-ui-obsidian/src/graph/**"
+        "packages/basalt-ui-obsidian/src/graph/**",
+        "packages/basalt-ui-obsidian/src/history/**"
       ],
       "rules": {
         "basalt/import-boundary": [

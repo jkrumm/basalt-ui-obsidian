@@ -1,7 +1,7 @@
 /**
- * The two build-time artifacts `vite-plugins/vault-data.ts` emits, as query definitions: the
+ * The build-time artifacts `vite-plugins/vault-data.ts` emits, as query definitions: the
  * `VaultBundle` (`vault.json`) rehydrated into a `VaultIndex` — the one thing `VaultProvider` needs —
- * and the MiniSearch index (`search-index.json`). Fetched (not imported), so the service worker
+ * the MiniSearch index (`search-index.json`) and, when the build baked it, `history.json`. Fetched (not imported), so the service worker
  * precaches them independently of the JS bundle.
  */
 import { queryOptions } from '@tanstack/react-query'
@@ -27,6 +27,38 @@ async function fetchSearchIndex() {
   if (!res.ok) throw new Error(`Failed to load search-index.json (${String(res.status)})`)
   return loadSearchIndex(await res.text())
 }
+
+/** `history.json`, as `vite-plugins/vault-data.ts` writes it: newest first per note path. */
+export type BakedHistory = Readonly<
+  Record<
+    string,
+    readonly {
+      readonly id: string
+      readonly at: number
+      readonly subject?: string
+      readonly text: string
+    }[]
+  >
+>
+
+/**
+ * `null` when the build wrote no history. A missing file answers 404, or the SPA's `index.html` with
+ * a 200, so only a JSON body counts as one.
+ */
+async function fetchHistory(): Promise<BakedHistory | null> {
+  const res = await fetch(`${import.meta.env.BASE_URL}history.json`)
+  if (res.status === 404) return null
+  if (!res.ok) throw new Error(`Failed to load history.json (${String(res.status)})`)
+  if (res.headers.get('content-type')?.includes('json') !== true) return null
+  return (await res.json()) as BakedHistory
+}
+
+export const historyQuery = () =>
+  queryOptions({
+    queryKey: ['vault-history'],
+    queryFn: fetchHistory,
+    staleTime: Number.POSITIVE_INFINITY,
+  })
 
 export const searchIndexQuery = () =>
   queryOptions({

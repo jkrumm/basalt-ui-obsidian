@@ -1,4 +1,4 @@
 project: basalt-ui-obsidian
 kind: Added
-body: 'Note history in the core: the read-only `NoteHistory` port (`list` and `read` a note''s revisions), `gitNoteHistory(vaultDir)` over the vault''s git repository (renames followed), and `diffLines(a, b)`, a line diff.'
+body: 'Note history in the core: the read-only `NoteHistory` port (`list` and `read` a note''s revisions), `gitNoteHistory(vaultDir)` over the vault''s git repository (renames followed), and `diffLines(a, b)`, a line diff. `NoteHistoryPanel` lists a note''s revisions and shows the selected one''s changed lines or text, with a Restore button only when `onRestore` is given. The `basalt-ui` peer is now `^3.37.0`.'
 time: 2026-12-19T21:05:00.000000+01:00

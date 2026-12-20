@@ -82,6 +82,9 @@ export type { RecentView } from './panels/use-recently-viewed.js'
 export { VaultSearchPanel } from './panels/search-panel.js'
 export type { VaultSearchPanelProps } from './panels/search-panel.js'
 
+export { NoteHistoryPanel } from './history/note-history-panel.js'
+export type { NoteHistoryPanelProps } from './history/note-history-panel.js'
+
 export { NoteTabs } from './tabs/note-tabs.js'
 export type { NoteTabsProps } from './tabs/note-tabs.js'
 export { localTabsStore, useNoteTabs } from './tabs/use-note-tabs.js'

@@ -1,0 +1,120 @@
+import { describe, expect, test } from 'bun:test'
+import { fireEvent, render, screen } from '@testing-library/react'
+import type { NoteHistory, Revision, VaultIndex } from '../src/core/index.js'
+import { VaultProvider } from '../src/context.js'
+import { NoteHistoryPanel } from '../src/history/note-history-panel.js'
+import type { NoteHistoryPanelProps } from '../src/history/note-history-panel.js'
+
+const index: VaultIndex = {
+  notes: [],
+  byPath: new Map(),
+  bySlug: new Map(),
+  backlinks: new Map(),
+  tags: new Map(),
+  tree: { name: '', path: '', kind: 'folder', children: [] },
+  bookmarks: [],
+  resolve: () => undefined,
+}
+
+const revisions: readonly Revision[] = [
+  { id: 'two', at: Date.parse('2026-03-02T10:00:00Z'), subject: 'say two' },
+  { id: 'one', at: Date.parse('2026-03-01T10:00:00Z'), subject: 'add the note' },
+]
+
+const TEXTS: Record<string, string> = {
+  one: '---\ntitle: hidden\n---\nOne line.\nStays.\n',
+  two: '---\ntitle: hidden\n---\nTwo **bold** lines.\nStays.\n',
+}
+
+const history: NoteHistory = {
+  list: async (path) => (path === 'a.md' ? revisions : []),
+  read: async (_path, id) => TEXTS[id] ?? '',
+}
+
+function panel(props: Partial<NoteHistoryPanelProps> = {}) {
+  return render(
+    <VaultProvider index={index}>
+      <NoteHistoryPanel path="a.md" history={history} {...props} />
+    </VaultProvider>,
+  )
+}
+
+const row = (subject: string): Promise<HTMLElement> =>
+  screen.findByRole('button', { name: new RegExp(subject) })
+
+const lines = (): (string | null)[] =>
+  [...screen.getByRole('list', { name: 'Changes' }).children].map((line) => line.textContent)
+
+describe('NoteHistoryPanel', () => {
+  test('lists the revisions newest first, with nothing shown until one is selected', async () => {
+    panel()
+    await row('say two')
+
+    const rows = screen.getByRole('list', { name: 'Revisions' }).textContent ?? ''
+    expect(rows.indexOf('say two')).toBeLessThan(rows.indexOf('add the note'))
+    expect(screen.queryByRole('list', { name: 'Changes' })).toBeNull()
+  })
+
+  test('a selected revision shows its changed lines against the one before, marked', async () => {
+    const { container } = panel()
+    fireEvent.click(await row('say two'))
+    await screen.findByRole('list', { name: 'Changes' })
+
+    expect(lines()).toEqual([
+      ' ---',
+      ' title: hidden',
+      ' ---',
+      '-One line.',
+      '+Two **bold** lines.',
+      ' Stays.',
+    ])
+    expect(container.querySelector('ins')?.textContent).toBe('Two **bold** lines.')
+    expect(container.querySelector('del')?.textContent).toBe('One line.')
+  })
+
+  test('the oldest revision has none to compare with', async () => {
+    panel()
+    fireEvent.click(await row('add the note'))
+
+    expect(await screen.findByText(/No earlier revision/)).toBeDefined()
+  })
+
+  test('Text renders the revision as Markdown, without its frontmatter', async () => {
+    const { container } = panel()
+    fireEvent.click(await row('say two'))
+    fireEvent.click(screen.getByRole('button', { name: 'Text' }))
+
+    expect((await screen.findByText('bold')).tagName).toBe('STRONG')
+    expect(container.textContent).not.toContain('title: hidden')
+  })
+
+  test('draws no Restore button without onRestore', async () => {
+    panel()
+    fireEvent.click(await row('add the note'))
+    await screen.findByText(/No earlier revision/)
+
+    expect(screen.queryByRole('button', { name: 'Restore' })).toBeNull()
+  })
+
+  test('Restore hands the host the selected revision and its whole text', async () => {
+    const restored: [string, string][] = []
+    panel({ onRestore: (id, text) => restored.push([id, text]) })
+    fireEvent.click(await row('add the note'))
+    fireEvent.click(screen.getByRole('button', { name: 'Restore' }))
+    await screen.findByText(/No earlier revision/)
+
+    expect(restored).toEqual([['one', TEXTS['one'] ?? '']])
+  })
+
+  test('says so when the note has no revision', async () => {
+    panel({ path: 'b.md' })
+
+    expect(await screen.findByText('No history')).toBeDefined()
+  })
+
+  test('says why the history failed to load', async () => {
+    panel({ history: { ...history, list: () => Promise.reject(new Error('git is missing')) } })
+
+    expect(await screen.findByText('git is missing')).toBeDefined()
+  })
+})

@@ -1,0 +1,50 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--basalt-space) * 4);
+}
+
+.views {
+  display: flex;
+}
+
+/* A revision's line diff: a tint marks an added or removed line, the +/- marker says it without colour. */
+.diff {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--basalt-font-mono);
+  font-size: var(--basalt-text-sm);
+}
+
+.line {
+  display: flex;
+  gap: calc(var(--basalt-space) * 2);
+  padding-inline: calc(var(--basalt-space) * 2);
+}
+
+.same {
+  color: var(--basalt-ink-muted);
+}
+
+.added {
+  background: color-mix(in oklab, var(--basalt-good) 14%, transparent);
+}
+
+.removed {
+  background: color-mix(in oklab, var(--basalt-bad) 14%, transparent);
+}
+
+/* `pre` keeps an unchanged line's blank marker, so an empty line still takes its height. */
+.marker {
+  flex-shrink: 0;
+  width: 1ch;
+  white-space: pre;
+}
+
+.text {
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}

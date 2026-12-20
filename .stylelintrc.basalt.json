@@ -13,7 +13,8 @@
     },
     {
       "files": [
-        "packages/basalt-ui-obsidian/src/graph/**"
+        "packages/basalt-ui-obsidian/src/graph/**",
+        "packages/basalt-ui-obsidian/src/history/**"
       ],
       "rules": {
         "declaration-property-value-disallowed-list": [

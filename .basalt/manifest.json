@@ -57,7 +57,8 @@
     "390x844"
   ],
   "bespoke": [
-    "packages/basalt-ui-obsidian/src/graph"
+    "packages/basalt-ui-obsidian/src/graph",
+    "packages/basalt-ui-obsidian/src/history"
   ],
   "harnesses": [
     "claude-code"
