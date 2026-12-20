@@ -22,7 +22,7 @@
     "check": "bun run pre"
   },
   "devDependencies": {
-    "@arethetypeswrong/cli": "0.18.5",
+    "@arethetypeswrong/cli": "0.18.6",
     "@happy-dom/global-registrator": "21.0.4",
     "@shadcn/lint": "0.2.5",
     "@testing-library/dom": "10.4.2",
