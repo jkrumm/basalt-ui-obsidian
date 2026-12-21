@@ -37,5 +37,12 @@
     "tsup": "9.0.0",
     "typescript": "7.0.2"
   },
+  "overrides": {
+    "cross-spawn": "^7.1.1",
+    "glob": "^14.0.6",
+    "minimatch@^10": "^11.0.8",
+    "semver@^6": "^6.3.2",
+    "semver@^7": "^7.8.6"
+  },
   "packageManager": "bun@1.5.0"
 }
