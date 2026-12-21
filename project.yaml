@@ -8,9 +8,27 @@ deploy:
   hold: 5m
 ship:
   - { via: push }
+ciWorkflow: check.yml
 # One lead: `make deploy` rebuilds the single apps/demo/dist that Caddy serves on :7733, so two deploys would overwrite each other and `make verify` could not tell which build is live.
 leads: 1
 signals:
   github:
     author: jkrumm
     since: 2026-11-07T06:30:00Z
+about:
+  title: "Basalt Obsidian"
+  line: "Obsidian vaults on the web. Framework-free parser plus React reader components."
+  text: "A parser turns a vault folder into notes, resolved wikilinks, backlinks and tags. React components show them with search, in the basalt-ui look. A demo app works offline."
+  state: beta
+  group: stack
+  parent: basalt-ui
+  site: https://vault.basalt-ui.com
+  packages:
+    - { registry: npm, name: basalt-ui-obsidian }
+  topics: [obsidian, markdown, react, parser, remark, search, basalt-ui, pwa]
+  uses: [basalt-ui]
+  facts:
+    - "One npm package: the React parts at the root, a framework-free core at ./core."
+    - "The core has zero React and zero DOM; search runs on a MiniSearch index."
+    - "The demo reads a vault at build time and works offline once installed."
+  show: true
