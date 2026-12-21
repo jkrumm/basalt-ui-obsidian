@@ -8,7 +8,7 @@
  * The tree is windowed: `tests/setup/dom.ts` gives its scroller a height so rows are drawn.
  */
 import { beforeEach, describe, expect, test } from 'bun:test'
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { ComponentProps, ReactNode } from 'react'
 import type { VaultHrefResolver } from '../src/context.js'
 import type { VaultIndex, VaultNote, VaultTreeNode } from '../src/core/index.js'
@@ -355,10 +355,8 @@ describe('VaultNav', () => {
     }
     try {
       mount({ storageKey: 'nav-scroll', activePath: 'Areas/Reading.md' })
-      await act(async () => {
-        await new Promise((resolve) => setTimeout(resolve, 50))
-      })
-      expect(scrolled.at(-1)).toBe('Reading')
+      // A boolean, so a frame that has not drawn the row yet retries instead of failing at once.
+      await waitFor(() => expect(scrolled.at(-1) === 'Reading').toBe(true))
     } finally {
       if (original) Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', original)
       else Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView')
