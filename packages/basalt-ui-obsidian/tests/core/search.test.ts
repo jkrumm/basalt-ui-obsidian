@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import { join } from 'node:path'
 
 import {
   buildSearchIndex,
@@ -10,6 +11,7 @@ import { highlightSegments } from '../../src/core/search/highlight.js'
 import { buildSnippet } from '../../src/core/search/snippet.js'
 import { stripMarkdownToText } from '../../src/core/search/strip-markdown.js'
 import type { VaultIndex, VaultNote } from '../../src/core/types.js'
+import { readVault } from '../../src/core/vault-reader.js'
 
 function note(overrides: Partial<VaultNote> = {}): VaultNote {
   return {
@@ -146,6 +148,18 @@ describe('buildSnippet', () => {
     expect(snippet).toBe('The most honest answer.')
   })
 
+  test('centers the excerpt on the word a prefix finds, not on the same letters inside one', () => {
+    const body = 'A report. ' + 'x '.repeat(60) + 'The portfolio review. ' + 'y '.repeat(60)
+    const snippet = buildSnippet(body, 'Note', 'port')
+    expect(snippet).toContain('portfolio')
+    expect(snippet).not.toContain('report')
+  })
+
+  test('centers on a later term when the first is only in the title', () => {
+    const body = 'x '.repeat(60) + 'harvest ' + 'y '.repeat(60)
+    expect(buildSnippet(body, 'Garden', 'garden harv')).toContain('harvest')
+  })
+
   test('centers the excerpt on a diacritic-folded match', () => {
     const body = 'x'.repeat(60) + ' Ernährung ' + 'y'.repeat(60)
     const snippet = buildSnippet(body, 'Note', 'Ernahrung')
@@ -191,6 +205,28 @@ describe('buildSearchIndex / serializeSearchIndex / loadSearchIndex', () => {
     expect(ms.search('Ernahrung')[0]?.['title']).toBe('Ernährungsplan')
   })
 
+  test('a truncated word and a typo in a long word find their note', () => {
+    const ms = loadSearchIndex(
+      serializeSearchIndex(buildSearchIndex(indexOf([note({ title: 'Sourdough' })]))),
+    )
+
+    expect(ms.search('sourdou')).toHaveLength(1)
+    expect(ms.search('sourdougk')).toHaveLength(1)
+    expect(ms.search('xody')).toHaveLength(0)
+  })
+
+  test('a two-word query returns only notes holding both', () => {
+    const ms = buildSearchIndex(
+      indexOf([
+        note({ path: 'both.md', body: 'compost and tomatoes' }),
+        note({ path: 'one.md', body: 'compost alone' }),
+        note({ path: 'other.md', body: 'tomatoes alone' }),
+      ]),
+    )
+
+    expect(ms.search('compost tomatoes').map((result) => result.id)).toEqual(['both.md'])
+  })
+
   test('the diacritic fold survives a serialize -> load round trip', () => {
     const index = indexOf([
       note({ path: 'de.md', slug: 'de', title: 'Ernährungsplan', body: 'Ernährung im Alltag.' }),
@@ -200,5 +236,27 @@ describe('buildSearchIndex / serializeSearchIndex / loadSearchIndex', () => {
 
     expect(reloaded.search('Ernahrung').length).toBe(ms.search('Ernahrung').length)
     expect(reloaded.search('Ernahrung')).not.toHaveLength(0)
+  })
+})
+
+describe('recall over the sample vault', () => {
+  test('a title word, whole or two letters short, puts its note in the first five', async () => {
+    const vault = await readVault(join(import.meta.dir, '../../../../sample-vault'))
+    const ms = buildSearchIndex(vault)
+    const cases = vault.notes.flatMap((n) => {
+      const word = n.title.split(/[^\p{L}]+/u).find((part) => part.length >= 6)
+      return word === undefined ? [] : [{ path: n.path, word }]
+    })
+    const recall = (query: (word: string) => string) =>
+      cases.filter(({ path, word }) =>
+        ms
+          .search(query(word))
+          .slice(0, 5)
+          .some((result) => result.id === path),
+      ).length / cases.length
+
+    expect(cases.length).toBeGreaterThanOrEqual(10)
+    expect(recall((word) => word)).toBeGreaterThanOrEqual(0.7)
+    expect(recall((word) => word.slice(0, -2))).toBeGreaterThanOrEqual(0.7)
   })
 })

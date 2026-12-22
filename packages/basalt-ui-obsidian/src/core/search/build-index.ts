@@ -31,6 +31,14 @@ const SEARCH_OPTIONS: MiniSearchOptions<SearchDocument> = {
   fields: ['title', 'description', 'tags', 'text'],
   storeFields: ['path', 'slug', 'title'],
   processTerm: foldTerm,
+  // How a query matches: the start of a word or all of it, a typo only in a term long enough to
+  // survive one, every term of the query, a title hit ahead of a body hit.
+  searchOptions: {
+    prefix: true,
+    fuzzy: (term) => (term.length > 4 ? 0.2 : false),
+    combineWith: 'AND',
+    boost: { title: 3 },
+  },
 }
 
 function toSearchDocument(note: VaultNote): SearchDocument {

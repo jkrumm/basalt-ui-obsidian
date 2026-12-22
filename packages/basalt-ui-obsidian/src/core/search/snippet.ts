@@ -39,6 +39,26 @@ function dropLeadingTitle(text: string, title: string): string {
   return text
 }
 
+/** Where the first query term found in `text` starts a word — the hit a prefix search makes. Falls
+ * back to a match inside a word, and is -1 when no term occurs at all (a title or typo hit). */
+function findHit(text: string, query: string): number {
+  const terms = query
+    .split(/[\s\p{P}]+/u)
+    .map((term) => foldDiacritics(term.toLowerCase()))
+    .filter((term) => term !== '')
+
+  for (const term of terms) {
+    for (let at = text.indexOf(term); at !== -1; at = text.indexOf(term, at + 1)) {
+      if (at === 0 || !/[\p{L}\p{N}]/u.test(text.charAt(at - 1))) return at
+    }
+  }
+  for (const term of terms) {
+    const at = text.indexOf(term)
+    if (at !== -1) return at
+  }
+  return -1
+}
+
 /** A short excerpt of `body`'s plain text around the first hit on `query`, or its start when
  * there's no match. Diacritic-folded so a query typed without accents (`Ernahrung`) still centers
  * the excerpt on the accented match (`Ernährung`) instead of falling back to the note's start. */
@@ -46,10 +66,7 @@ export function buildSnippet(body: string, title: string, query: string): string
   const text = dropLeadingTitle(stripMarkdownToText(body), title)
   if (text === '') return undefined
 
-  const firstTerm = query.trim().split(/\s+/)[0]
-  const term =
-    firstTerm !== undefined && firstTerm !== '' ? foldDiacritics(firstTerm.toLowerCase()) : ''
-  const matchAt = term !== '' ? foldDiacritics(text.toLowerCase()).indexOf(term) : -1
+  const matchAt = findHit(foldDiacritics(text.toLowerCase()), query)
 
   const start = matchAt === -1 ? 0 : Math.max(0, matchAt - SNIPPET_LEAD)
   const excerpt = text.slice(start, start + SNIPPET_LENGTH).trim()

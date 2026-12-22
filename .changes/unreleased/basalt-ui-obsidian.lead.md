@@ -1,5 +1,5 @@
-# Tabs, graph controls, Obsidian syntax
+# Typo-tolerant search
 
-Notes open in tabs, and the graph gets a settings panel, node dragging and filters. A note now renders highlights, comments, nested tags, block links, embeds and math, and a wikilink can preview the note it names. You can also change favourites and read a note's history.
+Search finds a note from the start of a word, and terms longer than four letters also match through a typo. Ranking and matching change for any host that serves search: a query returns only notes holding every term, and a title match ranks higher.
 
-The `basalt-ui` peer range rose to `^3.37.0`, so upgrade `basalt-ui` first.
+Plain wikilinks to files now resolve to your own page for the file, and the hover preview can load note bodies on demand. Note history compares a revision with your current text, and the graph tells folders apart by shape as well as colour.
