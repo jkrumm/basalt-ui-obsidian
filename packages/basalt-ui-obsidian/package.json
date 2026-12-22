@@ -55,7 +55,7 @@
     "@types/bun": "1.4.5",
     "@types/d3-force": "3.0.10",
     "@types/mdast": "4.0.4",
-    "@types/react": "19.3.3",
+    "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "basalt-config": "^2.0.0",
     "basalt-ui": "3.40.0",
