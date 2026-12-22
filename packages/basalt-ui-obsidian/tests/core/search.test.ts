@@ -227,6 +227,17 @@ describe('buildSearchIndex / serializeSearchIndex / loadSearchIndex', () => {
     expect(ms.search('compost tomatoes').map((result) => result.id)).toEqual(['both.md'])
   })
 
+  test('a title hit ranks ahead of a body hit', () => {
+    const ms = buildSearchIndex(
+      indexOf([
+        note({ path: 'body.md', title: 'Notes', body: 'compost compost compost' }),
+        note({ path: 'title.md', title: 'Compost', body: 'Turn it weekly.' }),
+      ]),
+    )
+
+    expect(ms.search('compost')[0]?.id).toBe('title.md')
+  })
+
   test('the diacritic fold survives a serialize -> load round trip', () => {
     const index = indexOf([
       note({ path: 'de.md', slug: 'de', title: 'Ernährungsplan', body: 'Ernährung im Alltag.' }),
