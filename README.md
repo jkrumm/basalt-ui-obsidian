@@ -1,7 +1,16 @@
-# basalt-ui-obsidian
+<!-- prettier-ignore-start -->
+<!-- about:start -->
+# Basalt Obsidian
 
-Read an Obsidian vault on the web. A framework-free parser plus a React
-reader built on [basalt-ui](https://github.com/jkrumm/basalt-ui).
+Obsidian vaults on the web. Framework-free parser plus React reader components.
+
+[![CI](https://github.com/jkrumm/basalt-ui-obsidian/actions/workflows/check.yml/badge.svg)](https://github.com/jkrumm/basalt-ui-obsidian/actions/workflows/check.yml) [![Scan](https://github.com/jkrumm/basalt-ui-obsidian/actions/workflows/security.yml/badge.svg)](https://github.com/jkrumm/basalt-ui-obsidian/actions/workflows/security.yml) [![npm](https://img.shields.io/npm/v/basalt-ui-obsidian)](https://www.npmjs.com/package/basalt-ui-obsidian) [![Licence](https://img.shields.io/github/license/jkrumm/basalt-ui-obsidian)](https://github.com/jkrumm/basalt-ui-obsidian)
+
+[Website](https://vault.basalt-ui.com) · [GitHub](https://github.com/jkrumm/basalt-ui-obsidian)
+
+Built with [Basalt UI](https://basalt-ui.com).
+<!-- about:end -->
+<!-- prettier-ignore-end -->
 
 One package on npm, `basalt-ui-obsidian`: the React parts at
 `.` (peers on `basalt-ui` `^3.37.0`, Base UI and Tailwind 4, no Mantine) and a
