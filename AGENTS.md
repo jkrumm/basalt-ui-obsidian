@@ -83,7 +83,7 @@ push to master that touches the app, the package, the sample vault or `infra/`, 
   Worker's `apps/demo/public/_headers` does not make `/assets/` immutable (a rollout can answer a missing file with
   the app's HTML at 200), so the two policies differ there; change the door in `config/Caddyfile`, and the Worker in `_headers`.
 
-<!-- basalt:begin 3.48.0 -->
+<!-- basalt:begin 3.49.0 -->
 
 ## basalt-ui (managed — do not hand-edit)
 
