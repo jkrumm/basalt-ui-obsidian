@@ -1,6 +1,6 @@
 # Response headers for Cloudflare Workers static assets (copied into dist/).
-# The cache policy mirrors the dev host's door: rewritten-in-place files are no-cache, or an
-# installed PWA never sees an update; only hashed /assets/ are immutable.
+# The cache policy: rewritten-in-place files are no-cache, or an installed PWA never sees an update.
+# Hashed /assets/ are the exception to the dev host's door: not cached for a year (see below).
 
 /*
   X-Content-Type-Options: nosniff
@@ -27,9 +27,11 @@
 /commit.txt
   Cache-Control: no-cache
 
-# Content-hashed build output: a changed file is a new URL.
+# Content-hashed build output: a changed file is a new URL. Not cached for a year: during a rollout
+# the Worker answers a missing file with the app's HTML at 200, and a long cache would keep that
+# answer as the script. A minute of freshness, then revalidate behind the page.
 /assets/*
-  Cache-Control: public, max-age=31536000, immutable
+  Cache-Control: public, max-age=60, stale-while-revalidate=31536000
 
 # Only workers.dev stays out of search; the custom domain is indexable.
 https://:worker.:subdomain.workers.dev/*

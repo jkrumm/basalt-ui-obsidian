@@ -79,8 +79,9 @@ push to master that touches the app, the package, the sample vault or `infra/`, 
   `build-id.txt` yet) — it is not a pass; don't treat it as one.
 - The cache policy lives in the `:7733` block of dotfiles `config/Caddyfile`: `/`, `index.html`,
   `vault.json`, `search-index.json` and `sw.js` are `no-cache` on purpose (rewritten in place, or the
-  PWA never sees an update); only hashed `/assets/` are immutable. Change it there, and in
-  `apps/demo/public/_headers`, which carries the same policy for the public Worker: both move together.
+  PWA never sees an update); only hashed `/assets/` are immutable on the door. The public
+  Worker's `apps/demo/public/_headers` does not make `/assets/` immutable (a rollout can answer a missing file with
+  the app's HTML at 200), so the two policies differ there; change the door in `config/Caddyfile`, and the Worker in `_headers`.
 
 <!-- basalt:begin 3.48.0 -->
 
