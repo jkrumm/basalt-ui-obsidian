@@ -11,11 +11,24 @@ import { createFileRoute } from '@tanstack/react-router'
 import { Page, PageBar, useSizeClass } from 'basalt-ui/page'
 import { VaultRecentPanel, VaultTreePanel } from 'basalt-ui-obsidian'
 
+/** What the demo is, in one line, with a link to the repo. */
+function DemoLine() {
+  return (
+    <p className="px-4 pt-2 text-sm text-muted-foreground">
+      A demo of Basalt Obsidian on a sample vault.{' '}
+      <a href="https://github.com/jkrumm/basalt-ui-obsidian" className="underline">
+        Source on GitHub
+      </a>
+    </p>
+  )
+}
+
 function IndexPage() {
   const compact = useSizeClass() === 'compact'
   if (compact) {
     return (
       <Page>
+        <DemoLine />
         <VaultTreePanel />
       </Page>
     )
@@ -24,6 +37,7 @@ function IndexPage() {
   return (
     <Page>
       <PageBar title="Home" />
+      <DemoLine />
       <VaultRecentPanel />
     </Page>
   )
