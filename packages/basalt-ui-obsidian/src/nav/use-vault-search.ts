@@ -56,7 +56,7 @@ export type VaultSearchHit = {
   readonly title: string
   readonly score: number
   readonly snippet?: string
-  /** The indexed terms the query matched, for `highlightSegments` to mark a typo hit. */
+  /** The indexed words the query matched exactly or through a typo, for `highlightSegments`. */
   readonly terms?: readonly string[]
 }
 
@@ -85,6 +85,14 @@ export function searchVaultIndex(
       ? results.filter((result) => result.score >= topScore * RELEVANCE_CUTOFF_FRACTION)
       : results
 
+  // A search without prefixes names the words matched whole (exactly or through a typo); a word
+  // only a prefix reached is marked as far as it was typed.
+  const whole = new Map(
+    miniSearch
+      .search(trimmed, { prefix: false, combineWith: 'OR' })
+      .map((result) => [String(result.id), result.terms]),
+  )
+
   return relevant.slice(0, limit).map((result): VaultSearchHit => {
     const path = String(result['path'])
     const slug = String(result['slug'])
@@ -97,7 +105,7 @@ export function searchVaultIndex(
       slug,
       title,
       score: result.score,
-      terms: result.terms,
+      terms: whole.get(String(result.id)) ?? [],
       ...(snippet !== undefined && { snippet }),
     }
   })

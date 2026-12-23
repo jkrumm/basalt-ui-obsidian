@@ -2,7 +2,7 @@
 import MiniSearch from 'minisearch'
 import type { Options as MiniSearchOptions } from 'minisearch'
 
-import { foldDiacritics } from './fold-diacritics.js'
+import { foldWord } from './fold-diacritics.js'
 import { stripMarkdownToText } from './strip-markdown.js'
 import type { VaultIndex, VaultNote } from '../types.js'
 
@@ -22,7 +22,7 @@ export type SearchDocument = {
  * not persist function options in its serialized JSON, so passing the same object to both is what
  * keeps the index and the query from folding differently. */
 function foldTerm(term: string): string | false {
-  const folded = foldDiacritics(term.toLowerCase())
+  const folded = foldWord(term)
   return folded === '' ? false : folded
 }
 

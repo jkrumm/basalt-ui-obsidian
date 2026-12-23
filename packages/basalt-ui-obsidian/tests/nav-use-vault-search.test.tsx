@@ -12,7 +12,7 @@
 import { describe, expect, test } from 'bun:test'
 import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react'
 import type { VaultIndex, VaultNote } from '../src/core/index.js'
-import { buildSearchIndex } from '../src/core/search/index.js'
+import { buildSearchIndex, highlightSegments } from '../src/core/search/index.js'
 import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { VaultProvider } from '../src/context.js'
@@ -235,5 +235,21 @@ describe('folderPath', () => {
 
   test('returns an empty string for a root-level note', () => {
     expect(folderPath('Health.md')).toBe('')
+  })
+})
+
+describe('search hit terms', () => {
+  test('name the typo-matched word whole and leave a prefix-matched one to the query', () => {
+    const index = buildIndex([note('a.md', 'Ernährung', 'Ein Portfolio.')])
+    const ms = buildSearchIndex(index)
+
+    const [typo] = searchVaultIndex(ms, index, 'ernahrumg e port')
+
+    expect(typo?.terms).toEqual(['ernahrung'])
+    expect(
+      highlightSegments('Ernährung, Portfolio', 'ernahrumg e port', typo?.terms)
+        .filter((segment) => segment.matched)
+        .map((segment) => segment.text),
+    ).toEqual(['Ernährung', 'Port'])
   })
 })

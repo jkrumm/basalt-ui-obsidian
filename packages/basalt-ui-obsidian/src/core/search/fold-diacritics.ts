@@ -16,3 +16,8 @@
 export function foldDiacritics(text: string): string {
   return text.normalize('NFD').replace(/\p{Diacritic}/gu, '')
 }
+
+/** The form a word takes in the index and in the highlighter: lowercased, then diacritic-folded. */
+export function foldWord(value: string): string {
+  return foldDiacritics(value.toLowerCase())
+}
