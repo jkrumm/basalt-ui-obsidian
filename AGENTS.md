@@ -82,7 +82,7 @@ push to master that touches the app, the package, the sample vault or `infra/`, 
   PWA never sees an update); only hashed `/assets/` are immutable. Change it there, and in
   `apps/demo/public/_headers`, which carries the same policy for the public Worker: both move together.
 
-<!-- basalt:begin 3.41.0 -->
+<!-- basalt:begin 3.48.0 -->
 
 ## basalt-ui (managed — do not hand-edit)
 
