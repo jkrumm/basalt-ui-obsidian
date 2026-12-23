@@ -108,6 +108,16 @@ describe('foldDiacritics', () => {
   test('preserves string length for common single-codepoint diacritics', () => {
     expect(foldDiacritics('Ernährung').length).toBe('Ernährung'.length)
   })
+
+  test('keeps non-Latin vowel signs, so offsets do not shift', () => {
+    expect(foldDiacritics('ดิน ปลูก')).toBe('ดิน ปลูก')
+    expect(foldDiacritics('कु')).toBe('कु')
+  })
+
+  test('keeps ASCII symbols that are Unicode diacritics, so offsets do not shift', () => {
+    expect(foldDiacritics('x^2 `code`')).toBe('x^2 `code`')
+    expect(foldDiacritics('x^2 `code`').length).toBe('x^2 `code`'.length)
+  })
 })
 
 describe('highlightSegments', () => {
@@ -119,6 +129,12 @@ describe('highlightSegments', () => {
   test('marks a term at the start of a word only', () => {
     expect(marked('A report on the Portfolio of a port', 'port')).toEqual(['Port', 'port'])
     expect(highlightSegments('report', 'port')).toEqual([{ text: 'report', matched: false }])
+  })
+
+  test('marks the right characters beside an ASCII diacritic symbol', () => {
+    expect(highlightSegments('x^2 notes', 'x2')).toEqual([{ text: 'x^2 notes', matched: false }])
+    expect(marked('x^2 notes', 'notes')).toEqual(['notes'])
+    expect(marked('a `b` notes', 'notes')).toEqual(['notes'])
   })
 
   test('marks the word a typo matched, from the terms of the search result', () => {

@@ -1,5 +1,5 @@
 /**
- * NFD-normalises `text`, then strips Unicode combining diacritical marks, so accented input folds
+ * NFD-normalises `text`, then strips the combining marks NFD splits off (`\p{Mn}` that is also `\p{Diacritic}`, which keeps Thai and Devanagari vowel signs and ASCII symbols), so accented input folds
  * onto its unaccented base (`"Ernährung"` -> `"Ernahrung"`). This is what makes `Ernahrung` — what
  * you actually type on an iPhone without long-pressing `a` — find `Ernährung`.
  *
@@ -14,7 +14,7 @@
  * so stripping the marks yields a same-length string with the same character positions.
  */
 export function foldDiacritics(text: string): string {
-  return text.normalize('NFD').replace(/\p{Diacritic}/gu, '')
+  return text.normalize('NFD').replace(/(?=\p{Diacritic})\p{Mn}/gu, '')
 }
 
 /** The form a word takes in the index and in the highlighter: lowercased, then diacritic-folded. */

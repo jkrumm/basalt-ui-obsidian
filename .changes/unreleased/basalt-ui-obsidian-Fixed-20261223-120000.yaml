@@ -1,0 +1,4 @@
+project: basalt-ui-obsidian
+kind: Fixed
+body: "Search folds only combining marks, so ASCII ^ and ` stay in the text. A title such as `x^2 notes` no longer shifts the search highlight beside it, and a query for x2 no longer finds x^2."
+time: 2026-12-23T12:00:00.000+01:00
