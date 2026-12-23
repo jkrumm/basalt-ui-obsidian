@@ -111,6 +111,22 @@ describe('foldDiacritics', () => {
 })
 
 describe('highlightSegments', () => {
+  const marked = (text: string, query: string, terms?: readonly string[]) =>
+    highlightSegments(text, query, terms)
+      .filter((segment) => segment.matched)
+      .map((segment) => segment.text)
+
+  test('marks a term at the start of a word only', () => {
+    expect(marked('A report on the Portfolio of a port', 'port')).toEqual(['Port', 'port'])
+    expect(highlightSegments('report', 'port')).toEqual([{ text: 'report', matched: false }])
+  })
+
+  test('marks the word a typo matched, from the terms of the search result', () => {
+    const ms = buildSearchIndex(indexOf([note({ title: 'Ernährung im Alltag' })]))
+    const [result] = ms.search('ernahrumg')
+
+    expect(marked('Ernährung im Alltag', 'ernahrumg', result?.terms)).toEqual(['Ernährung'])
+  })
   test('marks a literal, case-insensitive match', () => {
     expect(highlightSegments('The jungle version is fine', 'jungle')).toEqual([
       { text: 'The ', matched: false },
@@ -127,7 +143,7 @@ describe('highlightSegments', () => {
   test('a regex metacharacter in the query neither throws nor matches wildly', () => {
     expect(() => highlightSegments('a (b) c', '(b)')).not.toThrow()
     const segments = highlightSegments('a (b) c', '(b)')
-    expect(segments.filter((s) => s.matched).map((s) => s.text)).toEqual(['(b)'])
+    expect(segments.filter((s) => s.matched).map((s) => s.text)).toEqual(['b'])
   })
 
   test('an empty query produces one unmatched segment', () => {

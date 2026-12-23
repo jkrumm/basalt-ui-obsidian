@@ -47,12 +47,20 @@ function SearchGlyph() {
   )
 }
 
-/** Renders `text` with every diacritic-folded match of `query` wrapped in `<mark>` — driven by
+/** Renders `text` with what the search matched wrapped in `<mark>` — driven by
  * `highlightSegments`. */
-function HighlightedText({ text, query }: { readonly text: string; readonly query: string }) {
+function HighlightedText({
+  text,
+  query,
+  terms,
+}: {
+  readonly text: string
+  readonly query: string
+  readonly terms: readonly string[] | undefined
+}) {
   return (
     <>
-      {highlightSegments(text, query).map((segment, i) =>
+      {highlightSegments(text, query, terms).map((segment, i) =>
         segment.matched ? (
           <mark key={i} className={classes.mark}>
             {segment.text}
@@ -90,11 +98,11 @@ function SearchResultRow({ hit, query, active, onNavigate }: SearchResultRowProp
           hrefFor(note),
           <span className={classes.resultBody}>
             <span className={classes.resultTitle}>
-              <HighlightedText text={hit.title} query={query} />
+              <HighlightedText text={hit.title} query={query} terms={hit.terms} />
             </span>
             {hit.snippet !== undefined && (
               <span className={classes.resultSnippet}>
-                <HighlightedText text={hit.snippet} query={query} />
+                <HighlightedText text={hit.snippet} query={query} terms={hit.terms} />
               </span>
             )}
             {folder !== '' && <span className={classes.folderPath}>{folder}</span>}

@@ -1,0 +1,4 @@
+project: basalt-ui-obsidian
+kind: Fixed
+body: "The search highlight marks what the search matched: a query term only at the start of a word, and for a typo hit the matched word. A search hit carries the matched terms, and highlightSegments takes them as an optional third argument."
+time: 2026-12-23T08:25:00.000+01:00

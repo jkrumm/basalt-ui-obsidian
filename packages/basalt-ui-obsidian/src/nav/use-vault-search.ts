@@ -56,6 +56,8 @@ export type VaultSearchHit = {
   readonly title: string
   readonly score: number
   readonly snippet?: string
+  /** The indexed terms the query matched, for `highlightSegments` to mark a typo hit. */
+  readonly terms?: readonly string[]
 }
 
 export type UseVaultSearchResult = {
@@ -95,6 +97,7 @@ export function searchVaultIndex(
       slug,
       title,
       score: result.score,
+      terms: result.terms,
       ...(snippet !== undefined && { snippet }),
     }
   })

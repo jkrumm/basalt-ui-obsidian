@@ -4,10 +4,10 @@
  * plain data, no JSX, so the presentation layer (`VaultSearchPanel`) owns how a matched
  * segment actually renders.
  *
- * Matching is a plain diacritic-folded, case-insensitive `indexOf` per query term — never a
- * `RegExp` built from the query — so a stray `(`, `*`, or other regex metacharacter in what the
- * user typed can't throw or match unpredictably. Folding both sides means `Ernahrung` highlights
- * `Ernährung` in the displayed (still-accented) text.
+ * It marks what the search matches: words and query terms are split as MiniSearch splits them and
+ * diacritic-folded on both sides, and a query term counts only at the start of a word. A typo hit
+ * has no such start, so the caller passes the terms the index matched and those words are marked
+ * whole. No `RegExp` is built from the query.
  */
 import { foldDiacritics } from './fold-diacritics.js'
 
@@ -16,32 +16,32 @@ export type HighlightSegment = {
   readonly matched: boolean
 }
 
-function queryTerms(query: string): string[] {
-  return query
-    .trim()
-    .split(/\s+/)
-    .map((term) => foldDiacritics(term.toLowerCase()))
-    .filter((term) => term !== '')
+/** MiniSearch's default separators, so a word here is a word in the index. */
+const WORD = /[^\n\r\p{Z}\p{P}]+/gu
+
+function fold(value: string): string {
+  return foldDiacritics(value.toLowerCase())
 }
 
-/** Splits `text` into matched/unmatched segments against every term in `query`. Relies on
- * `foldDiacritics` being length-preserving (see its own doc) to map ranges found in the folded
- * text back onto the original, still-accented `text` unchanged. */
-export function highlightSegments(text: string, query: string): HighlightSegment[] {
-  const terms = queryTerms(query)
+/** Splits `text` into matched/unmatched segments. A word starting with a term of `query` is marked
+ * that far; otherwise a word among `matchedTerms` (a search result's `terms`) is marked whole.
+ * Relies on `foldDiacritics` being length-preserving (see its own doc) to map ranges found in the
+ * folded text back onto the original, still-accented `text` unchanged. */
+export function highlightSegments(
+  text: string,
+  query: string,
+  matchedTerms: readonly string[] = [],
+): HighlightSegment[] {
+  const terms = fold(query).match(WORD) ?? []
   if (terms.length === 0 || text === '') return [{ text, matched: false }]
 
-  const folded = foldDiacritics(text.toLowerCase())
+  const found = new Set(matchedTerms.map(fold))
   const matched = Array.from<boolean>({ length: text.length }).fill(false)
 
-  for (const term of terms) {
-    let from = 0
-    for (;;) {
-      const at = folded.indexOf(term, from)
-      if (at === -1) break
-      matched.fill(true, at, Math.min(at + term.length, matched.length))
-      from = at + term.length
-    }
+  for (const { 0: word, index } of fold(text).matchAll(WORD)) {
+    const prefix = Math.max(0, ...terms.map((term) => (word.startsWith(term) ? term.length : 0)))
+    const length = prefix === 0 && found.has(word) ? word.length : prefix
+    matched.fill(true, index, Math.min(index + length, matched.length))
   }
 
   const segments: HighlightSegment[] = []
