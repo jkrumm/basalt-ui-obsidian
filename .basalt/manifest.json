@@ -1,7 +1,7 @@
 {
   "format": 1,
   "profile": "app",
-  "version": "3.51.1",
+  "version": "3.52.0",
   "roots": {
     "apps/demo/src": "app",
     "packages/basalt-ui-obsidian/src": "parts"
@@ -12,7 +12,7 @@
     ".claude/rules/basalt-charts.md": "f277a034ca4eab07b64efd0e644baf54b4ca38df9d80dbf58726a80276050479",
     ".claude/rules/basalt-page.md": "dc3975f4dc8ed7d2ee9f4a2efbe049358a91cd01310bb1c034580c5fda0707c1",
     ".claude/rules/basalt-state.md": "a69f8d54c966a871b4e780b4ecfd7fe2f4aac60b32b9d8247e7ec6130d97ee18",
-    ".claude/rules/basalt-tokens.md": "58d789cd9ad37cfb57cc7df47d98643842dab4a7b34137e4018a543fe0eabfdc",
+    ".claude/rules/basalt-tokens.md": "eaf05ab31656aafb65add337cd09b2e7e6fd54cf4dbdd9c5eb38fc6adc6bd79b",
     ".claude/rules/basalt-ui.md": "cd0e3cf408973e73e80a6c8709361c9a51c88f9a756885d361458b739a298fc1",
     ".claude/skills/basalt-app/references/gate.md": "fe35d7dae40f6a86d7e558cf838388f98f95d1ffcd450a2dfbc2dfc8b8336269",
     ".claude/skills/basalt-app/references/live.md": "e9e776dff7803b99ceef58e4cf1fbcb004a0a1288c0cf5165c44dc31d9870aa0",
@@ -27,7 +27,7 @@
     ".claude/skills/basalt-charts/references/linked-parts.md": "c221f1d959da0cf9e6991aa8f22e137e1247ed5dbd12940834e9f11b6d7f6aee",
     ".claude/skills/basalt-charts/SKILL.md": "1a3a642da243adac43c85ad4e688ff314097bb6935f4ca50d989f97ce88f9a38",
     ".claude/skills/basalt-design/references/ai.md": "8e6cbfdc62ef951d1bf952c661d4d7194149acdadcb9458e9201c254d8648791",
-    ".claude/skills/basalt-design/references/anti-defaults.md": "547db539053365b8c3966c8355548bda200a7b3c148d355a7904b418b21e1426",
+    ".claude/skills/basalt-design/references/anti-defaults.md": "72d418ced36ba06ef4a89b9d21696a3381c7c428ca3ce95143e8328ff9d1338f",
     ".claude/skills/basalt-design/references/cards.md": "81a83741f3d7108f24d04da3cd6352103b54381afbe991e4365d0e5023b4de97",
     ".claude/skills/basalt-design/references/chart-color.md": "73e2584d105f44dc8ba73fd20047f5c92d1c0c7de90bfe51c87da9f298c6ed26",
     ".claude/skills/basalt-design/references/chart-form.md": "e98df9fd640b6597525d8204c50af3b6800121798b38e697c0e16426b2924d65",
