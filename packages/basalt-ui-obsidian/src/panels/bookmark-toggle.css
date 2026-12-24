@@ -1,0 +1,41 @@
+/*
+ * The favourite star's look (`bookmark-toggle.tsx`). A plain stylesheet, not a CSS module: the rules are
+ * attribute selectors, and the component imports this file for its side effect. A consumer's bundler keeps a
+ * bare import of a plain stylesheet (`package.json` lists CSS as side-effectful); it drops a bare import of a
+ * CSS module whose exports nothing uses, which is how the star shipped unstyled.
+ * Square, 44px where the pointer is coarse.
+ */
+[data-favourite-toggle] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  min-height: 28px;
+  border: none;
+  border-radius: var(--basalt-radius-chip);
+  background-color: transparent;
+  color: var(--basalt-ink-muted);
+  cursor: pointer;
+  transition: background-color var(--basalt-dur-fast) var(--basalt-ease);
+}
+
+[data-favourite-toggle]:hover {
+  background-color: var(--basalt-hover);
+  color: var(--basalt-ink);
+}
+
+[data-favourite-toggle][aria-pressed='true'] {
+  color: var(--basalt-ink);
+}
+
+[data-favourite-toggle]:focus-visible {
+  outline: 2px solid var(--basalt-ink-muted);
+  outline-offset: -2px;
+}
+
+@media (pointer: coarse) {
+  [data-favourite-toggle] {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

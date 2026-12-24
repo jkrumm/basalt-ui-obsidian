@@ -1,0 +1,4 @@
+project: basalt-ui-obsidian
+kind: Fixed
+body: "BookmarkToggle keeps its look in a consumer's Vite production build. Its star rules are a plain stylesheet now, so a bundler that drops an unused CSS-module import no longer drops them, and the star is 28 px (44 px on a coarse pointer) again."
+time: 2026-12-24T12:00:00.000+01:00
