@@ -15,6 +15,7 @@ facts:
     - Strip only paired emphasis, never an underscore between word characters; skip matches in code.
     - Allow an empty block in the frontmatter pattern; keep only non-empty string and number tags.
     - One changie fragment per visible fix (docs/release.md).
+    - When a heading's text does not match, compare the slug of the link's words with the heading's slug, in one helper for the package (src/context.tsx:214) and the demo.
   acceptance: |-
     - Tests, red before: table link, anchored table link, table image embed, [[#Heading]], a snake_case context, ---\n---.
     - `make check` passes.
