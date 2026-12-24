@@ -91,6 +91,7 @@
         "stylelint": "^18.0.0",
         "tailwindcss": "^4.3.5",
         "unified": "11.0.5",
+        "vite": "8.4.2",
       },
       "peerDependencies": {
         "basalt-ui": "^3.37.0",
