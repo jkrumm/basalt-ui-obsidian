@@ -1,0 +1,24 @@
+title: "Links in tables, links to a heading of the same note and backlink texts are read right"
+kind: bug
+prio: 20
+facts:
+  why: |-
+    - [[Note\|alias]], the form a table needs, is stored with the target "Note\" (src/core/links.ts:57): no backlink, no graph edge, no embed. The rendered link works. A vault of about 2,000 notes has 303 such lines.
+    - [[#Heading]] renders as nothing (src/core/remark/wikilink.ts:106).
+    - Backlink context removes every _ and * (src/core/backlink-context.ts:74): snake_case_name becomes snakecasename; and it can quote a code example instead of the link (:127).
+    - An empty frontmatter block swallows the text up to the next --- (src/core/frontmatter.ts:15); an empty tag entry becomes the tag "null" (:47). Read at 8dcc96d, each claim judged by a second reader; re-check each line before acting.
+  what: |-
+    packages/basalt-ui-obsidian/src/core/links.ts, backlink-context.ts, frontmatter.ts, src/core/remark/wikilink.ts, src/context.tsx, tests/core/links.test.ts, backlink-context.test.ts, frontmatter.test.ts, remark-wikilink.test.ts.
+  change: |-
+    - Unescape \| in the match before reading target, anchor and alias; raw stays verbatim.
+    - An empty target with an anchor is the note itself; the anchor is the text.
+    - Strip only paired emphasis, never an underscore between word characters; skip matches in code.
+    - Allow an empty block in the frontmatter pattern; keep only non-empty string and number tags.
+    - One changie fragment per visible fix (docs/release.md).
+  acceptance: |-
+    - Tests, red before: table link, anchored table link, table image embed, [[#Heading]], a snake_case context, ---\n---.
+    - `make check` passes.
+  decided: |-
+    - raw stays as written, since consumers match on it: the sweep's.
+  not: |-
+    Fences and comments (sw-obs-text).

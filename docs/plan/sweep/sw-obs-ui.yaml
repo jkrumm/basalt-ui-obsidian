@@ -1,0 +1,29 @@
+title: "Graph, tabs, images and the first visit behave: no stray opens, no lost tab, no square photos, no reload"
+kind: bug
+prio: 0
+after: [sw-obs-ci-tests]
+facts:
+  why: |-
+    - A middle click, a cancelled touch or a second finger on the graph opens or pins a note (packages/basalt-ui-obsidian/src/graph/vault-graph.tsx:663).
+    - A note opened before the index lists it gets no tab (src/tabs/use-note-tabs.ts:105).
+    - An image with only a width sits in a square box (src/render/obsidian-components.module.css:185).
+    - Each wikilink cuts its preview text while closed (src/render/link-preview.tsx:128).
+    - The demo reloads itself on a first visit (apps/demo/src/lib/sw-update.ts:41) and builds a second search index while the shipped one loads (apps/demo/src/lib/vault-palette.tsx:38). Read at 8dcc96d, each claim judged by a second reader; re-check each line before acting.
+  what: |-
+    packages/basalt-ui-obsidian/src/graph/vault-graph.tsx, src/tabs/use-note-tabs.ts, src/render/link-preview.tsx, obsidian-components.module.css, src/nav/vault-nav.tsx, src/panels/bookmark-toggle.tsx, bookmarks-panel.tsx, src/history/note-history-panel.tsx, apps/demo/src/lib/sw-update.ts, vault-palette.tsx and tests.
+  change: |-
+    - Drag starts for button 0 only, follows one pointerId, and a cancel releases without opening.
+    - The tab effect depends on whether the index lists the path.
+    - aspect-ratio: auto 1 / 1.
+    - Compute the preview inside the popover's content.
+    - Ignore only the first controllerchange when no worker controlled the page at start; every later one reloads. update() and register() get a catch.
+    - Build the fallback index inside search() only.
+    - Delete VaultNav's scroll effect (Tree reveals the row itself), catch a rejecting bookmark store in the two buttons, render the current diff without a loading state.
+    - One changie fragment per visible fix (docs/release.md).
+  acceptance: |-
+    - One test per item where the DOM test can hold it, red before; existing scroll test passes on Tree's reveal.
+    - `make check` passes.
+  decided: |-
+    - No new look: the sweep's.
+  not: |-
+    Graph title placement speed (not measured).

@@ -1,0 +1,21 @@
+title: "The demo refresh builds beside the served folder and swaps it in, and skips what did not change"
+kind: chore
+prio: 30
+facts:
+  why: |-
+    make refresh runs on each move of the vault's HEAD: 39 logged runs took 3,892 s, median 23 s, p90 231 s, longest 927 s. Vite empties the served apps/demo/dist when it starts rendering, so in the last two runs the site had no index.html for 184 s and 304 s. Install and package build are 19 % of the time and rarely change. Read at 8dcc96d, each claim judged by a second reader; re-check each line before acting.
+  what: |-
+    Makefile (build, refresh), apps/demo/vite.config.ts, apps/demo/vite-plugins/vault-data.ts, AGENTS.md.
+  change: |-
+    - Build into a sibling folder, build-id.txt and commit.txt included, and move it into dist/ only on success; a failed build leaves the old site.
+    - refresh skips bun install when bun.lock did not change and the package build when nothing under packages/ changed since the last build.
+    - make build keeps its result and its size guard.
+  acceptance: |-
+    - A refresh with a syntax error in the demo leaves dist/index.html as it was and exits non-zero.
+    - During a refresh a loop of reads of dist/index.html never fails.
+    - Two refreshes in a row: the second prints that install and package build were skipped; note both times.
+    - `make check` passes.
+  decided: |-
+    - The poll of 5 minutes stays (it lives in another repo): the sweep's.
+  not: |-
+    Refreshing only the data files (sw-obs-refresh-data).

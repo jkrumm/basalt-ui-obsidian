@@ -1,0 +1,25 @@
+title: "Search finds identifiers with underscores, and fences, comments and callouts end where they should"
+kind: bug
+prio: 20
+after: [sw-obs-links]
+facts:
+  why: |-
+    - The index deletes every underscore (src/core/search/strip-markdown.ts:60), while the query is split at it: MY_SERVICE_TOKEN is not found in a body.
+    - A fence inside a four-backtick or ~~~ fence flips the code state in six places (src/core/text-utils.ts:21, headings.ts:9, strip-markdown.ts:15, slice.ts:35).
+    - %% in a quoted code block hides the rest of the note (slice.ts:41); hidden comments appear in search text and headings.
+    - Two spaces after a callout title pull the body into it (src/core/remark/callout.ts:91); a snippet cuts a longer first word (src/core/search/snippet.ts:34). Read at 8dcc96d, each claim judged by a second reader; re-check each line before acting.
+  what: |-
+    packages/basalt-ui-obsidian/src/core/text-utils.ts, slice.ts, headings.ts, src/core/search/strip-markdown.ts, snippet.ts, src/core/remark/callout.ts and their tests.
+  change: |-
+    - Strip _, __ and ___ only where they are not between letters or digits (Unicode).
+    - One fence helper in text-utils keeps the opening marker and length and accepts > prefixes; the six walkers use it.
+    - stripComments runs before search text and headings; link extraction and VaultNote.body stay.
+    - The callout title ends at a break; a title prefix is dropped only at a word end.
+    - One changie fragment per visible fix (docs/release.md).
+  acceptance: |-
+    - Tests, red before, one per bullet; the parity test passes unchanged.
+    - `make check` passes.
+  decided: |-
+    - An unclosed comment outside code still hides the rest, as Obsidian does: the sweep's.
+  not: |-
+    Link extraction from comments.

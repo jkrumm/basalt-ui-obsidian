@@ -1,0 +1,21 @@
+title: "A change in the vault alone rewrites the data files, not the whole app"
+kind: chore
+prio: 30
+after: [sw-obs-refresh]
+seat: {tier: opus, effort: medium, why: "Seat: opus because the service worker's precache revisions must match the new data files exactly, or readers keep an old vault."}
+facts:
+  why: |-
+    Almost every refresh follows a note edit, yet the full Vite and service-worker build runs (about 3,160 of 3,892 s over 39 runs). Only vault.json, search-index.json, history.json, vault files and their revisions in sw.js depend on the notes (apps/demo/vite-plugins/vault-data.ts:133-221). Read at 8dcc96d, each claim judged by a second reader; re-check each line before acting.
+  what: |-
+    Makefile (refresh), apps/demo/vite-plugins/vault-data.ts, one new script under apps/demo/scripts/, apps/demo/tests/.
+  change: |-
+    - When the app's commit equals dist/commit.txt, a script writes the data files with the plugin's own functions, updates their revisions in sw.js, and rewrites build-id.txt; everything into the staged folder of sw-obs-refresh.
+    - Any other case, or a precache entry it cannot match, falls back to the full build and says so.
+  acceptance: |-
+    - Test on sample-vault: change one note, run the data refresh, then a full build: vault.json, search-index.json, build-id.txt and the sw.js precache list are identical.
+    - Note the seconds of both on the same machine.
+    - `make check` passes.
+  decided: |-
+    - Fall back to the full build on any doubt: the sweep's.
+  not: |-
+    A server that builds on request.

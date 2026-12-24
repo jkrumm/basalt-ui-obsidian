@@ -1,0 +1,20 @@
+title: "Workflows pin their actions, tests are typechecked, and finished helpers go"
+kind: chore
+prio: 20
+facts:
+  why: |-
+    check.yml:16 and deploy.yml:39 run actions by a movable tag, and deploy.yml later holds the Cloudflare token; publish.yml pins commits. No tsconfig covers tests or scripts (packages/basalt-ui-obsidian/tsconfig.json:13), and about a dozen fixtures no longer match VaultIndex. Finished: scripts/npm-bootstrap.sh, the toolPins branch of scripts/release-plan.ts:75, the hung-call latch in scripts/git.ts, the DOM shims in tests/setup/dom.ts:27. Tests that cannot fail: tests/graph-vault-graph.test.tsx:148, the golden positions in tests/core/graph.test.ts:359. Read at 8dcc96d, each claim judged by a second reader; re-check each line before acting.
+  what: |-
+    .github/workflows/check.yml, deploy.yml, package.json, packages/basalt-ui-obsidian/tsconfig.json, scripts/git.ts, scripts/release-plan.ts, scripts/release.sh, scripts/npm-bootstrap.sh, docs/release.md, tests/setup/dom.ts, packages/basalt-ui-obsidian/tests/core/graph.test.ts, tests/graph-vault-graph.test.tsx, tests/nav-vault-nav.test.tsx, apps/demo/tests/scheme.test.ts.
+  change: |-
+    - Pin both workflows to the commits publish.yml uses; permissions: contents: read in check.yml.
+    - A noEmit tsconfig for tests and scripts in the typecheck script; one shared note() and index builder.
+    - Delete the finished helpers and vacuous tests; the draggable test gets a second note so that it can fail; nav-vault-nav imports buildTree.
+    - history-git.test.ts clears GIT_* from the environment, so a run inside a hook cannot commit into the real repo.
+  acceptance: |-
+    - A wrong field in a test fixture turns `make check` red (try it, do not commit it).
+    - At least 200 lines fewer; `make check` passes; the Deploy workflow is green after the push.
+  decided: |-
+    - release.sh stays a copy here until its shared owner exists: the sweep's.
+  not: |-
+    Moving the release scripts into basalt-config (reported to that repo's plan).
