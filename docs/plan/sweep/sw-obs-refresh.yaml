@@ -10,8 +10,9 @@ facts:
     - Build into a sibling folder, build-id.txt and commit.txt included, and move it into dist/ only on success; a failed build leaves the old site.
     - refresh skips bun install when bun.lock did not change and the package build when nothing under packages/ changed since the last build.
     - make build keeps its result and its size guard.
+    - Assets move first, index.html and sw.js last. The sibling folder goes into .gitignore (the entry dist/ does not match it, and a leftover turns `make check` red).
   acceptance: |-
-    - A refresh with a syntax error in the demo leaves dist/index.html as it was and exits non-zero.
+    - `make refresh VAULT_DIR=/nonexistent` over a built dist leaves dist/index.html as it was and exits non-zero (red today: it fails after Vite emptied dist; a syntax error fails earlier and proves nothing).
     - During a refresh a loop of reads of dist/index.html never fails.
     - Two refreshes in a row: the second prints that install and package build were skipped; note both times.
     - `make check` passes.
