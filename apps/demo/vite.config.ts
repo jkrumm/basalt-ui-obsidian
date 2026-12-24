@@ -4,6 +4,7 @@ import { tanstackRouter } from '@tanstack/router-plugin/vite'
 import react from '@vitejs/plugin-react'
 import { basalt } from 'basalt-ui/vite'
 import { fileURLToPath } from 'node:url'
+import type { Plugin } from 'vite'
 import { defineConfig } from 'vite'
 import { imageRuntimeCaching } from './vite-plugins/image-runtime-cache'
 import { vaultData } from './vite-plugins/vault-data'
@@ -16,6 +17,33 @@ const basaltObsidianSrc = fileURLToPath(
 
 const ALLOWED_HOSTS = ['brain.test', 'brain.mini.jkrumm.com']
 
+/**
+ * Visit counting for the public demo only: a build carries the tracker when
+ * `VAULT_UMAMI_WEBSITE_ID` is set, which only `.github/workflows/deploy.yml` does. A private
+ * vault's build must never send its note paths or titles anywhere.
+ */
+function umami(): Plugin {
+  const websiteId = process.env['VAULT_UMAMI_WEBSITE_ID']
+  return {
+    name: 'umami',
+    transformIndexHtml: () =>
+      websiteId
+        ? [
+            {
+              tag: 'script',
+              attrs: {
+                defer: true,
+                src: 'https://umami.jkrumm.com/p.js',
+                'data-website-id': websiteId,
+                'data-domains': 'vault.basalt-ui.com',
+              },
+              injectTo: 'head',
+            },
+          ]
+        : [],
+  }
+}
+
 export default defineConfig({
   server: { port: 7733, allowedHosts: ALLOWED_HOSTS },
   preview: { port: 7733, allowedHosts: ALLOWED_HOSTS },
@@ -26,6 +54,7 @@ export default defineConfig({
   },
   plugins: [
     vaultData(),
+    umami(),
     // tanstackRouter must precede the React plugin — it generates `src/routeTree.gen.ts` from the
     // `src/routes/` tree and rewrites route files for code-splitting before React's transform runs.
     tanstackRouter({ target: 'react', autoCodeSplitting: true }),
@@ -36,7 +65,10 @@ export default defineConfig({
       app: {
         name: 'Vault Reader',
         shortName: 'Vault',
-        description: 'A read-only, offline-capable reader for an Obsidian vault.',
+        description:
+          'A demo of basalt-ui-obsidian: read, search and follow the links of an Obsidian vault in the browser, also offline.',
+        // One canonical for every path: the demo is one page to a search engine.
+        seo: { url: 'https://vault.basalt-ui.com/' },
         // The bar follows the page's scheme, drawn under the iOS status bar (basalt-ui >= 3.27.0).
         statusBarStyle: 'default',
         display: 'standalone',

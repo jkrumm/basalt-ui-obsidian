@@ -46,7 +46,9 @@ reverting means rebuilding the previous revision and running `make refresh`.
 The public demo, `https://vault.basalt-ui.com` (the reader over `sample-vault/`), is a separate path: a
 Cloudflare Worker through Alchemy (`infra/alchemy.run.ts`), deployed by `.github/workflows/deploy.yml` on a
 push to master that touches the app, the package, the sample vault or `infra/`, and proved by
-`make verify-public`. The factory's `deploy` and `verify` stay the dev host's.
+`make verify-public`. Only that workflow sets `VAULT_UMAMI_WEBSITE_ID`, which puts the Umami tracker into
+`index.html`; never set it for a build over a private vault (it would count note paths and titles).
+The factory's `deploy` and `verify` stay the dev host's.
 
 ## Verify & Monitor
 

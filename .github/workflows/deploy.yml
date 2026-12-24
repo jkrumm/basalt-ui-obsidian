@@ -45,6 +45,9 @@ jobs:
         with:
           bun-version-file: package.json
       - name: Build
+        # The visit counter's website id: set here only, so no other build carries the tracker.
+        env:
+          VAULT_UMAMI_WEBSITE_ID: b1d4a128-0428-4d40-87dd-05a836b40cc2
         run: VAULT_HISTORY=1 make build
       - name: Nothing private in the build
         run: "! grep -rIl SourceRoot apps/demo/dist"
