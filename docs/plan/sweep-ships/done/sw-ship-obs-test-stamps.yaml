@@ -3,6 +3,8 @@ kind: bug
 prio: 35
 paths:
   - apps/demo/tests/refresh-data.test.ts
+issue: 10950
+outcome: done
 facts:
   why: |-
     Since d31389cb1 the test of make refresh runs make in the real repo. It redirects VAULT_DIR, DIST, STAGE and STAMP, but the deps target still runs bun install and bun run build into the live packages/basalt-ui-obsidian/dist, and only the stamp in the temp folder is removed. So node_modules/.brain-web-refresh/packages vouches for a dist the test replaced. Edit packages/, run bun test, discard the edit, then make refresh: it prints "package build skipped" and writes vault.json with the discarded parser. make check is safe, because typegen removes the stamps first; bun test and bun run pre (README.md:65-66) are not. A second reader walked it by reading, nobody ran it; re-check each line before acting.
