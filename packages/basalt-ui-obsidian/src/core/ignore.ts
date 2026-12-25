@@ -48,19 +48,24 @@ function publicEntryMatches(entry: string, relPath: string): boolean {
   return relPath === entry
 }
 
+/** The tests one `userIgnoreFilters` entry gives: `files` over a file path, `folders` over a folder path plus `/`. */
+type ObsidianTests = { readonly files: readonly PathTest[]; readonly folders: readonly PathTest[] }
+
 /**
  * One `userIgnoreFilters` entry, read as Obsidian reads it: `/x/` (longer than two characters) is a
- * case-insensitive regular expression over the path, any other entry a case-insensitive path prefix.
- * A blank entry matches nothing.
+ * case-insensitive regular expression over file paths only, so it hides matching files and never a
+ * folder. Any other entry is a case-insensitive path prefix that prunes folders as well. A blank
+ * entry matches nothing.
  */
-function obsidianEntryTests(raw: string): readonly PathTest[] {
+function obsidianEntryTests(raw: string): ObsidianTests {
   const entry = raw.trim()
-  if (entry === '') return []
+  if (entry === '') return { files: [], folders: [] }
   if (entry.length > 2 && entry.startsWith('/') && entry.endsWith('/')) {
-    return regexTests(entry.slice(1, -1))
+    return { files: regexTests(entry.slice(1, -1)), folders: [] }
   }
   const prefix = entry.toLowerCase()
-  return [(path) => path.toLowerCase().startsWith(prefix)]
+  const test: PathTest = (path) => path.toLowerCase().startsWith(prefix)
+  return { files: [test], folders: [test] }
 }
 
 function regexTests(source: string): readonly PathTest[] {
@@ -78,19 +83,21 @@ function regexTests(source: string): readonly PathTest[] {
 
 /**
  * Builds the walk's matcher from the public `ignore` option and Obsidian's `userIgnoreFilters`. A
- * folder is tested as its path plus `/` against Obsidian's entries, so `Private/` and `Private` both
- * prune it.
+ * folder is tested as its path plus `/` against the prefix entries, so `Private/` and `Private` both
+ * prune it. A regular expression entry never prunes a folder: it hides the files its path matches, and
+ * a folder whose path it matches is still walked, as Obsidian reads it.
  */
 export function createIgnoreMatcher(
   publicEntries: readonly string[],
   obsidianEntries: readonly string[],
 ): IgnoreMatcher {
-  const obsidianTests = obsidianEntries.flatMap(obsidianEntryTests)
-  const matchesObsidian = (path: string): boolean => obsidianTests.some((test) => test(path))
+  const obsidianTests = obsidianEntries.map(obsidianEntryTests)
+  const fileTests = obsidianTests.flatMap((tests) => tests.files)
+  const folderTests = obsidianTests.flatMap((tests) => tests.folders)
   const matchesPublic = (relPath: string): boolean =>
     publicEntries.some((entry) => publicEntryMatches(entry, relPath))
   return {
-    file: (relPath) => matchesPublic(relPath) || matchesObsidian(relPath),
-    folder: (relPath) => matchesPublic(relPath) || matchesObsidian(`${relPath}/`),
+    file: (relPath) => matchesPublic(relPath) || fileTests.some((test) => test(relPath)),
+    folder: (relPath) => matchesPublic(relPath) || folderTests.some((test) => test(`${relPath}/`)),
   }
 }

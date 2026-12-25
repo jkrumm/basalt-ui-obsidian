@@ -1,0 +1,4 @@
+project: basalt-ui-obsidian
+kind: Fixed
+body: 'A /pattern/ entry in userIgnoreFilters no longer prunes the folder its path matches. It hides the files it matches, as Obsidian does; before, it hid that folder and every note in it. Plain prefix entries still prune folders.'
+time: 2026-12-25T11:20:00.000+01:00

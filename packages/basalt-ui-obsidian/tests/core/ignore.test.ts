@@ -71,3 +71,21 @@ describe('createIgnoreMatcher: the public ignore option', () => {
     expect(folder('Docs')).toBe(false)
   })
 })
+
+describe('createIgnoreMatcher: a /x/ entry hides files, never a folder', () => {
+  test('a pattern that matches a folder path does not prune that folder', () => {
+    const { file, folder } = createIgnoreMatcher([], ['/^(?!Public\\/Blog\\/)/'])
+
+    expect(folder('Public')).toBe(false)
+    expect(file('Public/x.md')).toBe(true)
+    expect(file('Public/Blog/a.md')).toBe(false)
+  })
+
+  test('a file under a folder that a pattern matches is still hidden', () => {
+    const { file, folder } = createIgnoreMatcher([], ['/^Drafts\\//'])
+
+    expect(folder('Drafts')).toBe(false)
+    expect(file('Drafts/a.md')).toBe(true)
+    expect(file('Notes/a.md')).toBe(false)
+  })
+})

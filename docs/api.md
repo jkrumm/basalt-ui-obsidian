@@ -36,7 +36,7 @@ vault from disk, so a server builds the index and sends it as a bundle:
 `toVaultBundle(await readVault(dir))` on the server, `fromVaultBundle(bundle)` in
 the app (both bundle functions are in `basalt-ui-obsidian/core/search`).
 
-`readVault` reads `.obsidian/app.json` `userIgnoreFilters` as Obsidian does: `/x/` is a case-insensitive regular expression over the vault-relative path, any other entry a case-insensitive path prefix, and a folder is tested as its path plus `/` (so `Private/` prunes it). Blank entries and a broken pattern (warned) are skipped. The `ignore` option matches exact file paths and folders ending in `/`, case-sensitively.
+A `/x/` entry in `userIgnoreFilters` hides the files it matches and never a folder, while a plain prefix entry also prunes folders. `readVault` reads both from `.obsidian/app.json` as Obsidian does, case-insensitively: `/x/` is a regular expression over a file's vault-relative path; a path prefix tests a folder as its path plus `/`, so `Private/` prunes it. Blank entries and broken patterns (with a warning) are skipped. The `ignore` option matches exact file paths and folders ending in `/`, case-sensitively.
 
 `VaultNav` (and `VaultTreePanel`) draw basalt-ui's `Tree`, whose rows link through
 `BasaltProvider`, not through `renderLink`: pass it `link={routerDefaults().link}` for
