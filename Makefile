@@ -25,12 +25,14 @@ stage:
 	if [ -d node_modules ] && [ "$$LOCK" = "$$(cat $(STAMP)/install 2>/dev/null)" ]; then \
 		echo "  bun install skipped: bun.lock unchanged"; \
 	else \
+		rm -f $(STAMP)/install; \
 		bun install --frozen-lockfile && echo "$$LOCK" > $(STAMP)/install; \
 	fi
 	@PKG=$$({ git rev-parse HEAD:packages HEAD:tsconfig.base.json HEAD:package.json; git diff HEAD -- packages tsconfig.base.json package.json; git ls-files -o --exclude-standard -- packages | while read -r f; do cat "$$f"; done; } 2>/dev/null | cksum); \
 	if [ -d packages/basalt-ui-obsidian/dist ] && [ "$$PKG" = "$$(cat $(STAMP)/packages 2>/dev/null)" ]; then \
 		echo "  package build skipped: nothing under packages/ changed"; \
 	else \
+		rm -f $(STAMP)/packages; \
 		bun run build && echo "$$PKG" > $(STAMP)/packages; \
 	fi
 	cd $(DEMO_DIR) && VAULT_DIR="$(VAULT_DIR)" bun run build --outDir "$(CURDIR)/$(STAGE)"
@@ -50,6 +52,7 @@ stage:
 	echo "  notes              $${NOTES}"
 
 typegen: ## Emit the gitignored artifacts typecheck needs: the package's .d.ts. (The demo's routeTree.gen.ts comes from its own typecheck script, a build against a scratch vault and outDir, so the live apps/demo/dist is untouched.)
+	@rm -f $(STAMP)/install $(STAMP)/packages
 	bun install --frozen-lockfile
 	bun run build
 
