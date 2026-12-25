@@ -1,6 +1,10 @@
 /**
  * `make refresh` after a note edit rewrites only the vault's files, and the site it leaves must be
  * the one a full build would. Real builds over a copy of `sample-vault/`, into a temp folder.
+ *
+ * The make calls below redirect the site's folders but not the package build: `deps` builds
+ * packages/basalt-ui-obsidian/dist in the real repo, and its stamp in node_modules is the real one.
+ * So the test forgets those stamps first (as `typegen` does), and the next `make build` rebuilds.
  */
 import { afterAll, describe, expect, test } from 'bun:test'
 import { spawnSync } from 'node:child_process'
@@ -34,6 +38,13 @@ const env = Object.fromEntries(
   ),
 )
 
+const REPO_STAMP = join(REPO, 'node_modules', '.brain-web-refresh')
+
+// The package dist the test's builds write is the real one; its stamps vouch for it, so drop them.
+function forgetRealStamps() {
+  for (const name of ['install', 'packages']) rmSync(join(REPO_STAMP, name), { force: true })
+}
+
 function make(target: string): string {
   const vars = {
     VAULT_DIR: vault,
@@ -62,6 +73,7 @@ const read = () =>
 
 describe('make refresh', () => {
   test('after a note edit leaves what a full build would', () => {
+    forgetRealStamps()
     cpSync(join(REPO, 'sample-vault'), vault, { recursive: true, preserveTimestamps: true })
     expect(make('refresh')).toContain('full build: ')
     const before = read()
