@@ -25,13 +25,14 @@ function stripFencedCode(content: string): string {
 function flattenWikilink(
   _full: string,
   target: string | undefined,
-  _anchor: string | undefined,
+  anchor: string | undefined,
   alias: string | undefined,
 ): string {
   const aliasText = alias !== undefined ? alias.slice(1).trim() : ''
   if (aliasText !== '') return aliasText
 
   const targetText = (target ?? '').trim()
+  if (targetText === '') return anchor?.slice(1).trim() ?? ''
   const slashIndex = targetText.lastIndexOf('/')
   return slashIndex === -1 ? targetText : targetText.slice(slashIndex + 1)
 }

@@ -1,0 +1,4 @@
+project: basalt-ui-obsidian
+kind: Fixed
+body: "A backlink context keeps the underscores in `snake_case` names and a spaced `*`, and no longer quotes a code example in place of the link."
+time: 2026-12-25T10:00:02.000+01:00

@@ -101,3 +101,36 @@ describe('extractBacklinkContext', () => {
     ).toBeUndefined()
   })
 })
+
+describe('words and code', () => {
+  const link: VaultLink = { raw: '[[note]]', target: 'note', embed: false }
+
+  test('keeps an underscore inside a word and a spaced *', () => {
+    expect(extractBacklinkContext('Set snake_case_name to 2 * 3 in _the_ [[note]].', link)).toBe(
+      'Set snake_case_name to 2 * 3 in the note.',
+    )
+  })
+
+  test('quotes the link itself, not a code example of it', () => {
+    const body = [
+      '```',
+      'an example [[note]]',
+      '```',
+      '',
+      'Type `[[note]]` here.',
+      '',
+      'The real [[note]] one.',
+    ]
+    expect(extractBacklinkContext(body.join('\n'), link)).toBe('The real note one.')
+  })
+
+  test('a link to a heading of the same note reads as the heading', () => {
+    const own: VaultLink = { raw: '[[#Setup]]', target: '', anchor: 'Setup', embed: false }
+    expect(extractBacklinkContext('See [[#Setup]] first.', own)).toBe('See Setup first.')
+  })
+
+  test('a bold span cut by the window shows no **', () => {
+    const body = `**${'word '.repeat(40)}** [[note]] ${'tail '.repeat(40)}`
+    expect(extractBacklinkContext(body, link)).not.toContain('**')
+  })
+})

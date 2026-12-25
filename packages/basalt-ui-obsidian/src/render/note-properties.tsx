@@ -34,8 +34,8 @@ function wikilink(text: string, fromPath: string, vault: Vault): ReactNode {
   const target = (parts[1] ?? '').trim()
   const anchor = parts[2]?.slice(1).trim()
   const alias = parts[3]?.slice(1).trim()
-  const label =
-    alias !== undefined && alias !== '' ? alias : target.slice(target.lastIndexOf('/') + 1)
+  const ownName = target === '' ? (anchor ?? '') : target.slice(target.lastIndexOf('/') + 1)
+  const label = alias !== undefined && alias !== '' ? alias : ownName
   const href = vault.resolveWikilink(target, fromPath, anchor === '' ? undefined : anchor)
   return href === undefined ? label : vault.renderLink(href, label)
 }

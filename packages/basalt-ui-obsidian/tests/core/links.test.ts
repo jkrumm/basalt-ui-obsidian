@@ -187,3 +187,16 @@ describe('extractFrontmatterLinks', () => {
     expect(links).toEqual([])
   })
 })
+
+describe('links in tables', () => {
+  test.each([
+    ['[[Note\\|alias]]', { target: 'Note', alias: 'alias', embed: false }],
+    [
+      '[[Note#Heading\\|alias]]',
+      { target: 'Note', anchor: 'Heading', alias: 'alias', embed: false },
+    ],
+    ['![[image.png\\|300]]', { target: 'image.png', alias: '300', embed: true }],
+  ])('reads %s with the pipe unescaped and raw verbatim', (raw, expected) => {
+    expect(extractLinks(`| a |\n|-|\n| ${raw} |`)).toEqual([{ raw, ...expected }])
+  })
+})

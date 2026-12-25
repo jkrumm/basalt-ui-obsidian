@@ -1,0 +1,4 @@
+project: basalt-ui-obsidian
+kind: Fixed
+body: "A wikilink in a table cell (`[[Note\\|alias]]`, `![[image.png\\|300]]`) is read with the right target, so it has its backlink, graph edge and embed."
+time: 2026-12-25T10:00:00.000+01:00

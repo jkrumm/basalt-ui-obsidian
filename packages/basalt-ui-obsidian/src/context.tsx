@@ -18,6 +18,7 @@
 import { createContext, use, useMemo } from 'react'
 import type { ReactNode } from 'react'
 import type { VaultIndex, VaultNote } from './core/index.js'
+import { headingFragment } from './core/slug.js'
 import type { BookmarkStore } from './panels/use-bookmarks.js'
 
 /** Turns a resolved note (plus an optional heading anchor) into an href. */
@@ -208,11 +209,7 @@ export function encodeSlugPath(slug: string): string {
 function defaultHrefFor(note: VaultNote, anchor?: string): string {
   const base = `/${encodeSlugPath(note.slug)}`
   if (anchor === undefined || anchor === '') return base
-  // Obsidian anchors are heading TEXT. Prefer the note's own parsed heading slug so the href
-  // matches the id the renderer actually emitted; fall back to the raw text when the heading is
-  // gone (a stale link), which at least degrades to a visible, debuggable fragment.
-  const heading = note.headings.find((h) => h.text.toLowerCase() === anchor.toLowerCase())
-  return `${base}#${heading?.slug ?? anchor}`
+  return `${base}#${headingFragment(note.headings, anchor)}`
 }
 
 function defaultRenderLink(href: string, children: ReactNode): ReactNode {
@@ -259,7 +256,9 @@ export function VaultProvider({
       },
       hrefForAttachment,
       resolveWikilink: (target, fromPath, anchor) => {
-        const note = index.resolve(target, fromPath)
+        // `[[#Heading]]` is the note itself. `[[]]` carries no anchor and stays dead.
+        const own = target === '' && anchor !== undefined && anchor !== ''
+        const note = own ? index.byPath.get(fromPath) : index.resolve(target, fromPath)
         if (note !== undefined) return href(note, anchor)
         const path = index.resolveFile(target, fromPath)
         return path === undefined

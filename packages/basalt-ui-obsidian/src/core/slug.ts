@@ -5,6 +5,8 @@
  * (`-1`, `-2`, … on the second/third occurrence).
  */
 
+import type { VaultHeading } from './types.js'
+
 const PUNCTUATION_RE = /[^\p{L}\p{M}\p{N}\- ]+/gu
 const WHITESPACE_RE = /\s+/g
 const REPEAT_HYPHENS_RE = /-+/g
@@ -18,6 +20,19 @@ export function slugify(text: string): string {
     .replace(WHITESPACE_RE, '-')
     .replace(REPEAT_HYPHENS_RE, '-')
     .replace(EDGE_HYPHENS_RE, '')
+}
+
+/**
+ * The URL fragment of a wikilink's `#anchor`, which is heading text or a `^` block id: the slug of
+ * the heading with that text, else of the heading whose slug the words give (`[[Note#ein aus]]` for
+ * `## Ein - Aus`). A block id, and an anchor no heading answers to, stay as written.
+ */
+export function headingFragment(headings: readonly VaultHeading[], anchor: string): string {
+  const exact = headings.find((h) => h.text.toLowerCase() === anchor.toLowerCase())
+  if (exact !== undefined) return exact.slug
+  const slug = anchor.startsWith('^') ? '' : slugify(anchor)
+  if (slug === '') return anchor
+  return headings.find((h) => h.slug === slug)?.slug ?? anchor
 }
 
 /**

@@ -8,6 +8,7 @@
  * already has — `remarkPlugins` (wikilinks, callouts, image size hints) and per-element
  * `components` overrides. Anything visual stays basalt-ui's; anything Obsidian-shaped is here.
  */
+export { headingFragment } from './core/slug.js'
 export { encodeSlugPath, useVault, VaultProvider } from './context.js'
 export type {
   VaultChevronRenderer,

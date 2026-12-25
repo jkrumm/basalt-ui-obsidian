@@ -1,0 +1,4 @@
+project: basalt-ui-obsidian
+kind: Fixed
+body: "An empty frontmatter block no longer swallows the text up to the next `---`."
+time: 2026-12-25T10:00:03.000+01:00

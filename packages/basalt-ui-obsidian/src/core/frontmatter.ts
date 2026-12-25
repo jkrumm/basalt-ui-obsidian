@@ -12,7 +12,8 @@ export type ParsedFrontmatter = {
   readonly body: string
 }
 
-const FRONTMATTER_RE = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/
+// `??` tries the empty block first: a greedy optional group would run to the next `---`.
+const FRONTMATTER_RE = /^---\r?\n(?:([\s\S]*?)\r?\n)??---\r?\n?/
 
 export function parseFrontmatter(content: string): ParsedFrontmatter {
   const match = FRONTMATTER_RE.exec(content)
@@ -40,11 +41,16 @@ export function parseFrontmatter(content: string): ParsedFrontmatter {
 /**
  * Normalizes `frontmatter.tags` to a string array, tolerating both YAML shapes seen in real
  * vaults (a block list, and an inline `[a, b]` array) plus a bare string. Any other value, or a
- * missing key, becomes an empty array. Does not mutate or otherwise touch `frontmatter` itself —
+ * missing key, becomes an empty array. Only non-empty strings and numbers are tags, without a
+ * leading `#`. Does not mutate or otherwise touch `frontmatter` itself —
  * every other key is passed through completely untouched, unvalidated.
  */
 export function normalizeTags(value: unknown): readonly string[] {
-  if (Array.isArray(value)) return value.map((entry) => String(entry))
-  if (typeof value === 'string' && value.trim().length > 0) return [value]
-  return []
+  const entries: unknown[] = Array.isArray(value) ? value : typeof value === 'string' ? [value] : []
+  return entries
+    .filter(
+      (entry): entry is string | number => typeof entry === 'string' || typeof entry === 'number',
+    )
+    .map((entry) => String(entry).trim().replace(/^#/, ''))
+    .filter((entry) => entry !== '')
 }

@@ -71,3 +71,16 @@ describe('normalizeTags', () => {
     expect(normalizeTags(42)).toEqual([])
   })
 })
+
+describe('empty block and tag entries', () => {
+  test('an empty block leaves the text up to a later --- in the body', () => {
+    const { frontmatter, body } = parseFrontmatter('---\n---\nText\n\n---\nMore')
+    expect(frontmatter).toEqual({})
+    expect(body).toBe('Text\n\n---\nMore')
+  })
+
+  test('only non-empty strings and numbers are tags, without their leading #', () => {
+    expect(normalizeTags([null, '', '  ', {}, '#project', 2026, '#'])).toEqual(['project', '2026'])
+    expect(normalizeTags('#project')).toEqual(['project'])
+  })
+})

@@ -35,7 +35,8 @@ export type RemarkObsidianWikilinkOptions = {
    * text, not slugs) and must return the COMPLETE href including any fragment — slugifying the
    * anchor to match the renderer's heading ids is the caller's job, because only the caller knows
    * which slugger it uses. `headingSlug` from the package root is the one this library's own index
-   * uses. Return `undefined` for a dead link.
+   * uses. An empty target with an anchor is a link within the note itself (`[[#Heading]]`).
+   * Return `undefined` for a dead link.
    */
   readonly resolve: (target: string, anchor?: string) => string | undefined
   /** Maps an embedded image file's target to the URL serving it, or `undefined` to leave it be. */
@@ -103,7 +104,9 @@ function createReplacer(
     const target = (targetGroup ?? '').trim()
     const anchor = anchorGroup !== undefined ? anchorGroup.slice(1).trim() : undefined
     const alias = aliasGroup !== undefined ? aliasGroup.slice(1).trim() : undefined
-    const displayText = alias !== undefined && alias !== '' ? alias : lastSegment(target)
+    // `[[#Heading]]` names no note: its words are the anchor.
+    const ownName = target === '' ? (anchor ?? '') : lastSegment(target)
+    const displayText = alias !== undefined && alias !== '' ? alias : ownName
 
     if (fullMatch.startsWith('!') && IMAGE_TARGET_RE.test(target)) {
       const src = resolveEmbed?.(target)

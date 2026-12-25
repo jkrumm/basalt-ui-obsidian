@@ -137,9 +137,12 @@ export async function readVault(dir: string, options: ReadVaultOptions = {}): Pr
   const notes: VaultNote[] = pending.map((note) => {
     const links: VaultLink[] = note.rawLinks.map((raw) => {
       // A note first; a link or embed that names no note may name an attachment (a drawing, a PDF).
+      // `[[#Heading]]` is the note itself; `[[]]` carries no anchor and stays dead.
       const resolvedPath =
-        resolveLinkPath(raw.target, note.path, allPaths, aliases) ??
-        resolveLinkPath(raw.target, note.path, attachments)
+        raw.target === '' && raw.anchor !== undefined
+          ? note.path
+          : (resolveLinkPath(raw.target, note.path, allPaths, aliases) ??
+            resolveLinkPath(raw.target, note.path, attachments))
       return { ...raw, ...(resolvedPath !== undefined ? { resolvedPath } : {}) }
     })
 

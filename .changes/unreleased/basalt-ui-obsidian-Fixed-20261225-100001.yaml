@@ -1,0 +1,4 @@
+project: basalt-ui-obsidian
+kind: Fixed
+body: "`[[#Heading]]` links to the heading in the same note instead of rendering as nothing."
+time: 2026-12-25T10:00:01.000+01:00

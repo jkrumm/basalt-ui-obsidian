@@ -1,0 +1,4 @@
+project: basalt-ui-obsidian
+kind: Fixed
+body: "A link whose words differ from the heading only in case or punctuation (`[[Note#ein aus]]` for `## Ein - Aus`) jumps to that heading."
+time: 2026-12-25T10:00:05.000+01:00

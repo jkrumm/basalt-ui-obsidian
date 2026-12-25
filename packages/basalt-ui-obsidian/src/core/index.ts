@@ -29,7 +29,7 @@ export {
   reopenClosed,
   tabPath,
 } from './tabs.js'
-export { slugify } from './slug.js'
+export { headingFragment, slugify } from './slug.js'
 export {
   filterGraph,
   findNodes,

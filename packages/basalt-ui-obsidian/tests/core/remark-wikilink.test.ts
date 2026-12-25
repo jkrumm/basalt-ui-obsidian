@@ -116,3 +116,12 @@ describe('remarkObsidianWikilink', () => {
     expect(received).toEqual(['Note', 'Heading'])
   })
 })
+
+describe('a link to a heading of the same note', () => {
+  test('reads as the heading and hands resolve an empty target', () => {
+    const tree = run('[[#Heading]]', (target, anchor) => `/self${target}#${anchor}`)
+    const link = firstParagraphChildren(tree)[0] as Link
+    expect(link.url).toBe('/self#Heading')
+    expect((link.children[0] as Text).value).toBe('Heading')
+  })
+})

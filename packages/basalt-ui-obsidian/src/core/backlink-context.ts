@@ -3,6 +3,7 @@
  * core so a server can compute it from note bodies and hand the result to `Backlinks`.
  */
 import { WIKILINK_RE } from './links.js'
+import { maskCode } from './text-utils.js'
 import type { VaultLink } from './types.js'
 
 /** How far (characters) a context window reaches on each side of `link.raw`'s occurrence before
@@ -16,12 +17,13 @@ const SENTENCE_END_RE = /[.!?](?=\s|$)/g
 function flattenContextWikilink(
   _full: string,
   target: string | undefined,
-  _anchor: string | undefined,
+  anchor: string | undefined,
   alias: string | undefined,
 ): string {
   const aliasText = alias !== undefined ? alias.slice(1).trim() : ''
   if (aliasText !== '') return aliasText
   const targetText = (target ?? '').trim()
+  if (targetText === '') return anchor?.slice(1).trim() ?? ''
   const slashIndex = targetText.lastIndexOf('/')
   return slashIndex === -1 ? targetText : targetText.slice(slashIndex + 1)
 }
@@ -65,15 +67,27 @@ function flattenBody(
   return start === -1 ? undefined : { text, start, end }
 }
 
+const WORD_RE = /[\p{L}\p{N}]/u
+
 /** Strips the inline markdown a sentence can plausibly contain; block markers are already gone
  * (`blockAround`). Table pipes only in a table row: elsewhere a `|` is prose. */
 function stripContextMarkdown(text: string, tableRow: boolean): string {
-  return (tableRow ? text.replace(/\|/g, ' ') : text)
-    .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1') // images -> alt text
-    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1') // links -> link text
-    .replace(/(\*\*\*|\*\*|\*|___|__|_|~~|`)/g, '') // emphasis/strikethrough/code markers
-    .replace(/\s+/g, ' ')
-    .trim()
+  return (
+    (tableRow ? text.replace(/\|/g, ' ') : text)
+      .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1') // images -> alt text
+      .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1') // links -> link text
+      // Emphasis, strikethrough and code markers. An underscore inside a word and a `*` between
+      // spaces are text; any other mark goes, also one whose partner the window cut off.
+      .replace(/~~|`|_+|\*+/g, (mark, at: number, whole: string) => {
+        const before = whole.charAt(at - 1)
+        const after = whole.charAt(at + mark.length)
+        const inWord = mark.startsWith('_') && WORD_RE.test(before) && WORD_RE.test(after)
+        const spaced = mark === '*' && /\s/.test(before) && /\s/.test(after)
+        return inWord || spaced ? mark : ''
+      })
+      .replace(/\s+/g, ' ')
+      .trim()
+  )
 }
 
 /** A line that starts a block of its own: heading, list item, table row or quote. */
@@ -121,11 +135,13 @@ function sentenceBoundaryIndices(text: string): number[] {
  * empty body), so the caller can fall back to something honest instead of an empty snippet.
  */
 export function extractBacklinkContext(sourceBody: string, link: VaultLink): string | undefined {
+  // Found in the masked body, so a code example of the link is never quoted.
+  const searchable = maskCode(sourceBody)
   // The first occurrence that is a wikilink of its own: `link.raw` may also sit inside an embed
   // (`![[X]]`), which the flatten pass reads as one match from an earlier index.
   let flat: ReturnType<typeof flattenBody>
   for (let from = 0; flat === undefined;) {
-    const matchIndex = sourceBody.indexOf(link.raw, from)
+    const matchIndex = searchable.indexOf(link.raw, from)
     if (matchIndex === -1) return undefined
     flat = flattenBody(sourceBody, matchIndex)
     from = matchIndex + 1

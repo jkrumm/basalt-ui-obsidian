@@ -14,7 +14,11 @@ import type { VaultLink } from './types.js'
 // authoring slip Obsidian renders as a link with no visible text — but it is still a link, and
 // Quartz's `+` drops the whole match, silently losing the edge from the backlink graph. An empty
 // alias normalizes to "no alias" below, so the target renders as its own display text.
-export const WIKILINK_RE = /!?\[\[([^[\]|#]+)?(#[^[\]|#]+)?(\|[^[\]|#]*)?\]\]/g
+//
+// Inside a table cell the pipe is written `\|`: neither the target nor the anchor takes that
+// backslash, and it stays outside the alias group, so group 3 always starts with `|`.
+export const WIKILINK_RE =
+  /!?\[\[((?:(?!\\\|)[^[\]|#])+)?(#(?:(?!\\\|)[^[\]|#])+)?(?:\\?(\|[^[\]|#]*))?\]\]/g
 
 /** Note path -> the names its `aliases` frontmatter gives it. Only notes with an alias appear. */
 export type AliasMap = ReadonlyMap<string, readonly string[]>

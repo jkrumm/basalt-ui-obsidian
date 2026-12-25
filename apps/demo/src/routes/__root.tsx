@@ -18,7 +18,12 @@ import { EmptyState, useSizeClass } from 'basalt-ui/page'
 import { AppShell } from 'basalt-ui/shell'
 import { Spinner } from 'basalt-ui/ui/skeleton'
 import { PanelLeft } from 'lucide-react'
-import { VaultProvider, encodeSlugPath, localBookmarkStore } from 'basalt-ui-obsidian'
+import {
+  VaultProvider,
+  encodeSlugPath,
+  headingFragment,
+  localBookmarkStore,
+} from 'basalt-ui-obsidian'
 import type { VaultHrefResolver, VaultLinkRenderer } from 'basalt-ui-obsidian'
 import { SidebarPanels } from '../components/sidebar-panels'
 import { TabStrip } from '../components/tab-strip'
@@ -37,8 +42,7 @@ const hrefFor: VaultHrefResolver = (note, anchor) => {
   // TanStack Router hands back already decoded, so the round trip closes.
   const base = `/${encodeSlugPath(note.slug)}`
   if (anchor === undefined || anchor === '') return base
-  const heading = note.headings.find((h) => h.text.toLowerCase() === anchor.toLowerCase())
-  return `${base}#${heading?.slug ?? anchor}`
+  return `${base}#${headingFragment(note.headings, anchor)}`
 }
 
 const renderLink: VaultLinkRenderer = (href, children) => <Link to={href as never}>{children}</Link>
