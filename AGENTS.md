@@ -20,9 +20,8 @@ bundle); neither is validation.
 **`make typegen`** emits the gitignored artifacts `typecheck` needs — the package's `.d.ts`
 (`bun run build`). The demo's `typecheck` script (`apps/demo/scripts/typecheck.sh`) emits its own
 `src/routeTree.gen.ts` first: a demo build against a throwaway one-note vault, `--outDir` in a temp
-dir, so the live `apps/demo/dist/` is untouched. It runs `bun install`
-first when `node_modules` is missing, so `make check` is green from a fresh checkout or worktree
-with no manual steps. Without it `typecheck` reports `TS2307` on `basalt-ui-obsidian` /
+dir, so the live `apps/demo/dist/` is untouched. `make typegen` runs `bun install --frozen-lockfile`
+first, so `make check` is green from a fresh checkout or worktree with no manual steps. Without it `typecheck` reports `TS2307` on `basalt-ui-obsidian` /
 `basalt-ui-obsidian/core` and `TS2345` on route paths. `.github/workflows/check.yml` does the same inline.
 
 **basalt-ui reference:** `./node_modules/.bin/basalt-ui docs <Name>` prints a part's page and
@@ -39,7 +38,7 @@ A user-visible change of the package adds a changie fragment (`bunx changie new 
 printing the URL. This is the deploy mechanism on the mini. There is no container: Caddy's host-less
 `:7733` block (dotfiles `config/Caddyfile`) serves `apps/demo/dist` with `file_server`, reading it off
 disk per request, so a build is live on the next request and nothing restarts. `make refresh` is the
-content-only path — it rebuilds `apps/demo/dist` from `VAULT_DIR`, which an untracked `local.mk` in the main checkout sets to the private vault (the default is the repo's `sample-vault/`); the `com.jkrumm.brain-web-refresh`
+content-only path — it rebuilds `apps/demo/dist` from `VAULT_DIR` beside the served folder and swaps it in only on success, which an untracked `local.mk` in the main checkout sets to the private vault (the default is the repo's `sample-vault/`); the `com.jkrumm.brain-web-refresh`
 LaunchAgent runs it every 5 minutes when the vault's git HEAD moves. There is no rollback step:
 reverting means rebuilding the previous revision and running `make refresh`.
 

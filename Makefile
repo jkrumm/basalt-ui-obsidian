@@ -3,6 +3,8 @@
 
 DEMO_DIR := apps/demo
 DIST     := $(DEMO_DIR)/dist
+STAGE    := $(DEMO_DIR)/dist.staging
+STAMP    := node_modules/.brain-web-refresh
 # local.mk (untracked) lets a host point VAULT_DIR at its own vault; it comes first so its value wins.
 -include local.mk
 VAULT_DIR ?= $(CURDIR)/sample-vault
@@ -10,26 +12,38 @@ VAULT_DIR ?= $(CURDIR)/sample-vault
 help: ## Show targets
 	@awk 'BEGIN{FS=":.*##"; printf "Targets:\n"} /^[a-zA-Z_-]+:.*##/ {printf "  \033[36m%-10s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
-build: ## Build the workspace packages + the demo static site against VAULT_DIR (default: the sample-vault/ in this repo; set VAULT_DIR in an untracked local.mk or on the command line to build your own). Writes dist/build-id.txt, the fingerprint `verify` asserts against.
-	bun install --frozen-lockfile
-	bun run build
-	cd $(DEMO_DIR) && VAULT_DIR="$(VAULT_DIR)" bun run build
+build: ## Build the workspace packages + the demo static site against VAULT_DIR (default: the sample-vault/ in this repo; set VAULT_DIR in an untracked local.mk or on the command line to build your own). Writes dist/build-id.txt, the fingerprint 'verify' asserts against. Builds beside dist/ and swaps it in only on success: a failed build leaves the served site as it was.
+	@rm -rf $(STAGE)
+	@( $(MAKE) --no-print-directory stage && bash $(DEMO_DIR)/scripts/swap-dist.sh $(STAGE) $(DIST) ) || { rm -rf $(STAGE); echo "✗ build failed — $(DIST) left as it was" >&2; exit 1; }
+	@rm -rf $(STAGE)
+
+# stage: the build into $(STAGE). The install and the package build are skipped when their inputs are unchanged since their last success (stamps in $(STAMP)).
+stage:
+	@mkdir -p $(STAMP) $(STAGE)
+	@LOCK=$$(cksum < bun.lock); \
+	if [ -d node_modules ] && [ "$$LOCK" = "$$(cat $(STAMP)/install 2>/dev/null)" ]; then \
+		echo "  bun install skipped: bun.lock unchanged"; \
+	else \
+		bun install --frozen-lockfile && echo "$$LOCK" > $(STAMP)/install; \
+	fi
+	@PKG=$$({ git rev-parse HEAD:packages; git diff HEAD -- packages; git ls-files -o --exclude-standard -- packages | while read -r f; do cat "$$f"; done; } 2>/dev/null | cksum); \
+	if [ -d packages/basalt-ui-obsidian/dist ] && [ "$$PKG" = "$$(cat $(STAMP)/packages 2>/dev/null)" ]; then \
+		echo "  package build skipped: nothing under packages/ changed"; \
+	else \
+		bun run build && echo "$$PKG" > $(STAMP)/packages; \
+	fi
+	cd $(DEMO_DIR) && VAULT_DIR="$(VAULT_DIR)" bun run build --outDir "$(CURDIR)/$(STAGE)"
 	@# The build-id: a hash of vault.json (the vault's content) plus every
-	@# emitted JS/CSS asset (the app bundle) — the same "prove it, don't
-	@# guess" idea as rb's codesum.ts, sized to this app's two moving parts
-	@# instead of a source tree. `verify` fetches this file from the served
-	@# site and compares it to what's on disk right here.
-	@(cat $(DIST)/vault.json $(DIST)/assets/*.js $(DIST)/assets/*.css | md5 2>/dev/null \
-		|| cat $(DIST)/vault.json $(DIST)/assets/*.js $(DIST)/assets/*.css | md5sum | cut -d' ' -f1) \
-		> $(DIST)/build-id.txt
-	@# commit.txt: the git commit this dist/ was built from. `version` reads it
-	@# back from the served site — not from disk — so it reports what is
-	@# actually served. Not part of the build-id (a new commit with identical
-	@# output is the same bundle).
-	@git rev-parse HEAD > $(DIST)/commit.txt
-	@VAULT_SIZE=$$(wc -c < $(DIST)/vault.json | tr -d ' '); \
-	SEARCH_SIZE=$$(wc -c < $(DIST)/search-index.json | tr -d ' '); \
-	NOTES=$$(bun -e "console.log(JSON.parse(require('fs').readFileSync('$(DIST)/vault.json','utf8')).notes.length)"); \
+	@# emitted JS/CSS asset (the app bundle). verify fetches this file from the
+	@# served site and compares it to what is on disk right here.
+	@(cat $(STAGE)/vault.json $(STAGE)/assets/*.js $(STAGE)/assets/*.css | md5 2>/dev/null \
+		|| cat $(STAGE)/vault.json $(STAGE)/assets/*.js $(STAGE)/assets/*.css | md5sum | cut -d' ' -f1) \
+		> $(STAGE)/build-id.txt
+	@# commit.txt: the git commit this dist/ was built from. version reads it back from the served site.
+	@git rev-parse HEAD > $(STAGE)/commit.txt
+	@VAULT_SIZE=$$(wc -c < $(STAGE)/vault.json | tr -d ' '); \
+	SEARCH_SIZE=$$(wc -c < $(STAGE)/search-index.json | tr -d ' '); \
+	NOTES=$$(bun -e "console.log(JSON.parse(require('fs').readFileSync('$(STAGE)/vault.json','utf8')).notes.length)"); \
 	echo "  vault.json        $${VAULT_SIZE} bytes"; \
 	echo "  search-index.json $${SEARCH_SIZE} bytes"; \
 	echo "  notes              $${NOTES}"
@@ -103,7 +117,7 @@ version: ## Print the commit sha the served bundle was built from (one line). RE
 	fi; \
 	echo "$$SHA"
 
-refresh: ## Rebuild dist/ only — nothing to restart, since Caddy serves dist/ live. This is what the LaunchAgent calls every 5 minutes when the vault's git HEAD has moved.
+refresh: ## Rebuild dist/ only — nothing to restart, since Caddy serves dist/ live. This is what the LaunchAgent calls every 5 minutes when the vault's git HEAD has moved. Skips the install and the package build when nothing they depend on changed.
 	$(MAKE) build
 
 # PKG has no default: a release names its package (docs/release.md).

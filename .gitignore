@@ -2,6 +2,7 @@ node_modules/
 .alchemy/
 local.mk
 dist/
+dist.staging/
 .DS_Store
 *.log
 .turbo/
