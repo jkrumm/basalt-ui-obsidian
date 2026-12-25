@@ -1,6 +1,8 @@
 title: "Notes Obsidian excludes are not published, and a commit subject cannot forge a revision"
 kind: chore
 prio: 20
+issue: 11010
+outcome: done
 after: [sw-obs-ci-tests]
 facts:
   why: |-
