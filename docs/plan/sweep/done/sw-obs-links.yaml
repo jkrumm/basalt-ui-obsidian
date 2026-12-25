@@ -1,6 +1,8 @@
 title: "Links in tables, links to a heading of the same note and backlink texts are read right"
 kind: bug
 prio: 20
+issue: 10669
+outcome: done
 facts:
   why: |-
     - [[Note\|alias]], the form a table needs, is stored with the target "Note\" (src/core/links.ts:57): no backlink, no graph edge, no embed. The rendered link works. A vault of about 2,000 notes has 303 such lines.
