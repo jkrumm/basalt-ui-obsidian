@@ -7,8 +7,9 @@
  * ever runs.
  *
  * Fetchable static JSON (not a virtual module) on purpose: the service worker can precache it
- * alongside the app shell, and refreshing vault content after a re-crawl only needs these two files
- * rewritten — not a rebuild of the JS bundle the way a virtual-module import would.
+ * alongside the app shell, and refreshing vault content after a re-crawl only needs these files and
+ * their precache revisions rewritten (`scripts/refresh-data.ts`, behind `make refresh`) — not a
+ * rebuild of the JS bundle the way a virtual-module import would.
  *
  * Dev: served from an in-memory middleware. Build: emitted via `generateBundle`.
  *
@@ -42,6 +43,12 @@ const SAMPLE_VAULT_DIR = fileURLToPath(new URL('../../../sample-vault', import.m
 const VAULT_ASSET_NAME = 'vault.json'
 const SEARCH_ASSET_NAME = 'search-index.json'
 const HISTORY_ASSET_NAME = 'history.json'
+
+/** Every file a build may emit from the vault; `history.json` only with `VAULT_HISTORY=1`. */
+export const VAULT_ASSET_NAMES = [VAULT_ASSET_NAME, SEARCH_ASSET_NAME, HISTORY_ASSET_NAME] as const
+
+/** The largest file the service worker precaches; a build over it fails. */
+export const MAX_PRECACHE_BYTES = 32 * 1024 * 1024
 
 const HISTORY_REVISIONS = 5
 /** Notes read at once: each revision is a git process. */
@@ -163,12 +170,24 @@ export type VaultDataOptions = {
   vaultDir?: string
 }
 
-export function vaultData(options: VaultDataOptions = {}): Plugin {
+function resolveSource(options: VaultDataOptions): { vaultDir: string; withHistory: boolean } {
   const configured = options.vaultDir ?? process.env['VAULT_DIR']
-  const vaultDir: string =
-    configured === undefined || configured === '' ? SAMPLE_VAULT_DIR : configured
+  return {
+    vaultDir: configured === undefined || configured === '' ? SAMPLE_VAULT_DIR : configured,
+    withHistory: process.env['VAULT_HISTORY'] === '1',
+  }
+}
 
-  const withHistory = process.env['VAULT_HISTORY'] === '1'
+/** The files a build emits from the vault, by name, read with the plugin's own configuration. */
+export async function vaultAssets(
+  options: VaultDataOptions = {},
+): Promise<ReadonlyMap<string, string>> {
+  const { vaultDir, withHistory } = resolveSource(options)
+  return (await loadVaultData(vaultDir, withHistory)).assets
+}
+
+export function vaultData(options: VaultDataOptions = {}): Plugin {
+  const { vaultDir, withHistory } = resolveSource(options)
   const served = new Set([
     VAULT_ASSET_NAME,
     SEARCH_ASSET_NAME,

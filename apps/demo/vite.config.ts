@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url'
 import type { Plugin } from 'vite'
 import { defineConfig } from 'vite'
 import { imageRuntimeCaching } from './vite-plugins/image-runtime-cache'
-import { vaultData } from './vite-plugins/vault-data'
+import { MAX_PRECACHE_BYTES, vaultData } from './vite-plugins/vault-data'
 
 // The demo aliases the workspace package to its src/, one mapping resolving every subpath
 // (e.g. basalt-ui-obsidian/core/search -> <src>/core/search).
@@ -109,7 +109,7 @@ export default defineConfig({
             // with the vault. Workbox's 2 MiB default rejects that file from the precache outright,
             // and an over-ceiling file fails the build (vite-plugin-pwa throws in closeBundle), so
             // keep the ceiling far past the vault's current size.
-            maximumFileSizeToCacheInBytes: 32 * 1024 * 1024,
+            maximumFileSizeToCacheInBytes: MAX_PRECACHE_BYTES,
             // One runtime-caching rule, scoped narrowly to the image CDN — see
             // `vite-plugins/image-runtime-cache.ts` for why precache alone (globPatterns above)
             // can't reach these (they're runtime <img> fetches against a separate origin, not build

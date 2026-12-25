@@ -17,8 +17,9 @@ make up   # build → assert the served bundle matches → http://127.0.0.1:7733
 Two refresh paths, because code and content change on different clocks. A
 code change goes through `make up` — full rebuild, then verify. Vault
 content changes every few minutes (`brain-sync`'s 300s pull loop keeps
-`~/SourceRoot/brain` current) and only needs `make refresh`: a plain
-`dist/` rebuild of the vault `VAULT_DIR` names (an untracked `local.mk` in the
+`~/SourceRoot/brain` current) and only needs `make refresh`: it rewrites
+the vault's files in `dist/` and their service-worker revisions, or runs the full build when
+`dist/` was not built from this app. It reads the vault `VAULT_DIR` names (an untracked `local.mk` in the
 main checkout sets it to that vault; without one the build is the sample vault), live on the next request because Caddy reads `dist/` off
 disk per request. A LaunchAgent
 (`dotfiles/brain-web/`) makes that automatic — it polls the vault's git HEAD
