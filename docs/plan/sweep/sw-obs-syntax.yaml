@@ -8,7 +8,7 @@ facts:
   what: |-
     packages/basalt-ui-obsidian/src/core/links.ts, slice.ts, headings.ts, slug.ts, src/context.tsx, src/core/remark/wikilink.ts, image-size.ts, math.ts, highlight.ts, src/render/note-embed.tsx, src/render/use-obsidian-markdown.ts and their tests.
   change: |-
-    - Allow # in the alias and repeated # in the anchor; the last segment counts.
+    - Allow # in the alias and repeated # in the anchor; the last segment counts, by a rule in the shared link helper, since note-properties.tsx:30 has a pattern of its own.
     - One headingText helper (alias, label, no image, no marks) for the slug, the slice and the link; VaultHeading.text stays raw.
     - Accept a size after alt text and a caption before it.
     - Append the footnote and link definitions a slice refers to, after the preview is cut; prefix footnote ids inside an embed.

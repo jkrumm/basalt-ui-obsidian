@@ -9,8 +9,8 @@ facts:
   what: |-
     packages/basalt-ui-obsidian/src/core/ignore.ts, vault-reader.ts, history-git.ts, tests/core/ignore.test.ts, tests/core/history-git.test.ts, docs/api.md.
   change: |-
-    - Entries of app.json: `/x/` is a case-insensitive pattern on file paths, anything else a case-insensitive prefix. Test folders as path plus slash, so `Private/` still prunes. Skip blank entries (an empty prefix hides everything) and warn on a broken pattern.
-    - The public `ignore` option keeps today's meaning.
+    - Entries of app.json: `/x/` is a case-insensitive pattern on file paths, anything else a case-insensitive prefix. Test folders as path plus slash, so `Private/` still prunes. Trim each entry, skip blank ones, and read it as a pattern only when it is longer than two characters (an empty prefix or pattern hides everything); warn on a broken pattern.
+    - The public `ignore` option keeps today's meaning; correct its comment (packages/basalt-ui-obsidian/src/core/types.ts:160), which says both have one shape.
     - NUL as the commit mark: git allows none in a message.
   acceptance: |-
     - Tests: the four kinds of entry, a blank one, a broken pattern, a folder; a subject with the old mark keeps its revision.
