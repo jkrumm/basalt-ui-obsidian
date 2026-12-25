@@ -1,7 +1,9 @@
 title: "Seven kinds of Obsidian syntax render instead of showing their markers"
 kind: chore
 prio: 10
-after: [sw-obs-text]
+after: [ sw-obs-text ]
+issue: 11158
+outcome: done
 facts:
   why: |-
     Read from the code, each with its input: `[[Note|C# tips]]` and `[[Note#H1#H2]]` match nothing (packages/basalt-ui-obsidian/src/core/links.ts:17); `![[N#visible text]]` of a bold or linked heading shows the title only (src/core/slice.ts:111), because the stored slug differs from the rendered one (src/core/headings.ts:29); `![alt|300](url)` is not sized (src/core/remark/image-size.ts:14); a footnote in an embedded section loses its text (slice.ts:116); host and embed share footnote ids (src/render/note-embed.tsx:63); a formula line that starts with + or - becomes a list (src/core/remark/math.ts:167); `==**x**==` stays literal (highlight.ts:25). How often a vault holds them was not counted. (second reader: confirmed)
