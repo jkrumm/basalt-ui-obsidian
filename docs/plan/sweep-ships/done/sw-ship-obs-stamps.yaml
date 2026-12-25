@@ -3,6 +3,8 @@ kind: bug
 prio: 35
 paths:
   - Makefile
+issue: 10913
+outcome: done
 facts:
   why: |-
     Since f2a8391 and de50a2c, make build skips the install and the package build when the source key equals a stamp. The stamp is not removed before a build, and make typegen (so make check) rebuilds the same dist without touching it. After a package build that failed midway (tsup writes its files before tsc runs) or was made from other sources, going back to the stamped sources prints "package build skipped" over a dist that is not theirs. The demo's vault.json comes from that dist, so a deploy followed by its revert can serve the reverted parser, and make verify cannot see it. The old make build always rebuilt. A second reader walked it; re-check each line before acting.
