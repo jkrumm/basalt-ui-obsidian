@@ -1,7 +1,9 @@
 title: "Search finds identifiers with underscores, and fences, comments and callouts end where they should"
 kind: bug
 prio: 20
-after: [sw-obs-links]
+after: [ sw-obs-links ]
+issue: 11018
+outcome: done
 facts:
   why: |-
     - The index deletes every underscore (src/core/search/strip-markdown.ts:60), while the query is split at it: MY_SERVICE_TOKEN is not found in a body.
