@@ -5,6 +5,8 @@ paths:
   - packages/basalt-ui-obsidian/src/core/ignore.ts
   - packages/basalt-ui-obsidian/tests/core/ignore.test.ts
   - docs/api.md
+issue: 11175
+outcome: done
 facts:
   why: |-
     95cc6aafc (row sw-obs-publish-guard) tests Obsidian's /pattern/ entries on folders as well. Obsidian tests them on file paths only. So "/^(?!Public\/Blog\/)/", which shows one nested folder, prunes Public itself, and its notes are missing without a word; "/^(?!.*\.md$)/" leaves only the notes at the root.
