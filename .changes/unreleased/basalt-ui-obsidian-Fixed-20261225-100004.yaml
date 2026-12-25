@@ -1,4 +1,4 @@
 project: basalt-ui-obsidian
 kind: Fixed
-body: "Frontmatter tags drop empty and non-text entries and a leading `#`, so no `null` tag and no `#project` beside `project`."
+body: "Frontmatter tags drop empty and non-text entries, so no `null` tag appears."
 time: 2026-12-25T10:00:04.000+01:00

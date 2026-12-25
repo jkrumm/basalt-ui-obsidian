@@ -1,0 +1,4 @@
+project: basalt-ui-obsidian
+kind: Fixed
+body: "A leading `#` is stripped from frontmatter tags, so `#project` is no longer listed beside `project`."
+time: 2026-12-25T10:00:07.000+01:00
