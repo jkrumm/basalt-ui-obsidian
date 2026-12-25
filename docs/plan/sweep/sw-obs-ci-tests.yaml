@@ -12,6 +12,7 @@ facts:
     - Delete the finished helpers; of the DOM shims only ResizeObserver and matchMedia (fonts, compatMode, MathML and height stay), and dom.ts calls installDomShims() from basalt-ui/testing right after GlobalRegistrator.register() for the parts it covers; in graph.test.ts:359 only the golden array (the forces 0.5 equals default assertion stays); scheme.test.ts (source-text checks) goes.
     - The draggable-off test also locates a second note B, drags from note A by 20 px and asserts that a press at B + 20 px opens B (B moves only on a pan). nav-vault-nav imports buildTree.
     - history-git.test.ts and apps/demo/tests/vault-data.test.ts (it spreads process.env into git init, add and commit) clear GIT_* from the environment, so a run inside a hook cannot commit into the real repo.
+    - Drop the demo build at the end of check.yml (line 27): the typecheck step and Deploy both build it.
   acceptance: |-
     - A wrong field in a test fixture turns `make check` red (try it, do not commit it).
     - State the lines removed; `make check` passes; the Deploy workflow is green after the push.

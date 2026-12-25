@@ -10,7 +10,7 @@ facts:
     - Each wikilink cuts its preview text while closed (src/render/link-preview.tsx:128).
     - The demo reloads itself on a first visit (apps/demo/src/lib/sw-update.ts:41) and builds a second search index while the shipped one loads (apps/demo/src/lib/vault-palette.tsx:38). Read at 8dcc96d, each claim judged by a second reader; re-check each line before acting.
   what: |-
-    packages/basalt-ui-obsidian/src/graph/vault-graph.tsx, src/tabs/use-note-tabs.ts, src/render/link-preview.tsx, obsidian-components.module.css, src/nav/vault-nav.tsx, src/panels/bookmark-toggle.tsx, bookmarks-panel.tsx, src/history/note-history-panel.tsx, apps/demo/src/lib/sw-update.ts, vault-palette.tsx and tests.
+    packages/basalt-ui-obsidian/src/graph/vault-graph.tsx, src/tabs/use-note-tabs.ts, src/render/link-preview.tsx, obsidian-components.module.css, src/nav/vault-nav.tsx, src/panels/bookmark-toggle.tsx, bookmarks-panel.tsx, src/history/note-history-panel.tsx, apps/demo/src/lib/sw-update.ts, vault-palette.tsx, apps/demo/src/routes/search.tsx, apps/demo/src/components/sidebar-panels.tsx, packages/basalt-ui-obsidian/src/nav/use-vault-search.ts and tests.
   change: |-
     - Drag starts for button 0 only, follows one pointerId, and a cancel releases without opening.
     - The tab effect depends on whether the index lists the path.
@@ -20,6 +20,8 @@ facts:
     - Build the fallback index inside search() only.
     - Delete VaultNav's scroll effect (Tree reveals the row itself), catch a rejecting bookmark store in the two buttons, render the current diff without a loading state.
     - One changie fragment per visible fix (docs/release.md).
+    - The demo mounts the search panel once the shipped index is there (apps/demo/src/routes/search.tsx:27, src/components/sidebar-panels.tsx:66): today it builds a full index on the main thread and throws it away; on a failed fetch it mounts without.
+    - searchVaultIndex keeps the stripped text per note, so a key press no longer strips every hit again (src/nav/use-vault-search.ts:96).
   acceptance: |-
     - One test per item where the DOM test can hold it, red before; existing scroll test passes on Tree's reveal.
     - `make check` passes.

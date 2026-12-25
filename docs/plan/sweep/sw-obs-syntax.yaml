@@ -1,0 +1,22 @@
+title: "Seven kinds of Obsidian syntax render instead of showing their markers"
+kind: chore
+prio: 10
+after: [sw-obs-text]
+facts:
+  why: |-
+    Read from the code, each with its input: `[[Note|C# tips]]` and `[[Note#H1#H2]]` match nothing (packages/basalt-ui-obsidian/src/core/links.ts:17); `![[N#visible text]]` of a bold or linked heading shows the title only (src/core/slice.ts:111), because the stored slug differs from the rendered one (src/core/headings.ts:29); `![alt|300](url)` is not sized (src/core/remark/image-size.ts:14); a footnote in an embedded section loses its text (slice.ts:116); host and embed share footnote ids (src/render/note-embed.tsx:63); a formula line that starts with + or - becomes a list (src/core/remark/math.ts:167); `==**x**==` stays literal (highlight.ts:25). How often a vault holds them was not counted. (second reader: confirmed)
+  what: |-
+    packages/basalt-ui-obsidian/src/core/links.ts, slice.ts, headings.ts, slug.ts, src/context.tsx, src/core/remark/wikilink.ts, image-size.ts, math.ts, highlight.ts, src/render/note-embed.tsx, src/render/use-obsidian-markdown.ts and their tests.
+  change: |-
+    - Allow # in the alias and repeated # in the anchor; the last segment counts.
+    - One headingText helper (alias, label, no image, no marks) for the slug, the slice and the link; VaultHeading.text stays raw.
+    - Accept a size after alt text and a caption before it.
+    - Append the footnote and link definitions a slice refers to, after the preview is cut; prefix footnote ids inside an embed.
+    - Protect $$ blocks before block parsing; pair == across inline nodes.
+  acceptance: |-
+    - One test per input above, red before.
+    - All existing link, slice and remark tests pass unchanged. A changie fragment per visible fix. `make check` passes.
+  decided: |-
+    - Leave inline footnotes and embeds on neighbouring lines: the sweep's.
+  not: |-
+    Heading ids shared by host and embed (needs an option in basalt-ui).

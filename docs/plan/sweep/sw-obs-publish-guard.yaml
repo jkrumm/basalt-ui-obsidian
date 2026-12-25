@@ -1,0 +1,21 @@
+title: "Notes Obsidian excludes are not published, and a commit subject cannot forge a revision"
+kind: chore
+prio: 20
+after: [sw-obs-ci-tests]
+facts:
+  why: |-
+    - readVault promises to honour the vault's own excluded files, but the matcher knows only exact paths and folders that end in a slash, in the exact case (packages/basalt-ui-obsidian/src/core/ignore.ts:40). A `/regex/`, a bare prefix or another case hides nothing, so the note is in the published bundle.
+    - history-git splits the log on a character a commit subject may hold (packages/basalt-ui-obsidian/src/core/history-git.ts:14): the real revision disappears and free text reaches `git show` as an id. (second reader: confirmed)
+  what: |-
+    packages/basalt-ui-obsidian/src/core/ignore.ts, vault-reader.ts, history-git.ts, tests/core/ignore.test.ts, tests/core/history-git.test.ts, docs/api.md.
+  change: |-
+    - Entries of app.json: `/x/` is a case-insensitive pattern on file paths, anything else a case-insensitive prefix. Test folders as path plus slash, so `Private/` still prunes. Skip blank entries (an empty prefix hides everything) and warn on a broken pattern.
+    - The public `ignore` option keeps today's meaning.
+    - NUL as the commit mark: git allows none in a message.
+  acceptance: |-
+    - Tests: the four kinds of entry, a blank one, a broken pattern, a folder; a subject with the old mark keeps its revision.
+    - One line in the docs with the exact rules. A changie fragment. `make check` passes.
+  decided: |-
+    - The rules follow Obsidian's documented behaviour; check the wording once in its help before the change: the sweep's.
+  not: |-
+    Bookmarks of excluded notes (owner).
