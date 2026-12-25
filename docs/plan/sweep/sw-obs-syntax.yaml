@@ -13,9 +13,11 @@ facts:
     - Accept a size after alt text and a caption before it.
     - Append the footnote and link definitions a slice refers to, after the preview is cut; prefix footnote ids inside an embed.
     - Protect $$ blocks before block parsing; pair == across inline nodes.
+    - An opening %% inside code no longer cuts the note (since da69868f6 also in search and headings): slice.ts pairs code spans over the rest of a paragraph, anew after each closing %%, and fenceTracker in text-utils.ts accepts a list marker before an opening fence; an unclosed one ends with its item.
   acceptance: |-
     - One test per input above, red before.
     - All existing link, slice and remark tests pass unchanged. A changie fragment per visible fix. `make check` passes.
+    - Red before: a code span wrapped over a line with %% in it, and one and two list items that open a fence with %% in it, each keep the text and the heading after it; a backtick inside a comment leaves the text after it alone.
   decided: |-
     - Leave inline footnotes and embeds on neighbouring lines: the sweep's.
   not: |-

@@ -1,0 +1,21 @@
+title: "A /pattern/ exclude hides the files it matches and no whole folder"
+kind: bug
+prio: 35
+paths:
+  - packages/basalt-ui-obsidian/src/core/ignore.ts
+  - packages/basalt-ui-obsidian/tests/core/ignore.test.ts
+  - docs/api.md
+facts:
+  why: |-
+    95cc6aafc (row sw-obs-publish-guard) tests Obsidian's /pattern/ entries on folders as well. Obsidian tests them on file paths only. So "/^(?!Public\/Blog\/)/", which shows one nested folder, prunes Public itself, and its notes are missing without a word; "/^(?!.*\.md$)/" leaves only the notes at the root.
+  what: |-
+    packages/basalt-ui-obsidian/src/core/ignore.ts:94 (folder), vault-reader.ts:49 (its one caller), docs/api.md:39.
+  change: |-
+    folder() tests the publish list and the plain prefixes only; file() tests all. Say so in docs/api.md and in the comment of createIgnoreMatcher.
+  acceptance: |-
+    - New test, red before: with "/^(?!Public\/Blog\/)/" folder("Public") is false, file("Public/x.md") is true and file("Public/Blog/a.md") is false. A file under a folder that a pattern matches is still hidden.
+    - A plain "Private/" still prunes the folder. A changie fragment. make check passes.
+  decided: |-
+    The sweep's: the smallest change that closes the fault. A second reader confirmed it by walking the code. Re-check each line before acting; drop a point that no longer holds and say so.
+  not: |-
+    What a publish list allows.
