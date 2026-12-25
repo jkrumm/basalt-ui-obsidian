@@ -29,4 +29,4 @@ facts:
   decided: |-
     One owner for the release rule: the sweep's.
   not: |-
-    publish.yml keeps its name and place: npm trusts that file. release-pack.sh, npm-bootstrap.sh and the fragments stay as they are.
+    publish.yml keeps its name and place: npm trusts that file. release-pack.sh and the fragments stay as they are.
