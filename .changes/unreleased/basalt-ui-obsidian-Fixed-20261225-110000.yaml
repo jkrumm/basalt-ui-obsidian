@@ -1,0 +1,4 @@
+project: basalt-ui-obsidian
+kind: Fixed
+body: "Search finds names with underscores such as MY_SERVICE_TOKEN in a note body."
+time: 2026-12-25T11:00:00.000+01:00

@@ -1,0 +1,4 @@
+project: basalt-ui-obsidian
+kind: Fixed
+body: "A link written as an example in double backticks no longer counts as a link or backlink."
+time: 2026-12-25T11:00:06.000+01:00

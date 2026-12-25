@@ -20,6 +20,7 @@ import { join } from 'node:path'
 import { readBookmarks } from './bookmarks.js'
 import { normalizeTags, parseFrontmatter } from './frontmatter.js'
 import { extractHeadings } from './headings.js'
+import { stripComments } from './slice.js'
 import type { IgnoreMatcher } from './ignore.js'
 import { createIgnoreMatcher, isHardSkippedDir, readObsidianIgnoreFilters } from './ignore.js'
 import { aliasMapOf, extractFrontmatterLinks, extractLinks, resolveLinkPath } from './links.js'
@@ -95,7 +96,7 @@ function toPendingNote(relPath: string, content: string, mtime: number): Pending
     title,
     frontmatter,
     body,
-    headings: extractHeadings(body),
+    headings: extractHeadings(stripComments(body)),
     // Body links first: a backlink's context is read from the first link of its source.
     rawLinks: [...extractLinks(body), ...extractFrontmatterLinks({ frontmatter, block })],
     tags: [...new Set([...normalizeTags(frontmatter['tags']), ...extractInlineTags(body)])],

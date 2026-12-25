@@ -1,0 +1,4 @@
+project: basalt-ui-obsidian
+kind: Fixed
+body: "A code block inside a longer or tilde fence, or inside a quote, ends where Markdown ends it, so links and headings after it are read again."
+time: 2026-12-25T11:00:01.000+01:00

@@ -1,0 +1,4 @@
+project: basalt-ui-obsidian
+kind: Fixed
+body: "Text in %% comments no longer appears in search results or heading lists."
+time: 2026-12-25T11:00:03.000+01:00

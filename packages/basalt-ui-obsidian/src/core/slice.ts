@@ -5,23 +5,24 @@
  * preview shows. Framework-free: text in, text out.
  */
 import { HEADING_RE } from './headings.js'
-import { FENCE_RE } from './text-utils.js'
+import { fenceTracker, INLINE_CODE_RE } from './text-utils.js'
 
 const COMMENT_MARK = '%%'
+const CODE_SPAN_AT_RE = new RegExp(INLINE_CODE_RE.source, 'y')
 
 /** Index of the next `%%` in `text` outside an inline code span, or -1. */
 function nextCommentMark(text: string): number {
   let index = 0
   while (index < text.length) {
     if (text.startsWith(COMMENT_MARK, index)) return index
-    if (text[index] === '`') {
-      const close = text.indexOf('`', index + 1)
-      if (close !== -1) {
-        index = close + 1
-        continue
-      }
+    if (text[index] !== '`') {
+      index += 1
+      continue
     }
-    index += 1
+    CODE_SPAN_AT_RE.lastIndex = index
+    // An unpaired run is text as a whole; its later backticks open nothing.
+    const span = CODE_SPAN_AT_RE.exec(text)?.[0] ?? /`+/.exec(text.slice(index))?.[0] ?? '`'
+    index += span.length
   }
   return -1
 }
@@ -34,16 +35,11 @@ function nextCommentMark(text: string): number {
  */
 export function stripComments(body: string): string {
   const lines: string[] = []
-  let inFence = false
+  const fenced = fenceTracker()
   let inComment = false
 
   for (const line of body.split('\n')) {
-    if (!inComment && FENCE_RE.test(line)) {
-      inFence = !inFence
-      lines.push(line)
-      continue
-    }
-    if (inFence) {
+    if (!inComment && fenced(line)) {
       lines.push(line)
       continue
     }
@@ -89,10 +85,9 @@ function indentOf(line: string): number {
 /** The indexes of the lines that are outside fenced code, so a heading or `^id` in a fence is no anchor. */
 function proseLines(lines: readonly string[]): ReadonlySet<number> {
   const prose = new Set<number>()
-  let inFence = false
+  const fenced = fenceTracker()
   lines.forEach((line, index) => {
-    if (FENCE_RE.test(line)) inFence = !inFence
-    else if (!inFence) prose.add(index)
+    if (!fenced(line)) prose.add(index)
   })
   return prose
 }
@@ -171,10 +166,9 @@ export const PREVIEW_LIMIT = 700
 function blocksOf(text: string): string[] {
   const blocks: string[] = []
   let current: string[] = []
-  let inFence = false
+  const fenced = fenceTracker()
   for (const line of text.split('\n')) {
-    if (FENCE_RE.test(line)) inFence = !inFence
-    if (!inFence && line.trim() === '') {
+    if (!fenced(line) && line.trim() === '') {
       if (current.length > 0) blocks.push(current.join('\n'))
       current = []
       continue

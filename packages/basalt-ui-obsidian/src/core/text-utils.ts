@@ -3,15 +3,50 @@
  * public surface.
  */
 
-export const FENCE_RE = /^\s*(```|~~~)/
-const INLINE_CODE_RE = /`[^`]*`/g
+/** A code span: a run of backticks up to the next run of the same length. */
+export const INLINE_CODE_RE = /(?<!`)(`+)(?!`)[\s\S]*?(?<!`)\1(?!`)/g
+
+/** The `>` markers that put a line in a quote; their count is the line's depth. */
+const QUOTE_PREFIX_RE = /^(?:\s*>)*/
+
+/** A fence line past its quote markers. A backtick fence's info string holds no backtick. */
+const FENCE_RE = /^\s*(`{3,}(?=[^`]*$)|~{3,})/
+
+/**
+ * Says line by line whether a line belongs to fenced code, its fence lines included; feed it every
+ * line in order. Only a marker of the opener's character, at least as long, at the same quote depth
+ * and with nothing after it closes a fence. A fence opened in a quote also ends where the quote ends.
+ */
+export function fenceTracker(): (line: string) => boolean {
+  let open: { readonly marker: string; readonly depth: number } | undefined
+
+  return (line) => {
+    const prefix = QUOTE_PREFIX_RE.exec(line)?.[0] ?? ''
+    const depth = prefix.split('>').length - 1
+    const rest = line.slice(prefix.length)
+    if (open !== undefined && depth < open.depth) open = undefined
+
+    if (open === undefined) {
+      const marker = FENCE_RE.exec(rest)?.[1]
+      if (marker === undefined) return false
+      open = { marker, depth }
+      return true
+    }
+
+    const closer = rest.trim()
+    const { marker } = open
+    if (depth === open.depth && closer.startsWith(marker)) {
+      if ([...closer].every((char) => char === marker[0])) open = undefined
+    }
+    return true
+  }
+}
 
 /**
  * Strips fenced code blocks and inline code spans, so example syntax in prose (e.g. "a link like
  * `[[Note]]`") is never mistaken for a real wikilink.
  *
- * Fences toggle line by line (same as the vault's own lint oracle, `brain/.scripts/vault-lint.mjs`
- * — a fence marker never shares a line with other content). Inline code, however, pairs backticks
+ * Fences are read line by line (`fenceTracker`). Inline code, however, pairs backticks
  * per PARAGRAPH (a run of consecutive non-blank, non-fenced lines) rather than per single line: a
  * markdown inline code span can itself wrap across a soft line break (`` `long/path,\ncontinued`
  * ``), which per-line pairing would desync on, leaking the tail of the span as literal text.
@@ -40,7 +75,7 @@ function replaceCode(
 ): string {
   const kept: string[] = []
   let paragraph: string[] = []
-  let inFence = false
+  const fenced = fenceTracker()
 
   function flushParagraph(): void {
     if (paragraph.length === 0) return
@@ -49,12 +84,8 @@ function replaceCode(
   }
 
   for (const line of content.split('\n')) {
-    const isFence = FENCE_RE.test(line)
-    if (isFence) {
+    if (fenced(line)) {
       flushParagraph()
-      inFence = !inFence
-    }
-    if (isFence || inFence) {
       const replaced = replace.fencedLine(line)
       if (replaced !== undefined) kept.push(replaced)
       continue

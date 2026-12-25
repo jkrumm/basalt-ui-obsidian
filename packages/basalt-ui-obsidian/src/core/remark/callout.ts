@@ -93,6 +93,11 @@ function extractCalloutTitle(paragraph: Paragraph, markerLength: number): TitleE
     const sibling = children[index]
     if (sibling === undefined) break
 
+    // Two trailing spaces or a backslash end the marker line as a newline does.
+    if (sibling.type === 'break') {
+      return { title: title.trim(), remaining: children.slice(index + 1) }
+    }
+
     const siblingNewline = sibling.type === 'text' ? sibling.value.indexOf('\n') : -1
     if (sibling.type === 'text' && siblingNewline !== -1) {
       title += sibling.value.slice(0, siblingNewline)

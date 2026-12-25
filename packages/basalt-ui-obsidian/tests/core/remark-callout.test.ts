@@ -96,6 +96,14 @@ describe('remarkObsidianCallout', () => {
     })
   })
 
+  test('a hard break ends the title', () => {
+    for (const markdown of ['> [!note] Title  \n> Body.', '> [!note] **Title**  \n> Body.']) {
+      const blockquote = firstBlockquote(run(markdown))
+      expect(blockquote?.data?.callout?.title).toBe('Title')
+      expect(blockquote?.children).toHaveLength(1)
+    }
+  })
+
   test('type matching is case-insensitive', () => {
     const blockquote = firstBlockquote(run('> [!WARNING] Title\n> body'))
     expect(blockquote?.data?.callout?.kind).toBe('warn')

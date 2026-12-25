@@ -6,20 +6,15 @@
  * stripped while KEEPING their text — `` `code` `` is worth indexing as "code".
  */
 import { WIKILINK_RE } from '../links.js'
+import { stripComments } from '../slice.js'
+import { fenceTracker } from '../text-utils.js'
 
 function stripFencedCode(content: string): string {
-  const kept: string[] = []
-  let inFence = false
-
-  for (const line of content.split('\n')) {
-    if (/^\s*(```|~~~)/.test(line)) {
-      inFence = !inFence
-      continue
-    }
-    if (!inFence) kept.push(line)
-  }
-
-  return kept.join('\n')
+  const fenced = fenceTracker()
+  return content
+    .split('\n')
+    .filter((line) => !fenced(line))
+    .join('\n')
 }
 
 function flattenWikilink(
@@ -41,12 +36,16 @@ function flattenWikilink(
 // with or without outer pipes.
 const TABLE_SEPARATOR_ROW_RE = /^[ \t]*\|?[ \t]*:?-+:?[ \t]*(\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$/gm
 
+// Emphasis, strikethrough and code markers. A run of underscores between two letters or digits is
+// part of a name (`MY_SERVICE_TOKEN`), so only a run missing one on a side goes.
+const INLINE_MARK_RE = /(?<![\p{L}\p{M}\p{N}_])_+|_+(?![\p{L}\p{M}\p{N}_])|\*+|~~|`/gu
+
 // An Obsidian callout tag opening a blockquote line: `> [!tip]`, `> [!tip]+ Title`. Keeps the `>`
 // prefix (group 1) so the existing blockquote-marker strip below still removes it uniformly.
 const CALLOUT_TAG_RE = /^(\s*>+\s*)\[![\w-]+\][+-]?[ \t]*/gim
 
 export function stripMarkdownToText(markdown: string): string {
-  let text = stripFencedCode(markdown)
+  let text = stripFencedCode(stripComments(markdown))
 
   text = text.replace(WIKILINK_RE, flattenWikilink)
   // Obsidian image-resize directive (`![|28](url)`, escaped `![\|28](url)` when it has to survive
@@ -58,7 +57,7 @@ export function stripMarkdownToText(markdown: string): string {
   text = text.replace(TABLE_SEPARATOR_ROW_RE, '') // table header separator rows
   text = text.replace(/\|/g, ' ') // remaining table pipes -> cell separators
   text = text.replace(/^#{1,6}\s+/gm, '') // heading markers
-  text = text.replace(/(\*\*\*|\*\*|\*|___|__|_|~~|`)/g, '') // emphasis/strikethrough/code markers
+  text = text.replace(INLINE_MARK_RE, '')
   text = text.replace(CALLOUT_TAG_RE, '$1') // callout tags, e.g. "> [!tip]" -> "> "
   text = text.replace(/^\s*>+\s?/gm, '') // blockquote markers
   text = text.replace(/^\s*[-*+]\s+/gm, '') // unordered list markers

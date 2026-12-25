@@ -1,0 +1,4 @@
+project: basalt-ui-obsidian
+kind: Fixed
+body: "A search snippet no longer cuts the start of a word that begins with the note title."
+time: 2026-12-25T11:00:05.000+01:00

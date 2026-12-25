@@ -1,0 +1,4 @@
+project: basalt-ui-obsidian
+kind: Fixed
+body: "A callout title followed by two spaces or a backslash no longer takes the first body line with it."
+time: 2026-12-25T11:00:04.000+01:00

@@ -11,6 +11,7 @@ import { stripMarkdownToText } from './strip-markdown.js'
 
 const SNIPPET_LENGTH = 140
 const SNIPPET_LEAD = 40
+const WORD_CHAR_RE = /[\p{L}\p{N}_]/u
 
 /**
  * Drops a leading occurrence of the note's own `title` from `text` — many notes open with an H1
@@ -31,7 +32,8 @@ function dropLeadingTitle(text: string, title: string): string {
 
   for (const candidate of candidates) {
     if (candidate === '') continue
-    if (foldedText.startsWith(foldDiacritics(candidate.toLowerCase()))) {
+    const prefix = foldDiacritics(candidate.toLowerCase())
+    if (foldedText.startsWith(prefix) && !WORD_CHAR_RE.test(foldedText.charAt(prefix.length))) {
       return text.slice(candidate.length).trimStart()
     }
   }

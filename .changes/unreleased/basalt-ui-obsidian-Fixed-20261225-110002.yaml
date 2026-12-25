@@ -1,0 +1,4 @@
+project: basalt-ui-obsidian
+kind: Fixed
+body: "A %% inside a quoted code block or a double-backtick code span no longer hides the rest of the note."
+time: 2026-12-25T11:00:02.000+01:00
