@@ -11,11 +11,11 @@ facts:
   what: |-
     packages/basalt-ui-obsidian/src/tabs/use-note-tabs.ts, packages/basalt-ui-obsidian/tests/tabs-note-tabs.test.tsx, packages/basalt-ui-obsidian/src/graph/graph-controls.tsx, packages/basalt-ui-obsidian/src/render/note-view.tsx, apps/demo/src/routes/search.tsx and tests.
   change: |-
-    - Shorten the list for what is shown, never for what is stored. First point the active tab at a visible one, else a new note is pushed onto the hidden active tab and lost.
+    - Tabs: every action and record() still compute on pruneTabs(store.read()), as today, so close, back, forward, reopen and move never meet an unknown note and the active tab is a visible one. Never apply an action to the unpruned state. Only the write changes: when next !== before, put back the stored tabs whose shown note is unknown (whole tab objects, near their stored index, pinned ones kept before unpinned) and write that. A visible tab's unknown history and closed entries are pruned as today.
     - The filter ignores stored tags that no note carries; they stay stored.
     - Key the note's body by its path, and the demo's search panel by its query.
   acceptance: |-
-    - Tests, red before: an index without a stored tab, then open, close and back: the hidden tab is still stored; a stale tag shows the whole graph; a callout opened in one note is closed in the next.
+    - Tests, red before: an index without a stored tab, then open, close, Close others and back: the hidden tab is still stored; a stale tag shows the whole graph; a callout opened in one note is closed in the next. Guards (green today, stay green): closing the shown tab beside a hidden one, Back over an unknown history entry and Reopen never call onOpen with an unknown path.
     - `make check` passes. A changie fragment per visible fix.
   decided: |-
     - A tab whose note was deleted stays stored and hidden: the sweep's.
