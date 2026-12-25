@@ -27,7 +27,7 @@ stage:
 	else \
 		bun install --frozen-lockfile && echo "$$LOCK" > $(STAMP)/install; \
 	fi
-	@PKG=$$({ git rev-parse HEAD:packages HEAD:tsconfig.base.json; git diff HEAD -- packages tsconfig.base.json; git ls-files -o --exclude-standard -- packages | while read -r f; do cat "$$f"; done; } 2>/dev/null | cksum); \
+	@PKG=$$({ git rev-parse HEAD:packages HEAD:tsconfig.base.json HEAD:package.json; git diff HEAD -- packages tsconfig.base.json package.json; git ls-files -o --exclude-standard -- packages | while read -r f; do cat "$$f"; done; } 2>/dev/null | cksum); \
 	if [ -d packages/basalt-ui-obsidian/dist ] && [ "$$PKG" = "$$(cat $(STAMP)/packages 2>/dev/null)" ]; then \
 		echo "  package build skipped: nothing under packages/ changed"; \
 	else \
