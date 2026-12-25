@@ -14,19 +14,20 @@ help: ## Show targets
 
 build: ## Build the workspace packages + the demo static site against VAULT_DIR (default: the sample-vault/ in this repo; set VAULT_DIR in an untracked local.mk or on the command line to build your own). Writes dist/build-id.txt, the fingerprint 'verify' asserts against. Builds beside dist/ and swaps it in only on success: a failed build leaves the served site as it was.
 	@rm -rf $(STAGE)
-	@( $(MAKE) --no-print-directory stage && bash $(DEMO_DIR)/scripts/swap-dist.sh $(STAGE) $(DIST) ) || { rm -rf $(STAGE); echo "✗ build failed — $(DIST) left as it was" >&2; exit 1; }
+	@$(MAKE) --no-print-directory stage || { rm -rf $(STAGE); echo "✗ build failed — $(DIST) left as it was" >&2; exit 1; }
+	@bash $(DEMO_DIR)/scripts/swap-dist.sh $(STAGE) $(DIST) || { echo "✗ swap failed partway — $(DIST) may mix old and new files; run make build again to finish it" >&2; exit 1; }
 	@rm -rf $(STAGE)
 
 # stage: the build into $(STAGE). The install and the package build are skipped when their inputs are unchanged since their last success (stamps in $(STAMP)).
 stage:
 	@mkdir -p $(STAMP) $(STAGE)
-	@LOCK=$$(cksum < bun.lock); \
+	@LOCK=$$({ cat bun.lock package.json; for p in $$(git ls-files '*/package.json'); do cat "$$p"; done; } | cksum); \
 	if [ -d node_modules ] && [ "$$LOCK" = "$$(cat $(STAMP)/install 2>/dev/null)" ]; then \
 		echo "  bun install skipped: bun.lock unchanged"; \
 	else \
 		bun install --frozen-lockfile && echo "$$LOCK" > $(STAMP)/install; \
 	fi
-	@PKG=$$({ git rev-parse HEAD:packages; git diff HEAD -- packages; git ls-files -o --exclude-standard -- packages | while read -r f; do cat "$$f"; done; } 2>/dev/null | cksum); \
+	@PKG=$$({ git rev-parse HEAD:packages HEAD:tsconfig.base.json; git diff HEAD -- packages tsconfig.base.json; git ls-files -o --exclude-standard -- packages | while read -r f; do cat "$$f"; done; } 2>/dev/null | cksum); \
 	if [ -d packages/basalt-ui-obsidian/dist ] && [ "$$PKG" = "$$(cat $(STAMP)/packages 2>/dev/null)" ]; then \
 		echo "  package build skipped: nothing under packages/ changed"; \
 	else \
