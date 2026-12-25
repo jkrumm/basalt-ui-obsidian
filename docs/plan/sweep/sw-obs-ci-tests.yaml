@@ -10,7 +10,7 @@ facts:
     - Pin both workflows to the commits publish.yml uses; permissions: contents: read in check.yml.
     - A noEmit tsconfig for tests and scripts in the typecheck script; one shared note() and index builder.
     - Delete the finished helpers; of the DOM shims only ResizeObserver and matchMedia (fonts, compatMode, MathML and height stay), and dom.ts calls installDomShims() from basalt-ui/testing right after GlobalRegistrator.register() for the parts it covers; in graph.test.ts:359 only the golden array (the forces 0.5 equals default assertion stays); scheme.test.ts (source-text checks) goes.
-    - The draggable-off test also locates a second note B, drags from note A by 20 px and asserts that a press at B + 20 px opens B (B moves only on a pan). nav-vault-nav imports buildTree.
+    - The draggable-off test also locates a second note B, drags from note A by 100 px and asserts that a press at B + 100 px opens B, by its path (B moves only on a pan). 20 px proves nothing: a target is at least 24 px wide and the grid finds its left edge, so an unmoved B is still hit. Run it once with draggable on: it must fail. nav-vault-nav imports buildTree.
     - history-git.test.ts and apps/demo/tests/vault-data.test.ts (it spreads process.env into git init, add and commit) clear GIT_* from the environment, so a run inside a hook cannot commit into the real repo.
     - Drop the demo build at the end of check.yml (line 27): the typecheck step and Deploy both build it.
   acceptance: |-
