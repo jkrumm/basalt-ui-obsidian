@@ -8,6 +8,7 @@ facts:
     - A fence inside a four-backtick or ~~~ fence flips the code state in six places (src/core/text-utils.ts:21, headings.ts:9, strip-markdown.ts:15, slice.ts:35).
     - %% in a quoted code block hides the rest of the note (slice.ts:41); hidden comments appear in search text and headings.
     - Two spaces after a callout title pull the body into it (src/core/remark/callout.ts:91); a snippet cuts a longer first word (src/core/search/snippet.ts:34). Read at 8dcc96d, each claim judged by a second reader; re-check each line before acting.
+    - A code example in double backticks, ``[[X]]``, still counts as a link and is quoted as the backlink context (text-utils.ts:7, INLINE_CODE_RE reads two backticks as an empty span); cfe1a904f covers single backticks only.
   what: |-
     packages/basalt-ui-obsidian/src/core/text-utils.ts, slice.ts, headings.ts, src/core/search/strip-markdown.ts, snippet.ts, src/core/remark/callout.ts and their tests.
   change: |-
@@ -15,6 +16,7 @@ facts:
     - One fence helper in text-utils keeps the opening marker, its length and its `>` depth: only a line of the same depth closes it, and a fence opened in a quote also ends where the quote ends, closed or not. The six walkers use it.
     - stripComments runs before search text and headings; link extraction and VaultNote.body stay.
     - The callout title ends at a break; a title prefix is dropped only at a word end.
+    - INLINE_CODE_RE matches a run of backticks up to a run of the same length: /(?<!`)(`+)(?!`)[\s\S]*?(?<!`)\1(?!`)/g. stripCode and maskCode share it.
     - One changie fragment per visible fix (docs/release.md).
   acceptance: |-
     - Tests, red before, one per bullet; a link after an unclosed quoted fence is still extracted; the parity test passes unchanged.
