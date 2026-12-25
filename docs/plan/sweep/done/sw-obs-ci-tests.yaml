@@ -1,6 +1,8 @@
 title: "Workflows pin their actions, tests are typechecked, and finished helpers go"
 kind: chore
 prio: 20
+issue: 10668
+outcome: done
 facts:
   why: |-
     check.yml:16 and deploy.yml:39 run actions by a movable tag, and deploy.yml later holds the Cloudflare token; publish.yml pins commits. No tsconfig covers tests or scripts (packages/basalt-ui-obsidian/tsconfig.json:13), and about a dozen fixtures no longer match VaultIndex. Finished: scripts/npm-bootstrap.sh, the DOM shims in tests/setup/dom.ts:27. A test that cannot fail: tests/graph-vault-graph.test.tsx:148. Spent: the golden position array in tests/core/graph.test.ts:359 (from before the forces option). Read at 8dcc96d, each claim judged by a second reader; re-check each line before acting.
