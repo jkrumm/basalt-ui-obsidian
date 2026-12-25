@@ -11,14 +11,15 @@ facts:
     packages/basalt-ui-obsidian/src/core/links.ts, backlink-context.ts, frontmatter.ts, src/core/remark/wikilink.ts, src/context.tsx, tests/core/links.test.ts, backlink-context.test.ts, frontmatter.test.ts, remark-wikilink.test.ts.
   change: |-
     - Unescape \| in the match before reading target, anchor and alias; raw stays verbatim.
-    - An empty target with an anchor is the note itself; the anchor is the text.
-    - Strip only paired emphasis, never an underscore between word characters; skip matches in code.
-    - Allow an empty block in the frontmatter pattern; keep only non-empty string and number tags.
+    - An empty target with an anchor is the note itself; the anchor is the text. Resolve it where the anchor is known (resolveWikilink in src/context.tsx through index.byPath, and resolvedPath in vault-reader.ts), not in resolveLinkPath: `[[]]` stays dead.
+    - In the context keep an underscore between letters or digits and a * with a space on both sides; drop every other mark as today, also one whose partner the window cut off. Skip matches in code.
+    - Allow an empty block in the frontmatter pattern, trying the empty one first (a greedy optional group still runs to the next ---); keep only non-empty string and number tags.
     - One changie fragment per visible fix (docs/release.md).
-    - When a heading's text does not match, compare the slug of the link's words with the heading's slug, in one helper for the package (src/context.tsx:214) and the demo.
+    - When a heading's text does not match, compare the slug of the link's words with the heading's slug, in one helper for the package (src/context.tsx:214) and the demo (apps/demo/src/routes/__root.tsx:40). Never for an anchor that starts with ^ (a block id) or whose slug is empty.
     - Strip one leading # from frontmatter tags (frontmatter.ts:47): `"#project"` is listed beside `project` today.
   acceptance: |-
-    - Tests, red before: table link, anchored table link, table image embed, [[#Heading]], a snake_case context, ---\n---.
+    - Tests, red before: table link, anchored table link, table image embed, [[#Heading]], a snake_case context, an empty frontmatter block followed by text and a later --- (the text stays in the body).
+    - Guards, green today: `[[Note#^setup]]` beside a heading Setup keeps `#^setup`; a bold span cut by the context window shows no **.
     - `make check` passes.
   decided: |-
     - raw stays as written, since consumers match on it: the sweep's.
