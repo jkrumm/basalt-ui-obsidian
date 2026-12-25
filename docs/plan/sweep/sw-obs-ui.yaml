@@ -17,7 +17,7 @@ facts:
     - aspect-ratio: auto 1 / 1.
     - Compute the preview inside the popover's content.
     - Ignore only the first controllerchange when no worker controlled the page at start; every later one reloads. update() and register() get a catch.
-    - Build the fallback index inside search() only.
+    - Build the fallback index on the first search() that needs it, not at render, and keep it per vault index: later queries reuse it.
     - Delete VaultNav's scroll effect (Tree reveals the row itself), catch a rejecting bookmark store in the two buttons, render the current diff without a loading state.
     - One changie fragment per visible fix (docs/release.md).
     - The demo mounts the search panel once the shipped index is there (apps/demo/src/routes/search.tsx:27, src/components/sidebar-panels.tsx:66): today it builds a full index on the main thread and throws it away; on a failed fetch it mounts without.
