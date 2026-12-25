@@ -1,0 +1,4 @@
+project: basalt-ui-obsidian
+kind: Fixed
+body: 'An embed or a link preview of part of a note keeps the footnotes and reference links that part refers to.'
+time: 2026-12-25T13:30:03.000+01:00

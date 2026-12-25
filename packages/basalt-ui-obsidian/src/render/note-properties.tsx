@@ -12,6 +12,7 @@ import type { FactRow } from 'basalt-ui/page'
 import { useVault } from '../context.js'
 import type { VaultContextValue } from '../context.js'
 import type { VaultNote } from '../core/index.js'
+import { anchorOf } from '../core/links.js'
 import classes from './obsidian-components.module.css'
 
 /** Frontmatter keys the page already draws, or draws somewhere else. */
@@ -32,7 +33,7 @@ function wikilink(text: string, fromPath: string, vault: Vault): ReactNode {
   const parts = WIKILINK_PARTS_RE.exec(text)
   if (parts === null) return text
   const target = (parts[1] ?? '').trim()
-  const anchor = parts[2]?.slice(1).trim()
+  const anchor = anchorOf(parts[2])
   const alias = parts[3]?.slice(1).trim()
   const ownName = target === '' ? (anchor ?? '') : target.slice(target.lastIndexOf('/') + 1)
   const label = alias !== undefined && alias !== '' ? alias : ownName

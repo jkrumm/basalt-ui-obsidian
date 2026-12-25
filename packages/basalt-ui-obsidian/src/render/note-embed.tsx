@@ -5,14 +5,16 @@
  * An embed can hold embeds, so a context counts the way down: past `MAX_EMBED_DEPTH`, or for a note
  * already being drawn higher up (a cycle, a note embedding itself), only the title link is drawn.
  */
-import { createContext, use, useMemo } from 'react'
+import { createContext, use, useId, useMemo } from 'react'
 import type { ReactNode } from 'react'
 import { Markdown } from 'basalt-ui/content'
 
 import { useVault } from '../context.js'
+import { remarkFootnotePrefix } from '../core/remark/footnote-prefix.js'
 import { sliceNote, stripComments } from '../core/slice.js'
 import classes from './obsidian-components.module.css'
 import { useObsidianMarkdown } from './use-obsidian-markdown.js'
+import type { ObsidianMarkdownConfig, ObsidianMarkdownProps } from './use-obsidian-markdown.js'
 
 /** How many embeds may enclose one another: the note's own embeds, and the embeds inside those. */
 export const MAX_EMBED_DEPTH = 2
@@ -56,8 +58,19 @@ export type NoteEmbedProps = {
   readonly anchor?: string | undefined
 }
 
+/** The Obsidian pipeline for a body drawn inside another (an embed, a link preview): footnote ids of its own. */
+export function useNestedMarkdown(config: ObsidianMarkdownConfig): ObsidianMarkdownProps {
+  const markdownProps = useObsidianMarkdown(config)
+  const prefix = `nested${useId().replace(/[^A-Za-z0-9]/g, '')}`
+  const remarkPlugins = useMemo<NonNullable<ObsidianMarkdownProps['remarkPlugins']>>(
+    () => [...(markdownProps.remarkPlugins ?? []), [remarkFootnotePrefix, { prefix }]],
+    [markdownProps.remarkPlugins, prefix],
+  )
+  return { ...markdownProps, remarkPlugins }
+}
+
 function EmbeddedBody({ path, markdown }: { readonly path: string; readonly markdown: string }) {
-  const markdownProps = useObsidianMarkdown({ path })
+  const markdownProps = useNestedMarkdown({ path })
   return (
     // oxlint-disable-next-line basalt/untrusted-markdown -- the embedded body is the owner's own vault text, as in NoteView; no basalt-ui gap
     <Markdown {...markdownProps} contentTrust="trusted">

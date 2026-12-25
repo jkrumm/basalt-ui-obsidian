@@ -19,6 +19,8 @@ const FILES: Record<string, string> = {
   'Self.md': 'Self text\n\n![[Self]]\n',
   'Ping.md': 'Ping text\n\n![[Pong]]\n',
   'Pong.md': 'Pong text\n\n![[Ping]]\n',
+  'Noted.md': 'Host claim[^1]\n\n![[Source#Part]]\n\n[^1]: Host source.\n',
+  'Source.md': '## Part\n\nEmbedded claim[^1]\n\n## Notes\n\n[^1]: Embedded source.\n',
   'Missing.md': '![[Nowhere]]\n',
   'Inline.md': 'Text before ![[Level3]] and after\n',
 }
@@ -54,6 +56,14 @@ describe('NoteEmbed', () => {
     const text = draw('Ping.md').textContent ?? ''
     expect(text.match(/Ping text/g)).toHaveLength(1)
     expect(text.match(/Pong text/g)).toHaveLength(1)
+  })
+
+  test('an embedded section keeps its footnote, under ids of its own', () => {
+    const container = draw('Noted.md')
+    expect(container.textContent).toContain('Embedded source.')
+    const ids = [...container.querySelectorAll('[id^="user-content-fn"]')].map((el) => el.id)
+    expect(ids).toHaveLength(4)
+    expect(new Set(ids).size).toBe(4)
   })
 
   test('an embed of a missing note stays plain text', () => {

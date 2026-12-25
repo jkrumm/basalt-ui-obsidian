@@ -9,27 +9,34 @@ export const INLINE_CODE_RE = /(?<!`)(`+)(?!`)[\s\S]*?(?<!`)\1(?!`)/g
 /** The `>` markers that put a line in a quote; their count is the line's depth. */
 const QUOTE_PREFIX_RE = /^(?:\s*>)*/
 
-/** A fence line past its quote markers. A backtick fence's info string holds no backtick. */
-const FENCE_RE = /^\s*(`{3,}(?=[^`]*$)|~{3,})/
+/**
+ * A fence line past its quote markers; group 1 is what precedes the fence, list markers included.
+ * A backtick fence's info string holds no backtick.
+ */
+const FENCE_RE = /^(\s*(?:(?:[-*+]|\d{1,9}[.)])[ \t]+)*)(`{3,}(?=[^`]*$)|~{3,})/
 
 /**
  * Says line by line whether a line belongs to fenced code, its fence lines included; feed it every
  * line in order. Only a marker of the opener's character, at least as long, at the same quote depth
- * and with nothing after it closes a fence. A fence opened in a quote also ends where the quote ends.
+ * and with nothing after it closes a fence. A fence opened in a quote also ends where the quote ends,
+ * and one opened beside a list marker where the list item ends.
  */
 export function fenceTracker(): (line: string) => boolean {
-  let open: { readonly marker: string; readonly depth: number } | undefined
+  let open: { readonly marker: string; readonly depth: number; readonly column: number } | undefined
 
   return (line) => {
     const prefix = QUOTE_PREFIX_RE.exec(line)?.[0] ?? ''
     const depth = prefix.split('>').length - 1
     const rest = line.slice(prefix.length)
     if (open !== undefined && depth < open.depth) open = undefined
+    const indent = rest.length - rest.trimStart().length
+    if (open !== undefined && rest.trim() !== '' && indent < open.column) open = undefined
 
     if (open === undefined) {
-      const marker = FENCE_RE.exec(rest)?.[1]
+      const [, before = '', marker] = FENCE_RE.exec(rest) ?? []
       if (marker === undefined) return false
-      open = { marker, depth }
+      // Without a list marker there is no item to end with: only a closer ends the fence.
+      open = { marker, depth, column: before.trim() === '' ? 0 : before.length }
       return true
     }
 

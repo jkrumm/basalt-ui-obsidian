@@ -1,0 +1,4 @@
+project: basalt-ui-obsidian
+kind: Fixed
+body: 'A size after alt text (![a cat|300](url)) sizes the image and keeps the caption as alt text.'
+time: 2026-12-25T13:30:02.000+01:00

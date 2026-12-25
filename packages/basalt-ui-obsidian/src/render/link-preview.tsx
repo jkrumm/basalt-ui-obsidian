@@ -23,8 +23,7 @@ import type { VaultNoteLoader } from '../context.js'
 import { parseFrontmatter } from '../core/frontmatter.js'
 import { previewBody } from '../core/slice.js'
 import classes from './link-preview.module.css'
-import { NoEmbeds } from './note-embed.js'
-import { useObsidianMarkdown } from './use-obsidian-markdown.js'
+import { NoEmbeds, useNestedMarkdown } from './note-embed.js'
 
 type Timer = ReturnType<typeof setTimeout>
 
@@ -34,7 +33,7 @@ function canHover(): boolean {
 
 /** The panel's text: the note's own Obsidian pipeline, with previews and embeds switched off inside it. */
 function PreviewText({ path, text }: { readonly path: string; readonly text: string }) {
-  const markdownProps = useObsidianMarkdown({ path, linkPreviews: false })
+  const markdownProps = useNestedMarkdown({ path, linkPreviews: false })
   const markdown = (
     // oxlint-disable-next-line basalt/untrusted-markdown -- the linked note is the owner's own vault text, as in NoteEmbed; no basalt-ui gap
     <Markdown {...markdownProps} contentTrust="trusted">

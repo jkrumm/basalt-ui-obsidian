@@ -19,6 +19,7 @@
 import { visit } from 'unist-util-visit'
 import type { Emphasis, Paragraph, Root, Text } from 'mdast'
 
+import { fenceTracker } from '../text-utils.js'
 import './mdast-data.js'
 
 type MathMode = 'inline' | 'block'
@@ -157,7 +158,52 @@ function rawOf(node: Text | Paragraph, text: string): string | undefined {
   return start === undefined || end === undefined ? undefined : text.slice(start, end)
 }
 
-export function remarkObsidianMath() {
+/** A line that is only `$$`, past its quote markers; 4 spaces of indent would make it code. */
+const FORMULA_FENCE_RE = /^((?:[ \t]{0,3}>)*)[ \t]{0,3}\$\$[ \t]*$/
+/** The first character of a line that could open a markdown block, its indent and quote markers before it. */
+const BLOCK_START_RE = /^((?:[ \t]*>)*[ \t]*)[-+*=#>_`~|:<0-9]/
+const BLANK_RE = /^(?:\s|>)*$/
+
+/**
+ * `body` with no formula line able to open a markdown block (`+ b` is no list inside `$$`), of the
+ * same length: the parser reads this, while every formula is read back from the source as written.
+ */
+function protectFormulas(body: string): string {
+  const lines = body.split('\n')
+  const fenced = fenceTracker()
+  let open: { readonly at: number; readonly quote: string } | undefined
+
+  lines.forEach((line, index) => {
+    if (fenced(line) || BLANK_RE.test(line)) {
+      open = undefined
+      return
+    }
+    const quote = FORMULA_FENCE_RE.exec(line)?.[1]
+    if (quote === undefined) return
+    if (open === undefined) {
+      open = { at: index, quote }
+      return
+    }
+    for (let at = open.at + 1; at < index; at++) {
+      const inner = lines[at] ?? ''
+      // Only the markers past the formula's own quote are part of the formula.
+      const own = inner.startsWith(open.quote) ? open.quote.length : 0
+      lines[at] = inner.slice(0, own) + inner.slice(own).replace(BLOCK_START_RE, '$1x')
+    }
+    open = undefined
+  })
+
+  return lines.join('\n')
+}
+
+/** The part of a unified processor the formula guard wraps; typed here, the core takes no dependency for it. */
+type Parsing = { parser?: ((body: string, file: never) => unknown) | undefined }
+
+export function remarkObsidianMath(this: unknown) {
+  const processor = this as Parsing
+  const parse = processor.parser
+  if (parse !== undefined) processor.parser = (body, file) => parse(protectFormulas(body), file)
+
   return (tree: Root, file: { readonly value: unknown }): void => {
     const text = source(file)
     if (text === undefined) return

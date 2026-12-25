@@ -1,0 +1,4 @@
+project: basalt-ui-obsidian
+kind: Fixed
+body: 'A link or an embed to a heading with bold, a link or other formatting finds it: the slug, the embed section and the anchor use the words the heading shows.'
+time: 2026-12-25T13:30:01.000+01:00

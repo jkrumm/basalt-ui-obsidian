@@ -13,6 +13,8 @@ const dir = await mkdtemp(join(tmpdir(), 'link-preview-'))
 afterAll(() => rm(dir, { recursive: true, force: true }))
 
 const FILES: Record<string, string> = {
+  'Footed.md': 'Host claim[^1] and [[Sourced]].\n\n[^1]: Host source.\n',
+  'Sourced.md': 'Linked claim[^1]\n\n[^1]: Linked source.\n',
   'Plain.md': 'See [[Target]] here.\n',
   'Anchored.md': 'See [[Target#Second part]] here.\n',
   'Nested.md': 'See [[Outer]] here.\n',
@@ -103,6 +105,15 @@ describe('LinkPreview', () => {
     draw('Plain.md', true)
     act(() => targetLink().focus())
     expect(await screen.findByRole('dialog', { name: 'Preview of Target' })).toBeTruthy()
+  })
+
+  test('a previewed footnote keeps ids of its own', async () => {
+    draw('Footed.md', true)
+    fireEvent.focus(screen.getByRole('link', { name: 'Sourced' }))
+    await waitFor(() => expect(document.body.textContent?.includes('Linked source.')).toBe(true))
+    const ids = [...document.body.querySelectorAll('[id^="user-content-fn"]')].map((el) => el.id)
+    expect(ids).toHaveLength(4)
+    expect(new Set(ids).size).toBe(4)
   })
 
   test('Escape closes the panel', async () => {

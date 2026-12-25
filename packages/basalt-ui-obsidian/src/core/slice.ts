@@ -5,65 +5,83 @@
  * preview shows. Framework-free: text in, text out.
  */
 import { HEADING_RE } from './headings.js'
+import { headingText } from './slug.js'
 import { fenceTracker, INLINE_CODE_RE } from './text-utils.js'
 
 const COMMENT_MARK = '%%'
 const CODE_SPAN_AT_RE = new RegExp(INLINE_CODE_RE.source, 'y')
 
-/** Index of the next `%%` in `text` outside an inline code span, or -1. */
-function nextCommentMark(text: string): number {
-  let index = 0
-  while (index < text.length) {
-    if (text.startsWith(COMMENT_MARK, index)) return index
-    if (text[index] !== '`') {
-      index += 1
-      continue
-    }
-    CODE_SPAN_AT_RE.lastIndex = index
-    // An unpaired run is text as a whole; its later backticks open nothing.
-    const span = CODE_SPAN_AT_RE.exec(text)?.[0] ?? /`+/.exec(text.slice(index))?.[0] ?? '`'
-    index += span.length
+/** A line that starts a block of its own, so no code span reaches into it. */
+const NEW_BLOCK_RE = /^\s*(?:>\s*)*(?:[-*+]|\d+[.)]|#{1,6})[ \t]/
+
+function quoteDepth(line: string): number {
+  return (/^(?:\s*>)*/.exec(line)?.[0] ?? '').split('>').length - 1
+}
+
+/** The lines after `index` that are still its paragraph, each with its leading newline. */
+function paragraphAfter(lines: readonly string[], index: number): string {
+  const first = lines[index] ?? ''
+  if (HEADING_RE.test(first)) return ''
+  let tail = ''
+  for (const line of lines.slice(index + 1)) {
+    if (line.trim() === '' || NEW_BLOCK_RE.test(line) || fenceTracker()(line)) break
+    if (quoteDepth(line) > quoteDepth(first)) break
+    tail += `\n${line}`
   }
-  return -1
+  return tail
 }
 
 /**
  * Removes Obsidian comments — `%%…%%`, inline or across lines and blank lines — from a note body,
- * leaving fenced code and inline code untouched. An opening `%%` that is never closed comments out
- * the rest of the body, as Obsidian does. A line left with nothing but the comment becomes blank, so
- * the surrounding markdown keeps its block structure.
+ * leaving fenced code and inline code untouched; a code span may wrap onto the next lines of its
+ * paragraph. An opening `%%` that is never closed comments out the rest of the body, as Obsidian
+ * does. A line left with nothing but the comment becomes blank, so the surrounding markdown keeps its
+ * block structure.
  */
 export function stripComments(body: string): string {
+  const source = body.split('\n')
   const lines: string[] = []
   const fenced = fenceTracker()
   let inComment = false
+  // Characters of the coming lines that belong to a code span opened on an earlier one.
+  let codeLeft = 0
 
-  for (const line of body.split('\n')) {
-    if (!inComment && fenced(line)) {
+  for (const [index, line] of source.entries()) {
+    if (!inComment && codeLeft === 0 && fenced(line)) {
       lines.push(line)
       continue
     }
 
-    let kept = ''
-    let rest = line
+    let at = Math.min(codeLeft, line.length)
+    let kept = line.slice(0, at)
     let touched = inComment
-    while (rest !== '') {
+    codeLeft = Math.max(codeLeft - at - 1, 0)
+
+    while (at < line.length) {
       if (inComment) {
-        const close = rest.indexOf(COMMENT_MARK)
+        const close = line.indexOf(COMMENT_MARK, at)
         if (close === -1) break
         inComment = false
-        rest = rest.slice(close + COMMENT_MARK.length)
-        continue
+        at = close + COMMENT_MARK.length
+      } else if (line.startsWith(COMMENT_MARK, at)) {
+        inComment = true
+        touched = true
+        at += COMMENT_MARK.length
+      } else if (line[at] === '`') {
+        CODE_SPAN_AT_RE.lastIndex = at
+        // An unpaired run is text as a whole; its later backticks open nothing.
+        const span =
+          CODE_SPAN_AT_RE.exec(line + paragraphAfter(source, index))?.[0] ??
+          /^`+/.exec(line.slice(at))?.[0] ??
+          '`'
+        const end = at + span.length
+        kept += line.slice(at, end)
+        if (end > line.length) codeLeft = end - line.length - 1
+        at = end
+      } else {
+        kept += line[at]
+        at += 1
       }
-      const open = nextCommentMark(rest)
-      if (open === -1) {
-        kept += rest
-        break
-      }
-      kept += rest.slice(0, open)
-      inComment = true
-      touched = true
-      rest = rest.slice(open + COMMENT_MARK.length)
     }
 
     lines.push(touched && kept.trim() === '' ? '' : kept)
@@ -75,7 +93,7 @@ export function stripComments(body: string): string {
 const LIST_ITEM_RE = /^(\s*)(?:[-*+]|\d+[.)])[ \t]/
 
 function normalizeHeading(text: string): string {
-  return text.trim().replace(/\s+/g, ' ').toLowerCase()
+  return headingText(text).replace(/\s+/g, ' ').toLowerCase()
 }
 
 function indentOf(line: string): number {
@@ -159,6 +177,63 @@ function sliceBlock(lines: readonly string[], id: string): string | undefined {
   )
 }
 
+/** A link or footnote definition line: `[label]: …` or `[^id]: …`. */
+const DEFINITION_RE = /^ {0,3}\[((?:\\.|[^\]\\])+)\]:/
+/** Anything a definition could answer: `[^id]`, `[label]`, the label of `[text][label]`. */
+const REFERENCE_RE = /\[((?:\\.|[^[\]\\])+)\]/g
+const TITLE_LINE_RE = /^\s+["'(]/
+const INDENTED_RE = /^(?: {4}|\t)/
+
+function labelKey(label: string): string {
+  return label.trim().replace(/\s+/g, ' ').toLowerCase()
+}
+
+/** Every definition of `text` by its label, with its continuation lines; the first of a label wins. */
+function definitionsOf(text: string): ReadonlyMap<string, string> {
+  const lines = text.split('\n')
+  const prose = proseLines(lines)
+  const definitions = new Map<string, string>()
+  lines.forEach((line, index) => {
+    const label = prose.has(index) ? DEFINITION_RE.exec(line)?.[1] : undefined
+    if (label === undefined || definitions.has(labelKey(label))) return
+    const block = [line]
+    for (let at = index + 1; at < lines.length; at++) {
+      const next = lines[at] ?? ''
+      if (DEFINITION_RE.test(next)) break
+      if (label.startsWith('^')) {
+        // A blank line stays in the footnote only before a line indented as its next paragraph.
+        const following = lines.slice(at).find((other) => other.trim() !== '') ?? ''
+        const goesOn = next.trim() === '' ? INDENTED_RE.test(following) : /^\s/.test(next)
+        if (!goesOn) break
+      } else if (!TITLE_LINE_RE.test(next)) break
+      block.push(next)
+    }
+    definitions.set(labelKey(label), block.join('\n'))
+  })
+  return definitions
+}
+
+/** `part` followed by the definitions of `body` it refers to and does not hold itself. */
+function withDefinitions(part: string, body: string): string {
+  const all = definitionsOf(body)
+  if (all.size === 0) return part
+  const held = new Set(definitionsOf(part).keys())
+  const added: string[] = []
+  const texts = [part]
+  for (const text of texts) {
+    for (const match of text.matchAll(REFERENCE_RE)) {
+      const key = labelKey(match[1] ?? '')
+      const definition = all.get(key)
+      if (definition === undefined || held.has(key)) continue
+      held.add(key)
+      added.push(definition)
+      // A footnote may refer to another one.
+      texts.push(definition)
+    }
+  }
+  return added.length === 0 ? part : `${part}\n\n${added.join('\n\n')}`
+}
+
 /** The most characters a link preview shows, reached only at a block end (its first block is always shown). */
 export const PREVIEW_LIMIT = 700
 
@@ -185,7 +260,8 @@ function blocksOf(text: string): string[] {
  * stays within `PREVIEW_LIMIT`. `undefined` when the anchor names no part of the body, or that part is blank.
  */
 export function previewBody(body: string, anchor?: string): string | undefined {
-  const text = sliceNote(stripComments(body), anchor)
+  const stripped = stripComments(body)
+  const text = cutNote(stripped, anchor)
   if (text === undefined) return undefined
   const [first, ...rest] = blocksOf(text)
   if (first === undefined) return undefined
@@ -195,20 +271,27 @@ export function previewBody(body: string, anchor?: string): string | undefined {
     if (next.length > PREVIEW_LIMIT) break
     shown = next
   }
-  return shown
+  return withDefinitions(shown, stripped)
 }
 
-/**
- * The part of a note body an embed shows. No `anchor`: the whole body. An anchor starting with `^`:
- * the block carrying that id (its marker removed). Any other anchor: the section under that heading,
- * up to the next heading of the same or a shallower depth, the heading line itself left to the
- * embed's title. `undefined` when the heading or the block is not in the body.
- */
-export function sliceNote(body: string, anchor?: string): string | undefined {
+/** The lines of `body` that `anchor` names, as `sliceNote` documents. */
+function cutNote(body: string, anchor?: string): string | undefined {
   if (anchor === undefined || anchor.trim() === '') return body
   const lines = body.split('\n')
   const trimmed = anchor.trim()
   return trimmed.startsWith('^')
     ? sliceBlock(lines, trimmed.slice(1))
     : sliceHeading(lines, trimmed)
+}
+
+/**
+ * The part of a note body an embed shows. No `anchor`: the whole body. An anchor starting with `^`:
+ * the block carrying that id (its marker removed). Any other anchor: the section under that heading,
+ * up to the next heading of the same or a shallower depth, the heading line itself left to the
+ * embed's title. The link and
+ * footnote definitions the part refers to follow it. `undefined` when the heading or the block is not in the body.
+ */
+export function sliceNote(body: string, anchor?: string): string | undefined {
+  const part = cutNote(body, anchor)
+  return part === undefined || part === body ? part : withDefinitions(part, body)
 }

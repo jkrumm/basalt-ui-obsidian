@@ -5,7 +5,7 @@
  * isn't mistaken for a real link), fenced blocks are dropped here but inline code markers are
  * stripped while KEEPING their text — `` `code` `` is worth indexing as "code".
  */
-import { WIKILINK_RE } from '../links.js'
+import { anchorOf, WIKILINK_RE } from '../links.js'
 import { stripComments } from '../slice.js'
 import { fenceTracker } from '../text-utils.js'
 
@@ -27,7 +27,7 @@ function flattenWikilink(
   if (aliasText !== '') return aliasText
 
   const targetText = (target ?? '').trim()
-  if (targetText === '') return anchor?.slice(1).trim() ?? ''
+  if (targetText === '') return anchorOf(anchor) ?? ''
   const slashIndex = targetText.lastIndexOf('/')
   return slashIndex === -1 ? targetText : targetText.slice(slashIndex + 1)
 }

@@ -20,7 +20,7 @@ import { findAndReplace } from 'mdast-util-find-and-replace'
 import { visit } from 'unist-util-visit'
 import type { Emphasis, Image, Link, PhrasingContent, Root } from 'mdast'
 
-import { WIKILINK_RE as WIKILINK_SOURCE } from '../links.js'
+import { anchorOf, WIKILINK_RE as WIKILINK_SOURCE } from '../links.js'
 import './mdast-data.js'
 import { isMathNode } from './math.js'
 
@@ -102,7 +102,7 @@ function createReplacer(
     aliasGroup: string | undefined,
   ): PhrasingContent | string => {
     const target = (targetGroup ?? '').trim()
-    const anchor = anchorGroup !== undefined ? anchorGroup.slice(1).trim() : undefined
+    const anchor = anchorOf(anchorGroup)
     const alias = aliasGroup !== undefined ? aliasGroup.slice(1).trim() : undefined
     // `[[#Heading]]` names no note: its words are the anchor.
     const ownName = target === '' ? (anchor ?? '') : lastSegment(target)

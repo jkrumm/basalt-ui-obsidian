@@ -1,0 +1,4 @@
+project: basalt-ui-obsidian
+kind: Fixed
+body: 'A %% inside a code span wrapped over lines, or inside a fence opened beside a list marker, no longer cuts the rest of the note.'
+time: 2026-12-25T13:30:07.000+01:00

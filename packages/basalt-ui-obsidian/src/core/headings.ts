@@ -1,5 +1,5 @@
 /** ATX heading extraction (`# text` through `###### text`), skipping fenced code blocks. */
-import { SlugTracker } from './slug.js'
+import { headingText, SlugTracker } from './slug.js'
 import { fenceTracker } from './text-utils.js'
 import type { VaultHeading } from './types.js'
 
@@ -22,7 +22,7 @@ export function extractHeadings(body: string): VaultHeading[] {
     const [, hashes, text] = match
     if (hashes === undefined || text === undefined) continue
 
-    headings.push({ depth: hashes.length, text, slug: tracker.slug(text) })
+    headings.push({ depth: hashes.length, text, slug: tracker.slug(headingText(text)) })
   }
 
   return headings

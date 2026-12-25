@@ -18,7 +18,17 @@ import type { VaultLink } from './types.js'
 // Inside a table cell the pipe is written `\|`: neither the target nor the anchor takes that
 // backslash, and it stays outside the alias group, so group 3 always starts with `|`.
 export const WIKILINK_RE =
-  /!?\[\[((?:(?!\\\|)[^[\]|#])+)?(#(?:(?!\\\|)[^[\]|#])+)?(?:\\?(\|[^[\]|#]*))?\]\]/g
+  /!?\[\[((?:(?!\\\|)[^[\]|#])+)?(#(?:(?!\\\|)[^[\]|])+)?(?:\\?(\|[^[\]|]*))?\]\]/g
+
+/**
+ * The anchor a wikilink's `#…` group names: in a chain (`#H1#H2`) the last heading counts.
+ * `undefined` when there is no group.
+ */
+export function anchorOf(group: string | undefined): string | undefined {
+  if (group === undefined) return undefined
+  const segments = group.split('#').map((segment) => segment.trim())
+  return segments.findLast((segment) => segment !== '') ?? ''
+}
 
 /** Note path -> the names its `aliases` frontmatter gives it. Only notes with an alias appear. */
 export type AliasMap = ReadonlyMap<string, readonly string[]>
@@ -61,7 +71,7 @@ export function extractLinks(body: string): RawVaultLink[] {
     const target = (match[1] ?? '').trim()
     const anchorGroup = match[2]
     const aliasGroup = match[3]
-    const anchor = anchorGroup !== undefined ? anchorGroup.slice(1).trim() : ''
+    const anchor = anchorOf(anchorGroup) ?? ''
     const alias = aliasGroup !== undefined ? aliasGroup.slice(1).trim() : ''
 
     links.push({

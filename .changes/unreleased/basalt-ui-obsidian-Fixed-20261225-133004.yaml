@@ -1,0 +1,4 @@
+project: basalt-ui-obsidian
+kind: Fixed
+body: 'Footnotes inside a note embed no longer share ids with the footnotes of the note around it.'
+time: 2026-12-25T13:30:04.000+01:00
