@@ -95,4 +95,14 @@ describe('gitNoteHistory', () => {
     ])
     expect(await history.read('Renamed.md', revisions.at(-1)?.id ?? '')).toBe(FIRST)
   })
+
+  test('a subject that holds a control character keeps its revision', async () => {
+    const marked = '# Marked\n\nA text no other note has.\n'
+    await commit('Marked.md', marked, 'keep\u0001 this subject')
+    const history = gitNoteHistory(vault)
+    const revisions = await history.list('Marked.md')
+
+    expect(revisions.map((revision) => revision.subject)).toEqual(['keep\u0001 this subject'])
+    expect(await history.read('Marked.md', revisions[0]?.id ?? '')).toBe(marked)
+  })
 })

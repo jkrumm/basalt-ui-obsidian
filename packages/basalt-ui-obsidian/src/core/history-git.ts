@@ -10,8 +10,8 @@ const execFileAsync = promisify(execFile)
 
 const MAX_OUTPUT = 128 * 1024 * 1024
 
-/** Opens each commit's header line; no path or subject starts with it. */
-const COMMIT_MARK = '\u0001'
+/** Opens each commit's header line. Git cannot hold a NUL in a commit message, so no subject holds one. */
+const COMMIT_MARK = '\u0000'
 
 /** A revision and the note's vault-relative path in it, which a rename changes. */
 type Entry = { readonly revision: Revision; readonly path: string }
@@ -54,7 +54,7 @@ export function gitNoteHistory(vaultDir: string): NoteHistory {
       '--no-merges',
       '--relative',
       '--name-status',
-      '--pretty=format:%x01%H%x09%ct%x09%an%x09%s',
+      '--pretty=format:%x00%H%x09%ct%x09%an%x09%s',
       '--',
       path,
     ])

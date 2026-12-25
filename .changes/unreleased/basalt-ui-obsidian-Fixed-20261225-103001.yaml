@@ -1,0 +1,4 @@
+project: basalt-ui-obsidian
+kind: Fixed
+body: "A commit message with a control character keeps its revision in a note's history."
+time: 2026-12-25T10:30:01.000+01:00
