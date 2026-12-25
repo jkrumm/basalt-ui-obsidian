@@ -4,7 +4,6 @@
  * access stays verbatim under `noPropertyAccessFromIndexSignature`.
  */
 declare const classes: {
-  readonly root: string
   readonly rowIcon: string
 }
 export default classes
