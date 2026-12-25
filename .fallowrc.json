@@ -1,6 +1,7 @@
 {
   "entry": [
     "tests/setup/dom.ts",
-    "apps/demo/src/basalt.tokens.ts"
+    "apps/demo/src/basalt.tokens.ts",
+    "apps/demo/scripts/refresh-data.ts"
   ]
 }
