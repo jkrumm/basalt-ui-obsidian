@@ -1,0 +1,20 @@
+title: "A build stamp never vouches for a package build it did not see"
+kind: bug
+prio: 35
+paths:
+  - Makefile
+facts:
+  why: |-
+    Since f2a8391 and de50a2c, make build skips the install and the package build when the source key equals a stamp. The stamp is not removed before a build, and make typegen (so make check) rebuilds the same dist without touching it. After a package build that failed midway (tsup writes its files before tsc runs) or was made from other sources, going back to the stamped sources prints "package build skipped" over a dist that is not theirs. The demo's vault.json comes from that dist, so a deploy followed by its revert can serve the reverted parser, and make verify cannot see it. The old make build always rebuilt. A second reader walked it; re-check each line before acting.
+  what: |-
+    Makefile: the install and package blocks of build (24 to 35) and typegen (52 to 54).
+  change: |-
+    Remove $(STAMP)/packages before the package build starts and write it only after it succeeded; the same for $(STAMP)/install and bun install. typegen removes both stamps first.
+  acceptance: |-
+    - make build, then a type error in packages/ and make build again (it fails), then the edit reverted: the next make build does not print "package build skipped" (today it does).
+    - Two make build runs in a row without a change: the second still skips both.
+    - make check passes.
+  decided: |-
+    One full install and build after each make check in the same checkout is the price: the sweep's. A bun add or bun run build by hand outside make stays uncovered.
+  not: |-
+    What the keys are made of; the swap of the demo's dist.
