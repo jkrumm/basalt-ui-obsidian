@@ -1,0 +1,20 @@
+title: "A bare test run no longer rebuilds the package behind the build stamp's back"
+kind: bug
+prio: 35
+paths:
+  - apps/demo/tests/refresh-data.test.ts
+facts:
+  why: |-
+    Since d31389cb1 the test of make refresh runs make in the real repo. It redirects VAULT_DIR, DIST, STAGE and STAMP, but the deps target still runs bun install and bun run build into the live packages/basalt-ui-obsidian/dist, and only the stamp in the temp folder is removed. So node_modules/.brain-web-refresh/packages vouches for a dist the test replaced. Edit packages/, run bun test, discard the edit, then make refresh: it prints "package build skipped" and writes vault.json with the discarded parser. make check is safe, because typegen removes the stamps first; bun test and bun run pre (README.md:65-66) are not. A second reader walked it by reading, nobody ran it; re-check each line before acting.
+  what: |-
+    apps/demo/tests/refresh-data.test.ts:37-48 (make) and the first test; Makefile:32-47 (deps) and typegen show the rule to follow.
+  change: |-
+    Before the test's first make call, remove the real stamps "install" and "packages" in node_modules/.brain-web-refresh with force, as typegen does. The first lines of the file say why.
+  acceptance: |-
+    - make build, a harmless edit in packages/, bun test apps/demo/tests/refresh-data.test.ts, the edit reverted: the next make build does not print "package build skipped". Today it does. Quote both.
+    - Two make build runs in a row after that: the second skips both.
+    - make check passes.
+  decided: |-
+    One full install and package build after a bare test run is the price, the one sw-ship-obs-stamps already took: the sweep's. Seeding the temp stamps would copy the Makefile's key into the test.
+  not: |-
+    The Makefile, the stamp keys and the cases of the test stay.
