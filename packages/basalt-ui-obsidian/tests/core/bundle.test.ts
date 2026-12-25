@@ -3,22 +3,10 @@ import { describe, expect, test } from 'bun:test'
 import { fromVaultBundle, toVaultBundle } from '../../src/core/search/bundle.js'
 import type { VaultBundle } from '../../src/core/search/bundle.js'
 import type { VaultIndex, VaultNote } from '../../src/core/types.js'
+import { note as baseNote } from '../support/vault.js'
 
-function note(overrides: Partial<VaultNote> = {}): VaultNote {
-  return {
-    path: 'a.md',
-    slug: 'a',
-    basename: 'a',
-    title: 'Note A',
-    frontmatter: {},
-    body: 'body',
-    headings: [],
-    links: [],
-    tags: [],
-    mtime: 0,
-    ...overrides,
-  }
-}
+const note = (fields: Partial<VaultNote> = {}): VaultNote =>
+  baseNote({ title: 'Note A', body: 'body', ...fields })
 
 describe('toVaultBundle / fromVaultBundle', () => {
   test('round trips through JSON with an equivalent index', () => {
@@ -51,7 +39,9 @@ describe('toVaultBundle / fromVaultBundle', () => {
           { name: 'b', path: 'b.md', kind: 'note', note: b },
         ],
       },
+      attachments: [],
       resolve: (target, fromPath) => (target === 'b' && fromPath === 'a.md' ? b : undefined),
+      resolveFile: () => undefined,
     }
 
     const json = JSON.stringify(toVaultBundle(original))
@@ -156,7 +146,9 @@ describe('toVaultBundle / fromVaultBundle', () => {
         icon: 'LiBrain',
         children: [{ name: 'a', path: 'a.md', kind: 'note', note: a, icon: 'LiCamera' }],
       },
+      attachments: [],
       resolve: () => undefined,
+      resolveFile: () => undefined,
     }
 
     const rehydrated = fromVaultBundle(JSON.parse(JSON.stringify(toVaultBundle(original))))
@@ -181,7 +173,9 @@ describe('toVaultBundle / fromVaultBundle', () => {
         kind: 'folder',
         children: [{ name: 'a', path: 'a.md', kind: 'note', note: a }],
       },
+      attachments: [],
       resolve: () => undefined,
+      resolveFile: () => undefined,
     }
 
     const rehydrated = fromVaultBundle(JSON.parse(JSON.stringify(toVaultBundle(original))))
@@ -205,7 +199,9 @@ describe('toVaultBundle / fromVaultBundle', () => {
       tags: new Map(),
       bookmarks: [],
       tree: { name: '', path: '', kind: 'folder', children: [] },
+      attachments: [],
       resolve: () => undefined,
+      resolveFile: () => undefined,
     }
 
     const bundle = JSON.parse(JSON.stringify(toVaultBundle(original)))

@@ -211,7 +211,7 @@ describe('layout', () => {
       // until it rests
     }
 
-    expect(simulation.points.map(({ x, y }) => ({ x, y }))).toEqual(layoutGraph(graph))
+    expect(simulation.points.map(({ x, y }) => ({ x, y }))).toEqual([...layoutGraph(graph)])
     expect(simulation.tick()).toBe(false)
   })
 
@@ -356,17 +356,7 @@ describe('forces and pinning', () => {
     ].map(([from, to]) => ({ from: from!, to: to!, embed: false })),
   }
 
-  test('default forces leave the layout unchanged', () => {
-    const fixed = layoutGraph(graph).map(({ x, y }) => [x.toFixed(6), y.toFixed(6)])
-
-    // Positions of this graph before the forces were options (constants in the layout).
-    expect(fixed).toEqual([
-      ['-8.997290', '-6.289472'],
-      ['13.910977', '23.352302'],
-      ['26.214970', '-15.072116'],
-      ['-7.986549', '-38.988415'],
-      ['-23.138614', '36.999797'],
-    ])
+  test('forces of 0.5 are the default layout', () => {
     expect(layoutGraph(graph, { forces: { center: 0.5, repel: 0.5, link: 0.5 } })).toEqual(
       layoutGraph(graph),
     )

@@ -3,18 +3,9 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import type { VaultIndex } from '../src/core/index.js'
 import { VaultProvider } from '../src/context.js'
 import { TagIndex } from '../src/nav/tag-index.js'
+import { vaultIndex } from './support/vault.js'
 
-function buildIndex(tags: VaultIndex['tags']): VaultIndex {
-  return {
-    notes: [],
-    byPath: new Map(),
-    bySlug: new Map(),
-    backlinks: new Map(),
-    tags,
-    tree: { name: '', path: '', kind: 'folder', children: [] },
-    resolve: () => undefined,
-  }
-}
+const buildIndex = (tags: VaultIndex['tags']) => vaultIndex([], { tags })
 
 describe('TagIndex', () => {
   test('renders nothing when the vault has no tags', () => {

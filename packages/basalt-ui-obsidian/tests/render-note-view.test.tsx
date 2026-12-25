@@ -1,23 +1,12 @@
 import { describe, expect, test } from 'bun:test'
 import { render, screen } from '@testing-library/react'
-import type { VaultIndex, VaultNote } from '../src/core/index.js'
+import type { VaultNote } from '../src/core/index.js'
 
 import { VaultProvider } from '../src/context.js'
 import { NoteView } from '../src/render/note-view.js'
+import { note, vaultIndex } from './support/vault.js'
 
-function makeIndex(notes: readonly VaultNote[]): VaultIndex {
-  return {
-    notes,
-    byPath: new Map(notes.map((note) => [note.path, note])),
-    bySlug: new Map(notes.map((note) => [note.slug, note])),
-    backlinks: new Map(),
-    tags: new Map(),
-    tree: { name: '', path: '', kind: 'folder', children: [] },
-    resolve: () => undefined,
-  }
-}
-
-const NOTE: VaultNote = {
+const NOTE = note({
   path: 'wiki/example.md',
   slug: 'wiki/example',
   basename: 'example',
@@ -27,12 +16,12 @@ const NOTE: VaultNote = {
   headings: [{ depth: 2, text: 'Heading', slug: 'heading' }],
   links: [],
   tags: [],
-}
+})
 
 describe('NoteView', () => {
   test('renders the note title, description, and markdown body', async () => {
     render(
-      <VaultProvider index={makeIndex([NOTE])}>
+      <VaultProvider index={vaultIndex([NOTE])}>
         <NoteView note={NOTE} />
       </VaultProvider>,
     )
@@ -44,7 +33,7 @@ describe('NoteView', () => {
 
   test('pins the article measure to 68ch', async () => {
     render(
-      <VaultProvider index={makeIndex([NOTE])}>
+      <VaultProvider index={vaultIndex([NOTE])}>
         <NoteView note={NOTE} />
       </VaultProvider>,
     )
@@ -57,7 +46,7 @@ describe('NoteView', () => {
   test('a note without frontmatter description/date omits the meta row', () => {
     const bare: VaultNote = { ...NOTE, frontmatter: {} }
     render(
-      <VaultProvider index={makeIndex([bare])}>
+      <VaultProvider index={vaultIndex([bare])}>
         <NoteView note={bare} />
       </VaultProvider>,
     )
@@ -69,7 +58,7 @@ describe('NoteView', () => {
 describe('NoteView — header slot', () => {
   test('draws the header between the title and the body', async () => {
     const { container } = render(
-      <VaultProvider index={makeIndex([NOTE])}>
+      <VaultProvider index={vaultIndex([NOTE])}>
         <NoteView note={NOTE} header={<p data-testid="chips">tag chips</p>} />
       </VaultProvider>,
     )
@@ -84,7 +73,7 @@ describe('NoteView — header slot', () => {
 
   test('an empty header (null) draws no wrapper', async () => {
     const { container } = render(
-      <VaultProvider index={makeIndex([NOTE])}>
+      <VaultProvider index={vaultIndex([NOTE])}>
         <NoteView note={NOTE} header={null} />
       </VaultProvider>,
     )
@@ -95,7 +84,7 @@ describe('NoteView — header slot', () => {
 
   test('without a header nothing extra is drawn', async () => {
     render(
-      <VaultProvider index={makeIndex([NOTE])}>
+      <VaultProvider index={vaultIndex([NOTE])}>
         <NoteView note={NOTE} />
       </VaultProvider>,
     )
@@ -113,7 +102,7 @@ describe('NoteView — duplicate leading heading', () => {
       body: '# Engineering (wiki)\n\nBody text under the duplicate heading.\n',
     }
     const { container } = render(
-      <VaultProvider index={makeIndex([note])}>
+      <VaultProvider index={vaultIndex([note])}>
         <NoteView note={note} />
       </VaultProvider>,
     )
@@ -131,7 +120,7 @@ describe('NoteView — duplicate leading heading', () => {
       body: '# ![icon](https://img.example.com/shyvana.png) Shyvana\n\nJungle champion.\n',
     }
     const { container } = render(
-      <VaultProvider index={makeIndex([note])}>
+      <VaultProvider index={vaultIndex([note])}>
         <NoteView note={note} />
       </VaultProvider>,
     )
@@ -147,7 +136,7 @@ describe('NoteView — duplicate leading heading', () => {
       body: '# A Different Heading\n\nBody text.\n',
     }
     const { container } = render(
-      <VaultProvider index={makeIndex([note])}>
+      <VaultProvider index={vaultIndex([note])}>
         <NoteView note={note} />
       </VaultProvider>,
     )
@@ -161,7 +150,7 @@ describe('NoteView — duplicate leading heading', () => {
 describe('NoteView — footer slot', () => {
   test('draws the footer after the article, outside it', async () => {
     const { container } = render(
-      <VaultProvider index={makeIndex([NOTE])}>
+      <VaultProvider index={vaultIndex([NOTE])}>
         <NoteView note={NOTE} footer={<p data-testid="appendix">mentions</p>} />
       </VaultProvider>,
     )

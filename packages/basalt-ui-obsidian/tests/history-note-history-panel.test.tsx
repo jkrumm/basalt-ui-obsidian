@@ -1,20 +1,12 @@
 import { describe, expect, test } from 'bun:test'
 import { fireEvent, render, screen } from '@testing-library/react'
-import type { NoteHistory, Revision, VaultIndex } from '../src/core/index.js'
+import type { NoteHistory, Revision } from '../src/core/index.js'
 import { VaultProvider } from '../src/context.js'
 import { NoteHistoryPanel } from '../src/history/note-history-panel.js'
 import type { NoteHistoryPanelProps } from '../src/history/note-history-panel.js'
+import { vaultIndex } from './support/vault.js'
 
-const index: VaultIndex = {
-  notes: [],
-  byPath: new Map(),
-  bySlug: new Map(),
-  backlinks: new Map(),
-  tags: new Map(),
-  tree: { name: '', path: '', kind: 'folder', children: [] },
-  bookmarks: [],
-  resolve: () => undefined,
-}
+const index = vaultIndex()
 
 const revisions: readonly Revision[] = [
   { id: 'two', at: Date.parse('2026-03-02T10:00:00Z'), subject: 'say two' },

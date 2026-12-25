@@ -6,38 +6,9 @@
  */
 import { afterEach, beforeEach, describe, expect, setSystemTime, test } from 'bun:test'
 import { render, screen, within } from '@testing-library/react'
-import type { VaultIndex, VaultNote } from '../src/core/index.js'
 import { VaultProvider } from '../src/context.js'
 import { metaFor, shortRelative, VaultRecentPanel } from '../src/panels/recent-panel.js'
-
-function note(path: string, title: string, mtime: number): VaultNote {
-  const basename = path.slice(path.lastIndexOf('/') + 1, -3)
-  return {
-    path,
-    slug: path.slice(0, -3),
-    basename,
-    title,
-    frontmatter: {},
-    body: '',
-    headings: [],
-    links: [],
-    tags: [],
-    mtime,
-  }
-}
-
-function buildIndex(notes: readonly VaultNote[]): VaultIndex {
-  return {
-    notes,
-    byPath: new Map(notes.map((n) => [n.path, n])),
-    bySlug: new Map(notes.map((n) => [n.slug, n])),
-    backlinks: new Map(),
-    tags: new Map(),
-    tree: { name: '', path: '', kind: 'folder', children: [] },
-    bookmarks: [],
-    resolve: () => undefined,
-  }
-}
+import { note, vaultIndex } from './support/vault.js'
 
 describe('VaultRecentPanel', () => {
   beforeEach(() => {
@@ -53,10 +24,18 @@ describe('VaultRecentPanel', () => {
     // OTHER side of a calendar-day boundary. A `now - at < 24h` bucketing rule would wrongly call
     // this "Today"; a calendar-day rule must not.
     setSystemTime(new Date(2024, 0, 15, 1, 0, 0))
-    const yesterdayLate = note('a.md', 'Yesterday Late', new Date(2024, 0, 14, 23, 0, 0).getTime())
-    const todayEarly = note('b.md', 'Today Early', new Date(2024, 0, 15, 0, 30, 0).getTime())
+    const yesterdayLate = note({
+      path: 'a.md',
+      title: 'Yesterday Late',
+      mtime: new Date(2024, 0, 14, 23, 0, 0).getTime(),
+    })
+    const todayEarly = note({
+      path: 'b.md',
+      title: 'Today Early',
+      mtime: new Date(2024, 0, 15, 0, 30, 0).getTime(),
+    })
 
-    const index = buildIndex([yesterdayLate, todayEarly])
+    const index = vaultIndex([yesterdayLate, todayEarly])
     render(
       <VaultProvider index={index}>
         <VaultRecentPanel />
@@ -77,10 +56,14 @@ describe('VaultRecentPanel', () => {
 
   test('drops a note with a non-finite mtime instead of rendering an invalid date', () => {
     setSystemTime(new Date(2024, 0, 15, 12, 0, 0))
-    const stale = note('c.md', 'Stale Bundle Note', Number.NaN)
-    const fresh = note('d.md', 'Fresh Note', new Date(2024, 0, 15, 11, 0, 0).getTime())
+    const stale = note({ path: 'c.md', title: 'Stale Bundle Note', mtime: Number.NaN })
+    const fresh = note({
+      path: 'd.md',
+      title: 'Fresh Note',
+      mtime: new Date(2024, 0, 15, 11, 0, 0).getTime(),
+    })
 
-    const index = buildIndex([stale, fresh])
+    const index = vaultIndex([stale, fresh])
     render(
       <VaultProvider index={index}>
         <VaultRecentPanel />

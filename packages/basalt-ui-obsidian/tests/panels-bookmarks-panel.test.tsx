@@ -11,35 +11,10 @@ import { BookmarkToggle } from '../src/panels/bookmark-toggle.js'
 import { VaultBookmarksPanel } from '../src/panels/bookmarks-panel.js'
 import { localBookmarkStore } from '../src/panels/use-bookmarks.js'
 import type { BookmarkStore } from '../src/panels/use-bookmarks.js'
+import { note, vaultIndex } from './support/vault.js'
 
-function note(path: string, title: string): VaultNote {
-  const basename = path.slice(path.lastIndexOf('/') + 1, -3)
-  return {
-    path,
-    slug: path.slice(0, -3),
-    basename,
-    title,
-    frontmatter: {},
-    body: '',
-    headings: [],
-    links: [],
-    tags: [],
-    mtime: 0,
-  }
-}
-
-function buildIndex(notes: readonly VaultNote[], bookmarks: readonly VaultBookmark[]): VaultIndex {
-  return {
-    notes,
-    byPath: new Map(notes.map((n) => [n.path, n])),
-    bySlug: new Map(notes.map((n) => [n.slug, n])),
-    backlinks: new Map(),
-    tags: new Map(),
-    tree: { name: '', path: '', kind: 'folder', children: [] },
-    bookmarks,
-    resolve: () => undefined,
-  }
-}
+const buildIndex = (notes: readonly VaultNote[], bookmarks: readonly VaultBookmark[]) =>
+  vaultIndex(notes, { bookmarks })
 
 function renderPanel(index: VaultIndex) {
   return render(

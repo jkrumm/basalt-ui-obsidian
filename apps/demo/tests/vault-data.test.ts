@@ -13,6 +13,11 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { vaultData } from '../vite-plugins/vault-data'
 
+// Inside a git hook, GIT_DIR and friends point every git call here at the real repository.
+for (const key of Object.keys(process.env)) {
+  if (key.startsWith('GIT_')) delete process.env[key]
+}
+
 const root = mkdtempSync(join(tmpdir(), 'vault-data-'))
 afterAll(() => rmSync(root, { recursive: true, force: true }))
 

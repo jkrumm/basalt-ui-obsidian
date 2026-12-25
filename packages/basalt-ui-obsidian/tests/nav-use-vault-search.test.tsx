@@ -23,21 +23,9 @@ import {
   useVaultSearch,
 } from '../src/nav/use-vault-search.js'
 import type { VaultSearchHit } from '../src/nav/use-vault-search.js'
+import { note as baseNote, vaultIndex } from './support/vault.js'
 
-function note(path: string, title: string, body = ''): VaultNote {
-  const basename = path.slice(path.lastIndexOf('/') + 1, -3)
-  return {
-    path,
-    slug: path.slice(0, -3),
-    basename,
-    title,
-    frontmatter: {},
-    body,
-    headings: [],
-    links: [],
-    tags: [],
-  }
-}
+const note = (path: string, title: string, body = ''): VaultNote => baseNote({ path, title, body })
 
 const NOTES = [
   note(
@@ -48,36 +36,19 @@ const NOTES = [
   note('Areas/Gaming/Wild Rift.md', 'Wild Rift', 'A mobile MOBA by Riot Games.'),
 ]
 
-function buildIndex(notes: readonly VaultNote[]): VaultIndex {
-  return {
-    notes,
-    byPath: new Map(notes.map((n) => [n.path, n])),
-    bySlug: new Map(notes.map((n) => [n.slug, n])),
-    backlinks: new Map(),
-    tags: new Map(),
-    tree: { name: '', path: '', kind: 'folder', children: [] },
-    resolve: () => undefined,
-  }
-}
-
-/** Same as `buildIndex`, but `notes` counts every read — a direct proxy for build-call count. */
+/** An index whose `notes` counts every read — a direct proxy for build-call count. */
 function buildCountingIndex(notes: readonly VaultNote[]): {
   index: VaultIndex
   readCount: () => number
 } {
   let reads = 0
-  const index: VaultIndex = {
-    get notes() {
+  const index = vaultIndex(notes)
+  Object.defineProperty(index, 'notes', {
+    get: () => {
       reads += 1
       return notes
     },
-    byPath: new Map(notes.map((n) => [n.path, n])),
-    bySlug: new Map(notes.map((n) => [n.slug, n])),
-    backlinks: new Map(),
-    tags: new Map(),
-    tree: { name: '', path: '', kind: 'folder', children: [] },
-    resolve: () => undefined,
-  }
+  })
   return { index, readCount: () => reads }
 }
 
@@ -89,7 +60,7 @@ function wrapper(index: VaultIndex) {
 
 describe('useVaultSearch', () => {
   test('a query returns the expected note', async () => {
-    const index = buildIndex(NOTES)
+    const index = vaultIndex(NOTES)
     const { result } = renderHook(() => useVaultSearch({ debounceMs: 0 }), {
       wrapper: wrapper(index),
     })
@@ -109,7 +80,7 @@ describe('useVaultSearch', () => {
       note('a.md', 'Zenith', 'zenith zenith zenith zenith zenith'),
       note('b.md', 'Filler One', `${filler} zenith ${filler}`),
     ]
-    const index = buildIndex(notes)
+    const index = vaultIndex(notes)
     const { result } = renderHook(() => useVaultSearch({ debounceMs: 0 }), {
       wrapper: wrapper(index),
     })
@@ -124,7 +95,7 @@ describe('useVaultSearch', () => {
     const notes = [
       note('de.md', 'Ernährungsplan', 'Ernährung im Alltag: viel Gemüse und wenig Zucker.'),
     ]
-    const index = buildIndex(notes)
+    const index = vaultIndex(notes)
     const { result } = renderHook(() => useVaultSearch({ debounceMs: 0 }), {
       wrapper: wrapper(index),
     })
@@ -143,7 +114,7 @@ describe('useVaultSearch', () => {
         '# Dr. Mundo\n\n> [!tip] The jungle version is fine\n> It works well.',
       ),
     ]
-    const index = buildIndex(notes)
+    const index = vaultIndex(notes)
     const { result } = renderHook(() => useVaultSearch({ debounceMs: 0 }), {
       wrapper: wrapper(index),
     })
@@ -158,7 +129,7 @@ describe('useVaultSearch', () => {
   })
 
   test('an empty query returns no hits', () => {
-    const index = buildIndex(NOTES)
+    const index = vaultIndex(NOTES)
     const { result } = renderHook(() => useVaultSearch({ debounceMs: 0 }), {
       wrapper: wrapper(index),
     })
@@ -220,7 +191,7 @@ describe('useVaultSearch', () => {
   })
 
   test('searchVaultIndex ranks without React state and returns nothing for a blank query', () => {
-    const index = buildIndex(NOTES)
+    const index = vaultIndex(NOTES)
     const miniSearch = buildSearchIndex(index)
 
     expect(searchVaultIndex(miniSearch, index, '   ')).toEqual([])
@@ -240,7 +211,7 @@ describe('folderPath', () => {
 
 describe('search hit terms', () => {
   test('name the typo-matched word whole and leave a prefix-matched one to the query', () => {
-    const index = buildIndex([note('a.md', 'Ernährung', 'Ein Portfolio.')])
+    const index = vaultIndex([note('a.md', 'Ernährung', 'Ein Portfolio.')])
     const ms = buildSearchIndex(index)
 
     const [typo] = searchVaultIndex(ms, index, 'ernahrumg e port')

@@ -137,7 +137,7 @@ fi
 gh auth status >/dev/null 2>&1 || die "gh is not authenticated"
 before=$(registry_version "$name") || die "cannot read the registry"
 # Without the name on npm there is no trusted publisher, and a tag would be cut that nothing can publish.
-[ -n "$before" ] || die "$name is not on npm yet: run scripts/npm-bootstrap.sh $name first (docs/release.md)"
+[ -n "$before" ] || die "$name is not on npm yet: set the name up first (docs/release.md, A new package name)"
 # release.yml refuses a commit the check workflow has not passed, and that refusal is a red run on the commit: ask before dispatching.
 if [ "$resume" = 0 ]; then
   green=$(gh run list --repo "$REPO" --workflow check.yml --commit "$sha" --event push \

@@ -2,13 +2,13 @@
  * `bun test` preload — registered via `[test].preload` in bunfig.toml. Runs once per process,
  * before any test file, so React 19 + Testing Library have a real DOM.
  *
- * Trimmed from basalt-ui's equivalent (`basalt-ui/tests/setup/dom.ts`) to the five pieces this
+ * Trimmed from basalt-ui's equivalent (`basalt-ui/tests/setup/dom.ts`) to the pieces this
  * repo actually needs; the stream/abort restoration there exists for its streaming-agent tests and
  * has no consumer here.
  *
  * 1. `GlobalRegistrator.register()` installs `window`/`document` as globals.
- * 2. happy-dom ships no `ResizeObserver`, `matchMedia`, or `document.fonts`, all of which basalt-ui's
- *    shell and Base UI touch on mount. Shimmed, guarded on `typeof` so a future happy-dom wins over the shim.
+ * 2. `installDomShims()` from `basalt-ui/testing` adds the browser APIs happy-dom lacks. It leaves out
+ *    `document.fonts`, which basalt-ui's shell touches on mount: shimmed below, guarded on `typeof`.
  * 3. happy-dom's `document.compatMode` reads quirks mode (`BackCompat`) with no doctype, and temml
  *    refuses to render MathML in it. A real page has a doctype, so the test document claims standards mode.
  * 4. happy-dom's MathML elements have no `style`, which temml writes to; browsers' `MathMLElement` has one.
@@ -21,34 +21,13 @@
  */
 import { afterEach } from 'bun:test'
 import { GlobalRegistrator } from '@happy-dom/global-registrator'
+import { installDomShims } from 'basalt-ui/testing'
 
 GlobalRegistrator.register()
-
-if (typeof window.ResizeObserver === 'undefined') {
-  class ResizeObserverShim {
-    observe(): void {}
-    unobserve(): void {}
-    disconnect(): void {}
-  }
-  window.ResizeObserver = ResizeObserverShim as unknown as typeof ResizeObserver
-}
-
-if (typeof window.matchMedia === 'undefined') {
-  window.matchMedia = (query: string): MediaQueryList =>
-    ({
-      matches: false,
-      media: query,
-      onchange: null,
-      addListener: () => {},
-      removeListener: () => {},
-      addEventListener: () => {},
-      removeEventListener: () => {},
-      dispatchEvent: () => false,
-    }) as MediaQueryList
-}
+installDomShims()
 
 if (typeof document.fonts === 'undefined') {
-  // `Document.fonts` is readonly, so it cannot be restored by assignment the way `matchMedia` can.
+  // `Document.fonts` is readonly, so it is defined, not assigned.
   Object.defineProperty(document, 'fonts', {
     configurable: true,
     value: { addEventListener: () => {}, removeEventListener: () => {} },

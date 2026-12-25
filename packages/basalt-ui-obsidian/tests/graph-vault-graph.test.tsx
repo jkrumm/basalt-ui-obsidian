@@ -145,12 +145,30 @@ describe('VaultGraph', () => {
       expect(onOpen).not.toHaveBeenCalled()
     })
 
-    test('with draggable off, a press on a note that travels 20 px pans and does not open it', () => {
+    test('with draggable off, a drag from a note pans the picture', () => {
       const { onOpen, press, at } = setup({ draggable: false })
+      press(at, at)
+      const first = onOpen.mock.calls[0]?.[0]
+      // A second note, B: the first place on the grid that opens a different one.
+      let b: { x: number; y: number } | undefined
+      for (let x = 0; x <= 400 && b === undefined; x += 4) {
+        for (let y = 0; y <= 300 && b === undefined; y += 4) {
+          onOpen.mockClear()
+          press({ x, y }, { x, y })
+          const path = onOpen.mock.calls[0]?.[0]
+          if (path !== undefined && path !== first) b = { x, y }
+        }
+      }
+      if (b === undefined) throw new Error('no second note on the canvas')
+      const second = onOpen.mock.calls[0]?.[0]
 
-      press(at, { x: at.x + 20, y: at.y })
-
+      onOpen.mockClear()
+      press(at, { x: at.x + 100, y: at.y })
       expect(onOpen).not.toHaveBeenCalled()
+
+      // B moves only on a pan: it is now 100 px to the right.
+      press({ x: b.x + 100, y: b.y }, { x: b.x + 100, y: b.y })
+      expect(onOpen.mock.calls).toEqual([[second!]])
     })
   })
 

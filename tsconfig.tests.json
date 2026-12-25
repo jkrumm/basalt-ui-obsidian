@@ -1,0 +1,17 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["bun", "vite/client"],
+    "jsx": "react-jsx",
+    "allowImportingTsExtensions": true
+  },
+  "include": [
+    "tests",
+    "scripts",
+    "apps/demo/scripts",
+    "apps/demo/tests",
+    "packages/basalt-ui-obsidian/tests"
+  ],
+  "exclude": ["packages/basalt-ui-obsidian/tests/parity/vault"]
+}

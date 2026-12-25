@@ -3,21 +3,7 @@ import { render, screen } from '@testing-library/react'
 import type { VaultIndex, VaultLink, VaultNote } from '../src/core/index.js'
 import { VaultProvider } from '../src/context.js'
 import { Backlinks } from '../src/nav/backlinks.js'
-
-function note(path: string, title?: string, body = ''): VaultNote {
-  const basename = path.slice(path.lastIndexOf('/') + 1, -3)
-  return {
-    path,
-    slug: path.slice(0, -3),
-    basename,
-    title: title ?? basename,
-    frontmatter: {},
-    body,
-    headings: [],
-    links: [],
-    tags: [],
-  }
-}
+import { note, vaultIndex } from './support/vault.js'
 
 function link(target: string, resolvedPath: string, alias?: string): VaultLink {
   return {
@@ -33,17 +19,8 @@ const TARGET = note('wiki/health/peptides/index.md', 'Peptides')
 const SOURCE_A = note('wiki/health/index.md', 'Health')
 const SOURCE_B = note('Areas/Training.md', 'Training')
 
-function buildIndex(notes: readonly VaultNote[], backlinks: VaultIndex['backlinks']): VaultIndex {
-  return {
-    notes,
-    byPath: new Map(notes.map((n) => [n.path, n])),
-    bySlug: new Map(notes.map((n) => [n.slug, n])),
-    backlinks,
-    tags: new Map(),
-    tree: { name: '', path: '', kind: 'folder', children: [] },
-    resolve: () => undefined,
-  }
-}
+const buildIndex = (notes: readonly VaultNote[], backlinks: VaultIndex['backlinks']) =>
+  vaultIndex(notes, { backlinks })
 
 function renderBacklinks(backlinks: VaultIndex['backlinks']) {
   const index = buildIndex([TARGET, SOURCE_A, SOURCE_B], backlinks)
@@ -82,11 +59,11 @@ describe('Backlinks', () => {
 
   test("shows the surrounding sentence from the SOURCE note's own body, not the target's title", () => {
     const sourceLink = link('peptides/index', TARGET.path)
-    const source: VaultNote = note(
-      SOURCE_A.path,
-      'Health',
-      'Some unrelated opening sentence. See [[peptides/index]] for supplement notes. A trailing sentence.',
-    )
+    const source: VaultNote = note({
+      path: SOURCE_A.path,
+      title: 'Health',
+      body: 'Some unrelated opening sentence. See [[peptides/index]] for supplement notes. A trailing sentence.',
+    })
     const index = buildIndex(
       [TARGET, source],
       new Map([[TARGET.path, [{ from: source.path, link: sourceLink }]]]),

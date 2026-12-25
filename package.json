@@ -14,7 +14,7 @@
     "format": "bun run fmt",
     "lint": "basalt-ui lint",
     "lint:basalt": "bun lint --no-script . && basalt-ui lint && basalt-ui doctor && basalt-ui sync --check",
-    "typecheck": "bun --filter '*' typecheck",
+    "typecheck": "bun --filter '*' typecheck && bun check --no-script -p tsconfig.tests.json",
     "test": "bun test",
     "build": "bun --filter basalt-ui-obsidian build",
     "pre": "bun run fmt:check && bun run lint:basalt && bun run typecheck && bun run test",
@@ -27,6 +27,7 @@
     "@shadcn/lint": "0.2.5",
     "@testing-library/dom": "10.4.2",
     "@testing-library/react": "16.3.3",
+    "@types/bun": "1.4.5",
     "basalt-config": "^2.0.0",
     "basalt-ui": "3.59.0",
     "changie": "1.26.0",
@@ -35,7 +36,8 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "tsup": "9.0.0",
-    "typescript": "7.0.2"
+    "typescript": "7.0.2",
+    "vite": "8.4.2"
   },
   "overrides": {
     "cross-spawn": "^7.1.1",

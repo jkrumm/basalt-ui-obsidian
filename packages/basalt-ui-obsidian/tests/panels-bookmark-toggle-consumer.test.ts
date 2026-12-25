@@ -52,8 +52,9 @@ async function emittedCss(): Promise<string> {
     const outputs = Array.isArray(output) ? output : [output]
     return outputs
       .flatMap((o) => ('output' in o ? o.output : []))
-      .filter((chunk) => chunk.type === 'asset' && chunk.fileName.endsWith('.css'))
-      .map((asset) => String(asset.source))
+      .flatMap((chunk) =>
+        chunk.type === 'asset' && chunk.fileName.endsWith('.css') ? [String(chunk.source)] : [],
+      )
       .join('\n')
   } finally {
     await rm(app, { recursive: true, force: true })

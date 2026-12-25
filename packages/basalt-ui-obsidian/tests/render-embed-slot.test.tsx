@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { VaultProvider } from '../src/context.js'
-import type { VaultProviderProps } from '../src/context.js'
+import type { VaultEmbed, VaultProviderProps } from '../src/context.js'
 import { readVault } from '../src/core/index.js'
 import { Markdown } from 'basalt-ui/content'
 
@@ -113,7 +113,7 @@ describe('a plain link to an attachment', () => {
 
 describe('renderEmbed', () => {
   test('is called with the target, the resolved path and the note, and what it returns is drawn', () => {
-    const renderEmbed = mock(() => <svg data-testid="drawn" />)
+    const renderEmbed = mock((_embed: VaultEmbed) => <svg data-testid="drawn" />)
     const container = draw('Notes/a.md', { renderEmbed })
 
     expect(renderEmbed).toHaveBeenCalledTimes(1)
@@ -126,7 +126,7 @@ describe('renderEmbed', () => {
   })
 
   test('gets the size and the anchor when the embed writes them', () => {
-    const renderEmbed = mock(() => null)
+    const renderEmbed = mock((_embed: VaultEmbed) => null)
     draw('Notes/sized.md', { renderEmbed })
 
     expect(renderEmbed.mock.calls.map(([embed]) => embed)).toEqual([
@@ -146,7 +146,7 @@ describe('renderEmbed', () => {
   })
 
   test('inside a link preview (NoEmbeds) the viewer is not called and the chip is drawn', () => {
-    const renderEmbed = mock(() => <svg data-testid="drawn" />)
+    const renderEmbed = mock((_embed: VaultEmbed) => <svg data-testid="drawn" />)
     const { container } = render(
       <VaultProvider index={index} renderEmbed={renderEmbed}>
         <NoEmbeds>
@@ -177,7 +177,7 @@ describe('renderEmbed', () => {
   })
 
   test('an image embed stays on resolveEmbed and an embed of nothing stays text', () => {
-    const renderEmbed = mock(() => null)
+    const renderEmbed = mock((_embed: VaultEmbed) => null)
     const image = draw('Notes/image.md', { renderEmbed, resolveEmbed: (t) => `/files/${t}` })
     expect(image.querySelector('img')?.getAttribute('src')).toBe('/files/photo.png')
     draw('Notes/dead.md', { renderEmbed })

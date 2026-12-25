@@ -2,12 +2,12 @@ import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { render, renderHook, screen, waitFor, within } from '@testing-library/react'
 import { Markdown } from 'basalt-ui/content'
 import type { ReactNode } from 'react'
-import type { VaultIndex, VaultNote } from '../src/core/index.js'
 
 import { VaultProvider } from '../src/context.js'
 import { useObsidianMarkdown } from '../src/render/use-obsidian-markdown.js'
+import { note, vaultIndex } from './support/vault.js'
 
-const SKIN_NOTE: VaultNote = {
+const SKIN_NOTE = note({
   path: 'Ernährungsplan.md',
   slug: 'Ernährungsplan',
   basename: 'Ernährungsplan',
@@ -17,28 +17,15 @@ const SKIN_NOTE: VaultNote = {
   headings: [{ depth: 2, text: 'Hinweise für klare Haut', slug: 'hinweise-fuer-klare-haut' }],
   links: [],
   tags: [],
-}
-
-function makeIndex(): VaultIndex {
-  return {
-    notes: [SKIN_NOTE],
-    byPath: new Map([[SKIN_NOTE.path, SKIN_NOTE]]),
-    bySlug: new Map([[SKIN_NOTE.slug, SKIN_NOTE]]),
-    backlinks: new Map(),
-    tags: new Map(),
-    tree: { name: '', path: '', kind: 'folder', children: [] },
-    bookmarks: [],
-    attachments: [],
-    resolve: (target) => (target === 'Ernährungsplan' ? SKIN_NOTE : undefined),
-    resolveFile: () => undefined,
-  }
-}
+})
 
 // Built once at module scope, not per render — `VaultProvider` memoizes its context value on
 // `[index, hrefFor, renderLink]`, so a `Wrapper` that rebuilt the index on every render would make
 // `resolveWikilink` (and everything downstream of it) unstable for reasons that have nothing to do
 // with `useObsidianMarkdown` itself.
-const INDEX = makeIndex()
+const INDEX = vaultIndex([SKIN_NOTE], {
+  resolve: (target) => (target === 'Ernährungsplan' ? SKIN_NOTE : undefined),
+})
 
 function Wrapper({ children }: { readonly children: ReactNode }) {
   return <VaultProvider index={INDEX}>{children}</VaultProvider>

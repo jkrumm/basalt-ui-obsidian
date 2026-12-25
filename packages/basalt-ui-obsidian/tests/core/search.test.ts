@@ -10,38 +10,18 @@ import { foldDiacritics } from '../../src/core/search/fold-diacritics.js'
 import { highlightSegments } from '../../src/core/search/highlight.js'
 import { buildSnippet } from '../../src/core/search/snippet.js'
 import { stripMarkdownToText } from '../../src/core/search/strip-markdown.js'
-import type { VaultIndex, VaultNote } from '../../src/core/types.js'
+import type { VaultNote } from '../../src/core/types.js'
 import { readVault } from '../../src/core/vault-reader.js'
+import { note as baseNote, vaultIndex } from '../support/vault.js'
 
-function note(overrides: Partial<VaultNote> = {}): VaultNote {
-  return {
-    path: 'a.md',
-    slug: 'a',
-    basename: 'a',
+const note = (fields: Partial<VaultNote> = {}): VaultNote =>
+  baseNote({
     title: 'Note A',
     frontmatter: { description: 'A description' },
     body: 'Body text about **peptides** and [[Other Note]].',
-    headings: [],
-    links: [],
     tags: ['health'],
-    mtime: 0,
-    ...overrides,
-  }
-}
-
-function indexOf(notes: readonly VaultNote[]): VaultIndex {
-  const byPath = new Map(notes.map((n) => [n.path, n]))
-  return {
-    notes,
-    byPath,
-    bySlug: new Map(notes.map((n) => [n.slug, n])),
-    backlinks: new Map(),
-    tags: new Map(),
-    bookmarks: [],
-    tree: { name: '', path: '', kind: 'folder', children: [] },
-    resolve: () => undefined,
-  }
-}
+    ...fields,
+  })
 
 describe('stripMarkdownToText', () => {
   test('strips headings, emphasis, and code markers', () => {
@@ -138,7 +118,7 @@ describe('highlightSegments', () => {
   })
 
   test('marks the word a typo matched, from the terms of the search result', () => {
-    const ms = buildSearchIndex(indexOf([note({ title: 'Ernährung im Alltag' })]))
+    const ms = buildSearchIndex(vaultIndex([note({ title: 'Ernährung im Alltag' })]))
     const [result] = ms.search('ernahrumg')
 
     expect(marked('Ernährung im Alltag', 'ernahrumg', result?.terms)).toEqual(['Ernährung'])
@@ -202,7 +182,7 @@ describe('buildSnippet', () => {
 
 describe('buildSearchIndex / serializeSearchIndex / loadSearchIndex', () => {
   test('a built index finds a note by title, tag, and body text', () => {
-    const index = indexOf([note()])
+    const index = vaultIndex([note()])
     const ms = buildSearchIndex(index)
 
     expect(ms.search('peptides')).not.toHaveLength(0)
@@ -211,7 +191,7 @@ describe('buildSearchIndex / serializeSearchIndex / loadSearchIndex', () => {
   })
 
   test('search results carry the stored fields', () => {
-    const index = indexOf([note()])
+    const index = vaultIndex([note()])
     const ms = buildSearchIndex(index)
     const [result] = ms.search('peptides')
     expect(result?.['path']).toBe('a.md')
@@ -220,7 +200,7 @@ describe('buildSearchIndex / serializeSearchIndex / loadSearchIndex', () => {
   })
 
   test('serialize -> load round trips to an equivalent, searchable index', () => {
-    const index = indexOf([note()])
+    const index = vaultIndex([note()])
     const ms = buildSearchIndex(index)
     const reloaded = loadSearchIndex(serializeSearchIndex(ms))
 
@@ -228,7 +208,7 @@ describe('buildSearchIndex / serializeSearchIndex / loadSearchIndex', () => {
   })
 
   test('an unaccented query finds a note only reachable by its accented text', () => {
-    const index = indexOf([
+    const index = vaultIndex([
       note({ path: 'de.md', slug: 'de', title: 'Ernährungsplan', body: 'Ernährung im Alltag.' }),
     ])
     const ms = buildSearchIndex(index)
@@ -239,7 +219,7 @@ describe('buildSearchIndex / serializeSearchIndex / loadSearchIndex', () => {
 
   test('a truncated word and a typo in a long word find their note', () => {
     const ms = loadSearchIndex(
-      serializeSearchIndex(buildSearchIndex(indexOf([note({ title: 'Sourdough' })]))),
+      serializeSearchIndex(buildSearchIndex(vaultIndex([note({ title: 'Sourdough' })]))),
     )
 
     expect(ms.search('sourdou')).toHaveLength(1)
@@ -249,7 +229,7 @@ describe('buildSearchIndex / serializeSearchIndex / loadSearchIndex', () => {
 
   test('a two-word query returns only notes holding both', () => {
     const ms = buildSearchIndex(
-      indexOf([
+      vaultIndex([
         note({ path: 'both.md', body: 'compost and tomatoes' }),
         note({ path: 'one.md', body: 'compost alone' }),
         note({ path: 'other.md', body: 'tomatoes alone' }),
@@ -261,7 +241,7 @@ describe('buildSearchIndex / serializeSearchIndex / loadSearchIndex', () => {
 
   test('a title hit ranks ahead of a body hit', () => {
     const ms = buildSearchIndex(
-      indexOf([
+      vaultIndex([
         note({ path: 'body.md', title: 'Notes', body: 'compost compost compost' }),
         note({ path: 'title.md', title: 'Compost', body: 'Turn it weekly.' }),
       ]),
@@ -271,7 +251,7 @@ describe('buildSearchIndex / serializeSearchIndex / loadSearchIndex', () => {
   })
 
   test('the diacritic fold survives a serialize -> load round trip', () => {
-    const index = indexOf([
+    const index = vaultIndex([
       note({ path: 'de.md', slug: 'de', title: 'Ernährungsplan', body: 'Ernährung im Alltag.' }),
     ])
     const ms = buildSearchIndex(index)

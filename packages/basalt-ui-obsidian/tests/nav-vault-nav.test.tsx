@@ -1,9 +1,7 @@
 /**
  * VaultNav over basalt-ui's `Tree`: what this package adds (folder notes, hrefs, derived selection,
  * the persisted expanded set, counts, icons) and the keys the Issue relies on. `Tree`'s own
- * keyboard and ARIA behaviour is basalt-ui's to test. The fixture rebuilds a MINIMAL version of
- * `buildTree` from `src/core/tree.ts`, which the core barrel does not export; the real one is
- * covered by `tests/core/tree.test.ts`.
+ * keyboard and ARIA behaviour is basalt-ui's to test. The fixture index is built with the real `buildTree`.
  *
  * The tree is windowed: `tests/setup/dom.ts` gives its scroller a height so rows are drawn.
  */
@@ -11,86 +9,10 @@ import { beforeEach, describe, expect, test } from 'bun:test'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { ComponentProps, ReactNode } from 'react'
 import type { VaultHrefResolver } from '../src/context.js'
-import type { VaultIndex, VaultNote, VaultTreeNode } from '../src/core/index.js'
+import type { VaultIndex } from '../src/core/index.js'
 import { VaultProvider } from '../src/context.js'
 import { VaultNav } from '../src/nav/vault-nav.js'
-
-function note(path: string, title?: string): VaultNote {
-  const basename = path.slice(path.lastIndexOf('/') + 1, -3)
-  return {
-    path,
-    slug: path.slice(0, -3),
-    basename,
-    title: title ?? basename,
-    frontmatter: {},
-    body: '',
-    headings: [],
-    links: [],
-    tags: [],
-  }
-}
-
-type MutableFolder = {
-  name: string
-  path: string
-  folders: Map<string, MutableFolder>
-  notes: VaultNote[]
-}
-
-function buildTree(notes: readonly VaultNote[]): VaultTreeNode {
-  const createFolder = (name: string, path: string): MutableFolder => ({
-    name,
-    path,
-    folders: new Map(),
-    notes: [],
-  })
-  const root = createFolder('', '')
-
-  for (const n of notes) {
-    const dirSegments = n.path.split('/').slice(0, -1)
-    let current = root
-    let currentPath = ''
-    for (const segment of dirSegments) {
-      currentPath = currentPath === '' ? segment : `${currentPath}/${segment}`
-      let next = current.folders.get(segment)
-      if (next === undefined) {
-        next = createFolder(segment, currentPath)
-        current.folders.set(segment, next)
-      }
-      current = next
-    }
-    current.notes.push(n)
-  }
-
-  const toNode = (folder: MutableFolder): VaultTreeNode => ({
-    name: folder.name,
-    path: folder.path,
-    kind: 'folder',
-    children: [
-      ...[...folder.folders.values()].map(toNode),
-      ...folder.notes.map((n): VaultTreeNode => ({
-        name: n.basename,
-        path: n.path,
-        kind: 'note',
-        note: n,
-      })),
-    ],
-  })
-
-  return toNode(root)
-}
-
-function buildIndex(notes: readonly VaultNote[]): VaultIndex {
-  return {
-    notes,
-    byPath: new Map(notes.map((n) => [n.path, n])),
-    bySlug: new Map(notes.map((n) => [n.slug, n])),
-    backlinks: new Map(),
-    tags: new Map(),
-    tree: buildTree(notes),
-    resolve: () => undefined,
-  }
-}
+import { note, vaultIndex } from './support/vault.js'
 
 const NOTES = [
   note('Areas/Gaming/Wild Rift/Wild Rift.md', 'Wild Rift'),
@@ -105,12 +27,7 @@ function buildIconIndex(): VaultIndex {
   const inbox = note('Inbox.md', 'Inbox')
   const engineering = note('Areas/Engineering.md', 'Engineering')
   const notes = [inbox, engineering]
-  return {
-    notes,
-    byPath: new Map(notes.map((n) => [n.path, n])),
-    bySlug: new Map(notes.map((n) => [n.slug, n])),
-    backlinks: new Map(),
-    tags: new Map(),
+  return vaultIndex(notes, {
     tree: {
       name: '',
       path: '',
@@ -128,8 +45,7 @@ function buildIconIndex(): VaultIndex {
         { name: 'Inbox', path: 'Inbox.md', kind: 'note', note: inbox, icon: 'LiInbox' },
       ],
     },
-    resolve: () => undefined,
-  }
+  })
 }
 
 /** The row named `name`. `Tree` names each treeitem by its node. */
@@ -177,7 +93,7 @@ function mount({ hrefFor, renderIcon, index, ...props }: Extra) {
   let navigations = 0
   const view = render(
     <VaultProvider
-      index={index ?? buildIndex(NOTES)}
+      index={index ?? vaultIndex(NOTES)}
       {...(hrefFor !== undefined && { hrefFor })}
       {...(renderIcon !== undefined && { renderIcon })}
     >
@@ -381,7 +297,7 @@ describe('VaultNav', () => {
 
     test('a folder holding only its folder note still reads as a folder', () => {
       const only = note('Solo/Solo.md', 'Solo')
-      mount({ storageKey: 'nav-solo', index: buildIndex([only]) })
+      mount({ storageKey: 'nav-solo', index: vaultIndex([only]) })
 
       expect(row('Solo').getAttribute('aria-expanded')).toBeNull()
       expect(row('Solo').querySelector('path')?.getAttribute('d')).toStartWith('M1.75 4.25')

@@ -5,6 +5,11 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { gitNoteHistory } from '../../src/core/history-git.js'
 
+// Inside a git hook, GIT_DIR and friends point every git call here at the real repository.
+for (const key of Object.keys(process.env)) {
+  if (key.startsWith('GIT_')) delete process.env[key]
+}
+
 // The vault is a subfolder of the repository, as the sample vault is.
 let repo: string
 let vault: string

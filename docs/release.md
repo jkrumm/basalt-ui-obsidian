@@ -53,15 +53,18 @@ publishing until the publisher is replaced.
 
 ## A new package name
 
-npm sets a trusted publisher only on a package that exists. Once per package, a person with the npm account runs, on
-a machine with a browser and npm 11.15 or later:
+npm sets a trusted publisher only on a package that exists (`basalt-ui-obsidian` does). For another name, a person with
+the npm account and npm 11.15 or later does this once:
 
 ```sh
-bash scripts/npm-bootstrap.sh <package>
+npm login --auth-type=web
+npm publish --access public   # in a directory holding only a 0.0.0 placeholder package.json and README
+npm trust github <package> --repo jkrumm/basalt-ui-obsidian --file publish.yml --allow-publish --yes
+npm trust list <package>
+npm logout
 ```
 
-It signs in with a throwaway config, publishes an empty `0.0.0` placeholder, sets the trusted publisher and signs
-out. Release within two days, or npm drops the unused publisher.
+Release within two days, or npm drops the unused publisher.
 
 ## When it fails
 

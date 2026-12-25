@@ -3,37 +3,13 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { useState } from 'react'
 import { EMPTY_TABS, openNote } from '../src/core/tabs.js'
 import type { TabsState } from '../src/core/tabs.js'
-import type { VaultIndex, VaultNote } from '../src/core/index.js'
 import { VaultProvider } from '../src/context.js'
 import { NoteTabs } from '../src/tabs/note-tabs.js'
 import type { TabsStore } from '../src/tabs/use-note-tabs.js'
-
-function note(path: string, title: string): VaultNote {
-  return {
-    path,
-    slug: path.slice(0, -3),
-    basename: path.slice(0, -3),
-    title,
-    frontmatter: {},
-    body: '',
-    headings: [],
-    links: [],
-    tags: [],
-    mtime: 0,
-  }
-}
+import { note, vaultIndex } from './support/vault.js'
 
 const notes = [note('a.md', 'Alpha'), note('b.md', 'Beta')]
-const index: VaultIndex = {
-  notes,
-  byPath: new Map(notes.map((n) => [n.path, n])),
-  bySlug: new Map(notes.map((n) => [n.slug, n])),
-  backlinks: new Map(),
-  tags: new Map(),
-  tree: { name: '', path: '', kind: 'folder', children: [] },
-  bookmarks: [],
-  resolve: () => undefined,
-}
+const index = vaultIndex(notes)
 
 function memoryStore(initial: TabsState): TabsStore {
   let state = initial

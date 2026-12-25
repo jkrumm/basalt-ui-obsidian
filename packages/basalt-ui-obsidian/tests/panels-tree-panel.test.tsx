@@ -4,26 +4,11 @@
  */
 import { describe, expect, test } from 'bun:test'
 import { render, screen } from '@testing-library/react'
-import type { VaultIndex, VaultNote, VaultTreeNode } from '../src/core/index.js'
+import type { VaultIndex, VaultTreeNode } from '../src/core/index.js'
 import { VaultProvider } from '../src/context.js'
 import { countNotes } from '../src/nav/vault-nav.js'
 import { VaultTreePanel } from '../src/panels/tree-panel.js'
-
-function note(path: string, title: string): VaultNote {
-  const basename = path.slice(path.lastIndexOf('/') + 1, -3)
-  return {
-    path,
-    slug: path.slice(0, -3),
-    basename,
-    title,
-    frontmatter: {},
-    body: '',
-    headings: [],
-    links: [],
-    tags: [],
-    mtime: 0,
-  }
-}
+import { note, vaultIndex } from './support/vault.js'
 
 const engineering = note('Areas/Engineering.md', 'Engineering')
 const wildRift = note('Areas/Gaming/Wild Rift/Wild Rift.md', 'Wild Rift')
@@ -70,21 +55,14 @@ const WIKI: VaultTreeNode = { name: 'wiki', path: 'wiki', kind: 'folder', childr
 const notes = [engineering, wildRift, runes, league, inbox]
 
 function buildIndex(): VaultIndex {
-  return {
-    notes,
-    byPath: new Map(notes.map((n) => [n.path, n])),
-    bySlug: new Map(notes.map((n) => [n.slug, n])),
-    backlinks: new Map(),
-    tags: new Map(),
-    bookmarks: [],
+  return vaultIndex(notes, {
     tree: {
       name: '',
       path: '',
       kind: 'folder',
       children: [AREAS, WIKI, { name: 'Inbox', path: 'Inbox.md', kind: 'note', note: inbox }],
     },
-    resolve: () => undefined,
-  }
+  })
 }
 
 describe('VaultTreePanel summary line', () => {

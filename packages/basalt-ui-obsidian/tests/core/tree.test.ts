@@ -2,23 +2,7 @@ import { describe, expect, test } from 'bun:test'
 
 import { parseSortingSpec } from '../../src/core/nav-config.js'
 import { buildTree } from '../../src/core/tree.js'
-import type { VaultNote } from '../../src/core/types.js'
-
-function note(path: string, title?: string): VaultNote {
-  const basename = path.slice(path.lastIndexOf('/') + 1, -3)
-  return {
-    path,
-    slug: path.slice(0, -3),
-    basename,
-    title: title ?? basename,
-    frontmatter: {},
-    body: '',
-    headings: [],
-    links: [],
-    tags: [],
-    mtime: 0,
-  }
-}
+import { note } from '../support/vault.js'
 
 describe('buildTree', () => {
   test('nests notes under their folders', () => {

@@ -8,23 +8,7 @@ import {
   parseSortingSpec,
   readFolderIcons,
 } from '../../src/core/nav-config.js'
-import type { VaultNote } from '../../src/core/types.js'
-
-function note(overrides: Partial<VaultNote> = {}): VaultNote {
-  return {
-    path: 'a.md',
-    slug: 'a',
-    basename: 'a',
-    title: 'A',
-    frontmatter: {},
-    body: '',
-    headings: [],
-    links: [],
-    tags: [],
-    mtime: 0,
-    ...overrides,
-  }
-}
+import { note } from '../support/vault.js'
 
 // The exact block the brain vault's own sortspec.md carries (see the frontmatter's `sorting-spec:
 // |` key) — by the time `parseSortingSpec` sees it, `yaml` has already turned the `|` block scalar
