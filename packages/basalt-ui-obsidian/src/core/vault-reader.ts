@@ -20,6 +20,7 @@ import { join } from 'node:path'
 import { readBookmarks } from './bookmarks.js'
 import { normalizeTags, parseFrontmatter } from './frontmatter.js'
 import { extractHeadings } from './headings.js'
+import type { IgnoreMatcher } from './ignore.js'
 import { createIgnoreMatcher, isHardSkippedDir, readObsidianIgnoreFilters } from './ignore.js'
 import { aliasMapOf, extractFrontmatterLinks, extractLinks, resolveLinkPath } from './links.js'
 import { collectSortingSpecs, readFolderIcons } from './nav-config.js'
@@ -31,7 +32,7 @@ const MD_EXTENSION_LENGTH = '.md'.length
 
 async function collectPaths(
   dir: string,
-  isIgnored: (relPath: string) => boolean,
+  ignore: IgnoreMatcher,
   pruneIgnoredFiles: boolean,
 ): Promise<{ readonly markdown: string[]; readonly attachments: string[] }> {
   const paths: string[] = []
@@ -44,7 +45,7 @@ async function collectPaths(
       const relPath = relDir === '' ? entry.name : `${relDir}/${entry.name}`
 
       if (entry.isDirectory()) {
-        if (isHardSkippedDir(entry.name) || isIgnored(relPath)) continue
+        if (isHardSkippedDir(entry.name) || ignore.folder(relPath)) continue
         await walk(join(absDir, entry.name), relPath)
         continue
       }
@@ -52,13 +53,13 @@ async function collectPaths(
       if (!entry.isFile()) continue
       if (!entry.name.endsWith('.md')) {
         // An attachment is any other file the vault shows: not a dotfile (`.DS_Store`), not ignored.
-        if (!entry.name.startsWith('.') && !isIgnored(relPath)) attachments.push(relPath)
+        if (!entry.name.startsWith('.') && !ignore.file(relPath)) attachments.push(relPath)
         continue
       }
       // `pruneIgnoredFiles` is false only when plugin-config awareness is on — see the module doc.
       // In that mode an individually-ignored FILE is still collected here, and `isIgnored` is
       // re-applied later to decide what actually lands in the public index.
-      if (pruneIgnoredFiles && isIgnored(relPath)) continue
+      if (pruneIgnoredFiles && ignore.file(relPath)) continue
       paths.push(relPath)
     }
   }
@@ -106,14 +107,13 @@ export async function readVault(dir: string, options: ReadVaultOptions = {}): Pr
   const useObsidianIgnoreFilters = options.useObsidianIgnoreFilters ?? true
   const useObsidianPluginConfig = options.useObsidianPluginConfig ?? true
   const obsidianFilters = useObsidianIgnoreFilters ? await readObsidianIgnoreFilters(dir) : []
-  const filters = [...(options.ignore ?? []), ...obsidianFilters]
-  const isIgnored = createIgnoreMatcher(filters)
+  const ignore = createIgnoreMatcher(options.ignore ?? [], obsidianFilters)
   const icons = useObsidianPluginConfig ? await readFolderIcons(dir) : new Map<string, string>()
   const bookmarks = useObsidianPluginConfig ? await readBookmarks(dir) : []
 
   const { markdown: relPaths, attachments } = await collectPaths(
     dir,
-    isIgnored,
+    ignore,
     !useObsidianPluginConfig,
   )
 
@@ -130,7 +130,7 @@ export async function readVault(dir: string, options: ReadVaultOptions = {}): Pr
   // -ignored files (their `sorting-spec` frontmatter is wanted below), so file-level ignores prune
   // here instead, AFTER parsing. With it off, `pruneIgnoredFiles` already did this during the walk,
   // so this filter is a no-op — either way `pending` is exactly the old ignore-filtered set.
-  const pending = allPending.filter((note) => !isIgnored(note.path))
+  const pending = allPending.filter((note) => !ignore.file(note.path))
   const allPaths = pending.map((note) => note.path)
   const aliases = aliasMapOf(pending)
 

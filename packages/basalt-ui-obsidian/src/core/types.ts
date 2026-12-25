@@ -158,8 +158,9 @@ export type VaultIndex = {
 /** Options for {@link readVault}. */
 export type ReadVaultOptions = {
   /**
-   * Additional ignore entries, same shape as Obsidian's `userIgnoreFilters`: a path prefix
-   * ending in `/` ignores a folder, an exact vault-relative path ignores one file.
+   * Additional ignore entries, matched exactly and case-sensitively: a path ending in `/` ignores a
+   * folder, an exact vault-relative path ignores one file. Not Obsidian's `userIgnoreFilters` shape,
+   * which is prefixes and `/regex/` patterns in any case, read from `app.json`.
    */
   readonly ignore?: readonly string[]
   /**

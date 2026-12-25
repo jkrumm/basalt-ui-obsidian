@@ -1,7 +1,7 @@
 /**
  * Ignore-filter logic for the vault walk: the hardcoded skip list (`.git`, `node_modules`,
- * `.obsidian`, any dotted directory) plus the optional Obsidian `userIgnoreFilters` read from
- * `.obsidian/app.json`. Not part of the public surface — consumed by `vault-reader.ts` only.
+ * `.obsidian`, any dotted directory), the public `ignore` option, and Obsidian's `userIgnoreFilters`
+ * read from `.obsidian/app.json`. Not part of the public surface — consumed by `vault-reader.ts` only.
  */
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -14,8 +14,8 @@ export function isHardSkippedDir(name: string): boolean {
 }
 
 /**
- * Reads `<dir>/.obsidian/app.json` and returns its `userIgnoreFilters` array. Missing or
- * malformed input is not an error — it falls back to an empty list.
+ * Reads `<dir>/.obsidian/app.json` and returns its `userIgnoreFilters` array. Missing or malformed
+ * input is not an error — it falls back to an empty list.
  */
 export async function readObsidianIgnoreFilters(dir: string): Promise<readonly string[]> {
   try {
@@ -32,21 +32,65 @@ export async function readObsidianIgnoreFilters(dir: string): Promise<readonly s
   }
 }
 
+/** Whether the walk skips a file, or a folder and everything in it. */
+export type IgnoreMatcher = {
+  /** True when the file at this vault-relative POSIX path (no leading `/`) is ignored. */
+  readonly file: (relPath: string) => boolean
+  /** True when the folder at this path is ignored, so the walk does not descend into it. */
+  readonly folder: (relPath: string) => boolean
+}
+
+type PathTest = (path: string) => boolean
+
+/** A public `ignore` entry: an exact file path, or a folder prefix ending in `/`. Case-sensitive. */
+function publicEntryMatches(entry: string, relPath: string): boolean {
+  if (entry.endsWith('/')) return relPath === entry.slice(0, -1) || relPath.startsWith(entry)
+  return relPath === entry
+}
+
 /**
- * Builds a matcher over a flat list of ignore entries (folder prefixes ending in `/`, or exact
- * file paths). `relPath` is a vault-relative POSIX path with no leading `/`; works for both a
- * directory's own path (to prune the walk early) and a file's path.
+ * One `userIgnoreFilters` entry, read as Obsidian reads it: `/x/` (longer than two characters) is a
+ * case-insensitive regular expression over the path, any other entry a case-insensitive path prefix.
+ * A blank entry matches nothing.
  */
-export function createIgnoreMatcher(filters: readonly string[]): (relPath: string) => boolean {
-  return (relPath: string): boolean => {
-    for (const filter of filters) {
-      if (filter.endsWith('/')) {
-        const prefix = filter.slice(0, -1)
-        if (relPath === prefix || relPath.startsWith(filter)) return true
-      } else if (relPath === filter) {
-        return true
-      }
-    }
-    return false
+function obsidianEntryTests(raw: string): readonly PathTest[] {
+  const entry = raw.trim()
+  if (entry === '') return []
+  if (entry.length > 2 && entry.startsWith('/') && entry.endsWith('/')) {
+    return regexTests(entry.slice(1, -1))
+  }
+  const prefix = entry.toLowerCase()
+  return [(path) => path.toLowerCase().startsWith(prefix)]
+}
+
+function regexTests(source: string): readonly PathTest[] {
+  try {
+    const pattern = new RegExp(source, 'i')
+    return [(path) => pattern.test(path)]
+  } catch (error) {
+    // oxlint-disable-next-line no-console -- a broken pattern is reported here once, then skipped
+    console.warn(
+      `basalt-ui-obsidian: userIgnoreFilters entry /${source}/ is skipped: ${String(error)}`,
+    )
+    return []
+  }
+}
+
+/**
+ * Builds the walk's matcher from the public `ignore` option and Obsidian's `userIgnoreFilters`. A
+ * folder is tested as its path plus `/` against Obsidian's entries, so `Private/` and `Private` both
+ * prune it.
+ */
+export function createIgnoreMatcher(
+  publicEntries: readonly string[],
+  obsidianEntries: readonly string[],
+): IgnoreMatcher {
+  const obsidianTests = obsidianEntries.flatMap(obsidianEntryTests)
+  const matchesObsidian = (path: string): boolean => obsidianTests.some((test) => test(path))
+  const matchesPublic = (relPath: string): boolean =>
+    publicEntries.some((entry) => publicEntryMatches(entry, relPath))
+  return {
+    file: (relPath) => matchesPublic(relPath) || matchesObsidian(relPath),
+    folder: (relPath) => matchesPublic(relPath) || matchesObsidian(`${relPath}/`),
   }
 }
