@@ -263,16 +263,24 @@ describe('VaultNav', () => {
     expect(row('Inbox').textContent).toBe('Inbox')
   })
 
-  test('the active row is scrolled into view', async () => {
+  test('the active row is scrolled into view, and again after a move to another folder', async () => {
     const original = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollIntoView')
     const scrolled: string[] = []
     HTMLElement.prototype.scrollIntoView = function (this: HTMLElement) {
       scrolled.push(this.getAttribute('aria-label') ?? '')
     }
     try {
-      mount({ storageKey: 'nav-scroll', activePath: 'Areas/Reading.md' })
+      const index = vaultIndex(NOTES)
+      const view = mount({ storageKey: 'nav-scroll', activePath: 'Areas/Reading.md', index })
       // A boolean, so a frame that has not drawn the row yet retries instead of failing at once.
       await waitFor(() => expect(scrolled.at(-1) === 'Reading').toBe(true))
+
+      view.rerender(
+        <VaultProvider index={index}>
+          <VaultNav storageKey="nav-scroll" activePath="Areas/Gaming/League.md" />
+        </VaultProvider>,
+      )
+      await waitFor(() => expect(scrolled.at(-1) === 'League of Legends').toBe(true))
     } finally {
       if (original) Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', original)
       else Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView')

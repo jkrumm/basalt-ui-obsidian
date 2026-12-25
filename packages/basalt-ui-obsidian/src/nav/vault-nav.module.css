@@ -1,8 +1,3 @@
-/* The rows are basalt-ui's `Tree`. `.root` only holds a ref, so it takes no box of its own. */
-.root {
-  display: contents;
-}
-
 /* The box of a consumer's Iconize glyph, the size of the tree's own. */
 .rowIcon {
   display: inline-flex;

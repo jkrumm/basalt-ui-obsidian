@@ -13,7 +13,7 @@
  * - **Links.** `Tree` renders through the `LinkComponent` installed on `BasaltProvider`, not
  *   through `VaultProvider`'s `renderLink`: without `BasaltProvider link` a row is a plain anchor.
  */
-import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useMemo } from 'react'
 import { externalHref, inAppHref, persisted, useControl } from 'basalt-ui'
 import type { IconComponent, LinkHref } from 'basalt-ui'
 import { Tree } from 'basalt-ui/ui/tree'
@@ -21,9 +21,6 @@ import type { VaultNote, VaultTreeNode } from '../core/index.js'
 import type { VaultHrefResolver, VaultIconRenderer } from '../context.js'
 import { useVault } from '../context.js'
 import classes from './vault-nav.module.css'
-
-/** How many frames the active row is waited for before the scroll is given up. */
-const SCROLL_FRAMES = 30
 
 export type VaultNavProps = {
   readonly activePath?: string
@@ -217,7 +214,6 @@ export function VaultNav({
   showCounts = false,
 }: VaultNavProps) {
   const { index, hrefFor, renderIcon } = useVault()
-  const rootRef = useRef<HTMLDivElement>(null)
 
   const { items, byId, rowIdByNotePath } = useMemo(
     () => buildNavTree(index.tree.children ?? [], hrefFor),
@@ -248,55 +244,31 @@ export function VaultNav({
   const selectedId = activePath === undefined ? undefined : rowIdByNotePath.get(activePath)
   const selected = useMemo(() => (selectedId === undefined ? [] : [selectedId]), [selectedId])
 
-  // Scroll the active row into view. The windowed list draws its rows some frames after mount, so
-  // the row is looked for frame by frame, a few times. `scrollIntoView` is unavailable in some
-  // test DOMs, hence the guard.
-  useEffect(() => {
-    if (activePath === undefined) return
-    let frame = 0
-    let frames = SCROLL_FRAMES
-    const seek = () => {
-      const row = rootRef.current?.querySelector<HTMLElement>('[data-tree="item"][data-active]')
-      if (row === null || row === undefined) {
-        frames -= 1
-        if (frames > 0) frame = requestAnimationFrame(seek)
-        return
-      }
-      if (typeof row.scrollIntoView !== 'function') return
-      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      row.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' })
-    }
-    frame = requestAnimationFrame(seek)
-    return () => cancelAnimationFrame(frame)
-  }, [activePath, expanded])
-
   return (
-    <div ref={rootRef} className={classes.root}>
-      <Tree
-        label="Vault notes"
-        header={false}
-        {...(className !== undefined && { className })}
-        items={items}
-        itemLabel={(row) => row.label}
-        itemChildren={(row) => row.children}
-        itemHref={(row) => row.href}
-        icon={(row, state) =>
-          consumerIcon(row.icon) ?? (row.folder && !state.folder ? EmptyFolderIcon : undefined)
-        }
-        badge={(row) =>
-          showCounts && row.count !== undefined
-            ? { count: row.count, label: `${row.count} note${row.count === 1 ? '' : 's'}` }
-            : undefined
-        }
-        actions={() => []}
-        expanded={expanded}
-        onExpandedChange={handleExpandedChange}
-        selected={selected}
-        {...(selectedId !== undefined && { active: selectedId })}
-        onActiveChange={(id) => {
-          if (byId.get(id)?.href !== undefined) onNavigate?.()
-        }}
-      />
-    </div>
+    <Tree
+      label="Vault notes"
+      header={false}
+      {...(className !== undefined && { className })}
+      items={items}
+      itemLabel={(row) => row.label}
+      itemChildren={(row) => row.children}
+      itemHref={(row) => row.href}
+      icon={(row, state) =>
+        consumerIcon(row.icon) ?? (row.folder && !state.folder ? EmptyFolderIcon : undefined)
+      }
+      badge={(row) =>
+        showCounts && row.count !== undefined
+          ? { count: row.count, label: `${row.count} note${row.count === 1 ? '' : 's'}` }
+          : undefined
+      }
+      actions={() => []}
+      expanded={expanded}
+      onExpandedChange={handleExpandedChange}
+      selected={selected}
+      {...(selectedId !== undefined && { active: selectedId })}
+      onActiveChange={(id) => {
+        if (byId.get(id)?.href !== undefined) onNavigate?.()
+      }}
+    />
   )
 }
