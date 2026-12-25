@@ -3,8 +3,8 @@
  * a `VaultNote` (frontmatter, headings, links), plus the `byPath`/`bySlug`/`backlinks`/`tags`
  * indexes and the wikilink `resolve` closure built over the finished note list.
  *
- * When `useObsidianPluginConfig` is on (the default), file-level ignore filters (`userIgnoreFilters`
- * exact-path entries, e.g. `sortspec.md`) prune a note from the PUBLIC index (`notes`/`byPath`/link
+ * When `useObsidianPluginConfig` is on (the default), file-level ignore filters (`userIgnoreFilters`,
+ * read as Obsidian reads them, e.g. `sortspec.md`) prune a note from the PUBLIC index (`notes`/`byPath`/link
  * resolution/the tree's own membership) but not from parsing — `sorting-spec` frontmatter is
  * Custom Sort's plugin config, and Obsidian's own ignore filters exist to hide a file from
  * search/graph UI, not to stop its plugins from reading it. So every `.md` file gets parsed
