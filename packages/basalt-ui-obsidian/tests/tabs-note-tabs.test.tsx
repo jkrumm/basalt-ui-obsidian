@@ -78,6 +78,12 @@ describe('NoteTabs', () => {
     expect(labels()).toEqual(['Alpha'])
   })
 
+  test('opening a note the reader was not on keeps a stored tab whose note is gone', () => {
+    const store = restored('gone.md', 'b.md')
+    render(<Reader store={store} start="a.md" />)
+    expect(store.read().tabs.map((tab) => tabPath(tab))).toEqual(['gone.md', 'a.md'])
+  })
+
   test('a note shown before the index lists it gets its tab once it does', () => {
     const store = memoryStore(EMPTY_TABS)
     const reader = (listed: typeof index) => (
