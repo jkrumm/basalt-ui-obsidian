@@ -11,6 +11,7 @@ import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { vaultData } from '../vite-plugins/vault-data'
 
 // Inside a git hook, GIT_DIR and friends point every git call here at the real repository.
@@ -36,7 +37,9 @@ const git = (...args: string[]) =>
     },
   })
 
-async function emittedNotes(vaultDir: string): Promise<{ path: string; mtime: number }[]> {
+type EmittedNote = { path: string; mtime: number; frontmatter: Record<string, unknown> }
+
+async function emittedNotes(vaultDir: string): Promise<EmittedNote[]> {
   const emitted: { fileName: string; source: string }[] = []
   const plugin = vaultData({ vaultDir })
   const generateBundle = plugin.generateBundle as (this: unknown) => Promise<void>
@@ -44,8 +47,10 @@ async function emittedNotes(vaultDir: string): Promise<{ path: string; mtime: nu
     emitFile: (file: { fileName: string; source: string }) => emitted.push(file),
   })
   const vault = emitted.find((file) => file.fileName === 'vault.json')
-  return (JSON.parse(vault?.source ?? '{}') as { notes: { path: string; mtime: number }[] }).notes
+  return (JSON.parse(vault?.source ?? '{}') as { notes: EmittedNote[] }).notes
 }
+
+const SAMPLE_VAULT = fileURLToPath(new URL('../../../sample-vault', import.meta.url))
 
 describe('vaultData', () => {
   test("a vault in a subfolder of a repo takes its notes' commit times from git", async () => {
@@ -76,5 +81,24 @@ describe('vaultData', () => {
     } finally {
       if (saved !== undefined) process.env['VAULT_DIR'] = saved
     }
+  })
+
+  test("the sample vault's notes take the time of their frontmatter date", async () => {
+    const notes = await emittedNotes(SAMPLE_VAULT)
+    expect(notes).toHaveLength(40)
+    for (const note of notes) {
+      expect(note.mtime, note.path).toBe(Date.parse(String(note.frontmatter['date'])))
+    }
+  })
+
+  test('a vault that is not the sample keeps commit times, even with a date in its frontmatter', async () => {
+    mkdirSync(join(root, 'dated'), { recursive: true })
+    writeFileSync(join(root, 'dated', 'dated.md'), '---\ndate: 2019-01-01\n---\n\n# Dated\n')
+    git('add', '-A')
+    git('-c', 'commit.gpgsign=false', 'commit', '-q', '-m', 'dated')
+
+    const notes = await emittedNotes(join(root, 'dated'))
+    expect(notes.map((note) => note.path)).toEqual(['dated.md'])
+    expect(notes[0]?.mtime).toBe(Date.parse(COMMITTED_AT))
   })
 })

@@ -24,6 +24,7 @@
  * refresh" is the right tradeoff for a demo app.
  */
 import { execFile } from 'node:child_process'
+import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import { gitNoteHistory, readVault } from 'basalt-ui-obsidian/core'
@@ -115,6 +116,18 @@ async function gitEditTimes(vaultDir: string): Promise<ReadonlyMap<string, numbe
   return times
 }
 
+/**
+ * A note's `date` frontmatter as epoch ms at UTC midnight of that day, or `undefined` when it has none.
+ * UTC, not local: a build on CI and a build on the mini must write the same `vault.json`.
+ */
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
+function frontmatterDate(frontmatter: Readonly<Record<string, unknown>>): number | undefined {
+  const value = frontmatter['date']
+  if (typeof value !== 'string' || !ISO_DATE.test(value)) return undefined
+  const at = Date.parse(value)
+  return Number.isFinite(at) ? at : undefined
+}
+
 /** `{ [path]: { id, at, subject, text }[] }`, newest first, for the notes with two or more revisions. */
 async function historyJson(vaultDir: string, paths: readonly string[]): Promise<string> {
   const history = gitNoteHistory(vaultDir)
@@ -148,10 +161,16 @@ async function loadVaultData(vaultDir: string, withHistory: boolean): Promise<Va
   // (the tree ships paths and is relinked client-side — see that function's own doc), so this is
   // one pass over one array rather than a rewrite of four aliased views. Nothing else reads
   // `mtime`; the search index doesn't rank on it.
+  //
+  // The sample vault is the one vault whose notes carry their own calendar: its `date` frontmatter
+  // is the editorial clock, and all 40 notes share one commit day, so git would order them alike.
+  // Any other vault (a private one, or a copy of this one elsewhere) keeps the commit times.
+  const isSample = resolve(vaultDir) === SAMPLE_VAULT_DIR
   const bundle = toVaultBundle(index)
   const notes = bundle.notes.map((note) => {
-    const edited = editTimes.get(note.path)
-    return edited === undefined ? note : { ...note, mtime: edited }
+    const at =
+      (isSample ? frontmatterDate(note.frontmatter) : undefined) ?? editTimes.get(note.path)
+    return at === undefined ? note : { ...note, mtime: at }
   })
 
   const assets = new Map([
