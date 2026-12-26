@@ -1,7 +1,9 @@
 title: "Open tabs, graph filters, callouts and saved searches follow the note and the vault"
 kind: chore
 prio: 10
-after: [sw-obs-ui]
+after: [ sw-obs-ui ]
+issue: 11690
+outcome: done
 facts:
   why: |-
     - useNoteTabs writes back the list it has shortened to the notes it knows (packages/basalt-ui-obsidian/src/tabs/use-note-tabs.ts:93). A page that was open before a new note existed deletes that note's tab with its next click; a host that stores tabs on a server loses it on every device.
