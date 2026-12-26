@@ -129,7 +129,8 @@ export function NoteView({
         {header !== undefined && header !== null && header !== false && (
           <div className={classes.header}>{header}</div>
         )}
-        <div className={classes.body}>
+        {/* Keyed by path: another note's body is a new tree, so no callout or fold stays open from this one. */}
+        <div key={note.path} className={classes.body}>
           <EmbedRoot path={note.path}>
             {/* oxlint-disable-next-line basalt/untrusted-markdown -- the body is the owner's own vault text, not model output; the Obsidian markers must survive the sanitizer (trusted tier); no basalt-ui gap */}
             <Markdown {...markdownProps} contentTrust="trusted">

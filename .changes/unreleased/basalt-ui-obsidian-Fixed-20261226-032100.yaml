@@ -1,0 +1,4 @@
+project: basalt-ui-obsidian
+kind: Fixed
+body: 'A folded callout opened in one note stays closed in the next note.'
+time: 2026-12-26T03:21:00.000000+01:00

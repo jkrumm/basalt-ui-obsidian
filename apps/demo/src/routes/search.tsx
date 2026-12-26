@@ -23,7 +23,11 @@ function SearchPage() {
 
   return (
     <Page>
-      <ShippedSearchPanel autoFocus={!compact} {...(q !== undefined && { initialQuery: q })} />
+      <ShippedSearchPanel
+        key={q ?? ''}
+        autoFocus={!compact}
+        {...(q !== undefined && { initialQuery: q })}
+      />
     </Page>
   )
 }
