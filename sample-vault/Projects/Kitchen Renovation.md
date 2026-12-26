@@ -1,6 +1,7 @@
 ---
 description: Swap the worktop, tap and cabinet fronts without touching the layout.
 date: 2026-09-03
+vault-home: true
 tags:
   - home/diy
   - project
