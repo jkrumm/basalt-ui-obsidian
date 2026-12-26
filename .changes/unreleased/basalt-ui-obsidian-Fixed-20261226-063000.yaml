@@ -1,0 +1,4 @@
+project: basalt-ui-obsidian
+kind: Fixed
+body: 'Search no longer indexes the size of a captioned image: ![a cat|300](url) indexes as "a cat", so a search for 300 stops matching the note.'
+time: 2026-12-26T06:30:00.000+01:00
