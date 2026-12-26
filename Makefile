@@ -1,10 +1,12 @@
-.PHONY: help build swap deps stage stage-data build-id up refresh typegen check deploy verify verify-public version release release-dry
+.PHONY: help build build-locked refresh-locked swap deps stage stage-data build-id up refresh typegen check deploy verify verify-public version release release-dry
 .DEFAULT_GOAL := help
 
 DEMO_DIR := apps/demo
 DIST     := $(DEMO_DIR)/dist
 STAGE    := $(DEMO_DIR)/dist.staging
 STAMP    := node_modules/.brain-web-refresh
+# LOCK: build and refresh share $(STAGE), so each runs whole under one lock; a second run waits.
+LOCKED    = sh $(DEMO_DIR)/scripts/with-lock.sh $(STAMP)/lock $(MAKE) --no-print-directory
 # local.mk (untracked) lets a host point VAULT_DIR at its own vault; it comes first so its value wins.
 -include local.mk
 VAULT_DIR ?= $(CURDIR)/sample-vault
@@ -16,6 +18,9 @@ help: ## Show targets
 	@awk 'BEGIN{FS=":.*##"; printf "Targets:\n"} /^[a-zA-Z_-]+:.*##/ {printf "  \033[36m%-10s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 build: ## Build the workspace packages + the demo static site against VAULT_DIR (default: the sample-vault/ in this repo; set VAULT_DIR in an untracked local.mk or on the command line to build your own). Writes dist/build-id.txt, the fingerprint 'verify' asserts against. Builds beside dist/ and swaps it in only on success: a failed build leaves the served site as it was.
+	@$(LOCKED) build-locked
+
+build-locked:
 	@rm -rf $(STAGE)
 	@KEY=$$($(APP_KEY)); \
 	$(MAKE) --no-print-directory stage || { rm -rf $(STAGE); echo "✗ build failed — $(DIST) left as it was" >&2; exit 1; }; \
@@ -145,6 +150,9 @@ version: ## Print the commit sha the served bundle was built from (one line). RE
 	echo "$$SHA"
 
 refresh: ## Renew dist/ only — nothing to restart, since Caddy serves dist/ live. This is what the LaunchAgent calls every 5 minutes when the vault's git HEAD has moved. Rewrites only the vault's files when the app is the one dist/ was built from; anything else is a full build, and it says why.
+	@$(LOCKED) refresh-locked
+
+refresh-locked:
 	@rm -rf $(STAGE)
 	@KEY=$$($(APP_KEY)); \
 	if [ "$$(git rev-parse HEAD)" != "$$(cat $(DIST)/commit.txt 2>/dev/null)" ]; then \
@@ -157,7 +165,7 @@ refresh: ## Renew dist/ only — nothing to restart, since Caddy serves dist/ li
 		echo "  data refresh: only the vault's files changed"; \
 		$(MAKE) --no-print-directory swap KEY="$$KEY"; exit $$?; \
 	fi; \
-	$(MAKE) build
+	$(MAKE) build-locked
 
 # PKG has no default: a release names its package (docs/release.md).
 release-dry: ## Preview the next release of PKG=<package> from origin/master; changes nothing

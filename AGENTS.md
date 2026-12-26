@@ -38,7 +38,7 @@ A user-visible change of the package adds a changie fragment (`bunx changie new 
 printing the URL. This is the deploy mechanism on the mini. There is no container: Caddy's host-less
 `:7733` block (dotfiles `config/Caddyfile`) serves `apps/demo/dist` with `file_server`, reading it off
 disk per request, so a build is live on the next request and nothing restarts. `make refresh` is the
-content-only path — it renews `apps/demo/dist` from `VAULT_DIR` beside the served folder and swaps it in only on success. When `dist/` holds this tree's app (commit and build stamp) `apps/demo/scripts/refresh-data.ts` rewrites only the vault's files, their revisions in `sw.js` and `build-id.txt`; on any doubt it prints the reason and runs the full build. `VAULT_DIR` is what an untracked `local.mk` in the main checkout sets to the private vault (the default is the repo's `sample-vault/`); the `com.jkrumm.brain-web-refresh`
+content-only path — it renews `apps/demo/dist` from `VAULT_DIR` beside the served folder and swaps it in only on success. `make build` and `make refresh` run one at a time (`apps/demo/scripts/with-lock.sh`): a second run waits. When `dist/` holds this tree's app (commit and build stamp) `apps/demo/scripts/refresh-data.ts` rewrites only the vault's files, their revisions in `sw.js` and `build-id.txt`; on any doubt it prints the reason and runs the full build. `VAULT_DIR` is what an untracked `local.mk` in the main checkout sets to the private vault (the default is the repo's `sample-vault/`); the `com.jkrumm.brain-web-refresh`
 LaunchAgent runs it every 5 minutes when the vault's git HEAD moves. There is no rollback step:
 reverting means rebuilding the previous revision and running `make refresh`.
 
