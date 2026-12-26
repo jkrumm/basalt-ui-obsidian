@@ -1,7 +1,9 @@
 title: "Graph, tabs, images and the first visit behave: no stray opens, no lost tab, no square photos, no reload"
 kind: bug
 prio: 0
-after: [sw-obs-ci-tests]
+after: [ sw-obs-ci-tests ]
+issue: 11011
+outcome: done
 facts:
   why: |-
     - A middle click, a cancelled touch or a second finger on the graph opens or pins a note (packages/basalt-ui-obsidian/src/graph/vault-graph.tsx:663).
