@@ -14,9 +14,8 @@ import { linkOptions } from '@tanstack/react-router'
 import { CommandPalette, defineCommands } from 'basalt-ui/shell'
 import { navTarget } from 'basalt-ui/router'
 import type { PaletteSource } from 'basalt-ui/shell'
-import { searchVaultIndex, toVaultPaletteResults, useVault } from 'basalt-ui-obsidian'
-import { buildSearchIndex } from 'basalt-ui-obsidian/core/search'
-import type { VaultIndex } from 'basalt-ui-obsidian/core'
+import { toVaultPaletteResults, useVault } from 'basalt-ui-obsidian'
+import { searchNotes } from './search-notes'
 import { useSearchIndexQuery } from './vault-data'
 
 /** This app registers no commands of its own: the palette lists the nav destinations and the notes. */
@@ -24,40 +23,6 @@ const COMMANDS = defineCommands({})
 
 /** Rows shown at most under the "Notes" heading. */
 const NOTE_ROWS = 8
-
-type SearchIndex = ReturnType<typeof buildSearchIndex>
-
-/** Built from the vault when no shipped index is there, once per vault index, at the first query. */
-const fallbackIndexes = new WeakMap<VaultIndex, SearchIndex>()
-
-function fallbackIndex(index: VaultIndex): SearchIndex {
-  let built = fallbackIndexes.get(index)
-  if (built === undefined) {
-    built = buildSearchIndex(index)
-    fallbackIndexes.set(index, built)
-  }
-  return built
-}
-
-export function vaultNotesSource(
-  searchIndex: SearchIndex | undefined,
-  index: VaultIndex,
-): PaletteSource {
-  return {
-    id: 'vault-notes',
-    label: 'Notes',
-    limit: NOTE_ROWS,
-    search: (query) => {
-      if (query.trim() === '') return Promise.resolve([])
-      const miniSearch = searchIndex ?? fallbackIndex(index)
-      return Promise.resolve(
-        toVaultPaletteResults(searchVaultIndex(miniSearch, index, query, NOTE_ROWS), {
-          href: (hit) => navTarget(linkOptions({ to: '/$', params: { _splat: hit.slug } })),
-        }),
-      )
-    },
-  }
-}
 
 export type VaultPaletteProps = {
   readonly open: boolean
@@ -68,7 +33,20 @@ export function VaultPalette({ open, onOpenChange }: VaultPaletteProps) {
   const { index } = useVault()
   const { data: searchIndex } = useSearchIndexQuery()
 
-  const source = useMemo(() => vaultNotesSource(searchIndex, index), [searchIndex, index])
+  const source = useMemo<PaletteSource>(
+    () => ({
+      id: 'vault-notes',
+      label: 'Notes',
+      limit: NOTE_ROWS,
+      search: (query) =>
+        Promise.resolve(
+          toVaultPaletteResults(searchNotes(searchIndex, index, query, NOTE_ROWS), {
+            href: (hit) => navTarget(linkOptions({ to: '/$', params: { _splat: hit.slug } })),
+          }),
+        ),
+    }),
+    [searchIndex, index],
+  )
 
   return (
     <CommandPalette

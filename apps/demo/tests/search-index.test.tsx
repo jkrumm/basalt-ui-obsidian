@@ -8,7 +8,7 @@ import { render, screen } from '@testing-library/react'
 import { VaultProvider } from 'basalt-ui-obsidian'
 import { vaultIndex } from '../../../packages/basalt-ui-obsidian/tests/support/vault.js'
 import { ShippedSearchPanel } from '../src/components/shipped-search-panel.js'
-import { vaultNotesSource } from '../src/lib/vault-palette.js'
+import { searchNotes } from '../src/lib/search-notes.js'
 
 /** A one-note index whose `notes` counts its reads: building a search index reads them once. */
 function countingIndex() {
@@ -30,14 +30,14 @@ afterEach(() => {
 })
 
 describe('shipped search index', () => {
-  test('the palette builds its fallback at the first query, once per vault index', async () => {
+  test('the palette builds its fallback at the first query, once per vault index', () => {
     const { index, reads } = countingIndex()
-    const source = vaultNotesSource(undefined, index)
-    const signal = new AbortController().signal
+
+    searchNotes(undefined, index, ' ', 8)
     expect(reads()).toBe(0)
 
-    await source.search?.('alpha', signal)
-    await vaultNotesSource(undefined, index).search?.('beta', signal)
+    searchNotes(undefined, index, 'alpha', 8)
+    searchNotes(undefined, index, 'beta', 8)
 
     expect(reads()).toBe(1)
   })
