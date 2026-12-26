@@ -110,7 +110,7 @@ export function plan(repo: string, name: string, ref = 'HEAD'): Plan {
   const since = previous === null ? null : `${name}@${previous}`
   const log = git(repo, [
     'log',
-    '--format=%x00%h%x01%B',
+    '--format=%x00%h%x00%B',
     since === null ? sha : `${since}..${sha}`,
     '--',
     found.dir,
@@ -121,8 +121,11 @@ export function plan(repo: string, name: string, ref = 'HEAD'): Plan {
   ])
   const commits: string[] = []
   let level: Level | null = null
-  for (const entry of log.split('\0').filter(Boolean)) {
-    const [hash = '', message = ''] = entry.split('\x01')
+  // Hash and body in turn: NUL is the one byte a commit message cannot hold.
+  const fields = log.split('\0').slice(1)
+  for (let at = 0; at < fields.length; at += 2) {
+    const hash = fields[at] ?? ''
+    const message = fields[at + 1] ?? ''
     const asked =
       levelOf(message) ?? (movesToolPins(repo, hash, `${found.dir}/package.json`) ? 'patch' : null)
     if (asked === null) continue
