@@ -15,6 +15,7 @@ declare const classes: {
   readonly grow: string
   readonly rowLabelLine: string
   readonly toolbar: string
+  readonly searchField: string
   readonly summary: string
   readonly mark: string
   readonly resultRow: string

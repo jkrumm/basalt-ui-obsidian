@@ -198,6 +198,14 @@
   padding: calc(var(--basalt-space) * 1) calc(var(--basalt-space) * 2);
 }
 
+/* `type="search"` makes WebKit and Blink draw a native cancel cross beside the `end` clear button: hide
+ * the native one so the field draws exactly one clear control. */
+.searchField input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
+}
+
 /* `tree-panel.tsx`'s one-line vault summary above the tree. */
 .summary {
   padding: calc(var(--basalt-space) * 1.5) calc(var(--basalt-space) * 2)

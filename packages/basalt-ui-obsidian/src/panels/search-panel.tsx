@@ -135,34 +135,36 @@ export function VaultSearchPanel({
   return (
     <div>
       <div className={classes.toolbar}>
-        <Input
-          size="md"
-          autoFocus={autoFocus}
-          aria-label="Search the vault"
-          placeholder="Search the vault…"
-          value={query}
-          onChange={(event) => setQuery(event.currentTarget.value)}
-          start={SearchGlyph}
-          end={
-            trimmed !== '' ? (
-              <Button
-                size="sm"
-                shape="icon"
-                variant="ghost"
-                aria-label="Clear search"
-                onClick={() => setQuery('')}
-              >
-                ×
-              </Button>
-            ) : undefined
-          }
-          autoCapitalize="off"
-          autoCorrect="off"
-          spellCheck={false}
-          enterKeyHint="search"
-          inputMode="search"
-          type="search"
-        />
+        <div className={classes.searchField}>
+          <Input
+            size="md"
+            autoFocus={autoFocus}
+            aria-label="Search the vault"
+            placeholder="Search the vault…"
+            value={query}
+            onChange={(event) => setQuery(event.currentTarget.value)}
+            start={SearchGlyph}
+            end={
+              trimmed !== '' ? (
+                <Button
+                  size="sm"
+                  shape="icon"
+                  variant="ghost"
+                  aria-label="Clear search"
+                  onClick={() => setQuery('')}
+                >
+                  ×
+                </Button>
+              ) : undefined
+            }
+            autoCapitalize="off"
+            autoCorrect="off"
+            spellCheck={false}
+            enterKeyHint="search"
+            inputMode="search"
+            type="search"
+          />
+        </div>
       </div>
       {trimmed === '' ? (
         <div className={classes.emptyLabel}>Search note titles and body text.</div>
