@@ -84,7 +84,7 @@ The factory's `deploy` and `verify` stay the dev host's.
   Worker's `apps/demo/public/_headers` does not make `/assets/` immutable (a rollout can answer a missing file with
   the app's HTML at 200), so the two policies differ there; change the door in `config/Caddyfile`, and the Worker in `_headers`.
 
-<!-- basalt:begin 3.59.0 -->
+<!-- basalt:begin 3.60.0 -->
 
 ## basalt-ui (managed — do not hand-edit)
 
