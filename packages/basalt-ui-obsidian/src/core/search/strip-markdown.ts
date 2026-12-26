@@ -52,7 +52,11 @@ export function stripMarkdownToText(markdown: string): string {
   // inside a table cell — see the vault's own `vault-write.md` convention). Carries no real
   // caption, so drop the whole embed instead of leaking "28" or "\ 28" into the text.
   text = text.replace(/!\[\\?\|\d+(?:x\d+)?\]\([^)]*\)/g, '')
-  text = text.replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1') // remaining images -> alt text
+  // Remaining images -> alt text. A captioned image keeps its resize suffix in the alt (`![a cat|300]`);
+  // the renderer drops it, so the index does too.
+  text = text.replace(/!\[([^\]]*)\]\([^)]*\)/g, (_embed, alt: string) =>
+    alt.replace(/\\?\|\d+(?:x\d+)?$/, ''),
+  )
   text = text.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1') // links -> link text
   text = text.replace(TABLE_SEPARATOR_ROW_RE, '') // table header separator rows
   text = text.replace(/\|/g, ' ') // remaining table pipes -> cell separators

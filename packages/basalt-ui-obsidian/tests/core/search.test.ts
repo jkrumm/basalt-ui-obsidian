@@ -72,6 +72,12 @@ describe('stripMarkdownToText', () => {
   test('keeps real image alt text', () => {
     expect(stripMarkdownToText('![a chart](https://x.com/a.png)')).toBe('a chart')
   })
+
+  test('drops the size from a captioned image, as the renderer does', () => {
+    expect(stripMarkdownToText('![a cat|300](a.png)')).toBe('a cat')
+    expect(stripMarkdownToText('![a cat|300x200](a.png)')).toBe('a cat')
+    expect(stripMarkdownToText('| Pet | ![a cat\\|300](a.png) |')).toBe('Pet a cat')
+  })
 })
 
 describe('foldDiacritics', () => {
