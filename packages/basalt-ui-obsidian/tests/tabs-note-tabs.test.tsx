@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { useState } from 'react'
-import { EMPTY_TABS, openNote, tabPath } from '../src/core/tabs.js'
+import { activate, EMPTY_TABS, openNote, tabPath } from '../src/core/tabs.js'
 import type { TabsState } from '../src/core/tabs.js'
 import { VaultProvider } from '../src/context.js'
 import { NoteTabs } from '../src/tabs/note-tabs.js'
@@ -130,9 +130,35 @@ describe('NoteTabs', () => {
     expect(shown()).toBe('a.md')
     expect(stored()).toEqual(['a.md', 'gone.md'])
 
+    press('open b')
+    expect(shown()).toBe('b.md')
+    expect(stored()).toEqual(['b.md', 'gone.md'])
+
     press('back')
     expect(shown()).toBe('a.md')
     expect(stored()).toEqual(['a.md', 'gone.md'])
+  })
+
+  test('a stored tab keeps its place after the tab before it closes', () => {
+    const store = memoryStore(
+      activate(
+        ['a.md', 'gone.md', 'b.md'].reduce(
+          (state, path) => openNote(state, path, { newTab: true }),
+          EMPTY_TABS,
+        ),
+        'tab-1',
+      ),
+    )
+    render(
+      <VaultProvider index={index}>
+        <Probe store={store} start="a.md" />
+      </VaultProvider>,
+    )
+
+    press('close shown')
+
+    expect(shown()).toBe('b.md')
+    expect(store.read().tabs.map((tab) => tabPath(tab))).toEqual(['gone.md', 'b.md'])
   })
 })
 
@@ -147,6 +173,7 @@ function Probe({ store, start }: { readonly store: TabsStore; readonly start: st
       <button onClick={() => tabs.closeOthers(tabs.tabs[0]?.id ?? '')}>close others</button>
       <button onClick={() => tabs.back()}>back</button>
       <button onClick={() => tabs.reopen()}>reopen</button>
+      <button onClick={() => tabs.open('b.md')}>open b</button>
     </>
   )
 }

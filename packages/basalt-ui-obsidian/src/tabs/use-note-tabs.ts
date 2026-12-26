@@ -68,10 +68,15 @@ function keepHidden(
   if (hidden.length === 0) return next
   const tabs = [...next.tabs]
   for (const { tab, index } of hidden) {
+    // Right after the nearest stored tab before it that is still drawn, else first.
+    const kept = stored.tabs
+      .slice(0, index)
+      .findLast((other) => tabs.some((t) => t.id === other.id))
+    const after = kept === undefined ? 0 : tabs.findIndex((t) => t.id === kept.id) + 1
     const pinnedCount = tabs.filter((other) => other.pinned).length
     const first = tab.pinned ? 0 : pinnedCount
     const last = tab.pinned ? pinnedCount : tabs.length
-    tabs.splice(Math.min(last, Math.max(first, index)), 0, tab)
+    tabs.splice(Math.min(last, Math.max(first, after)), 0, tab)
   }
   return { ...next, tabs }
 }
