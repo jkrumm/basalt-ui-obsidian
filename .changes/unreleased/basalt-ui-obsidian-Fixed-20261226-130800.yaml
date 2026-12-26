@@ -1,0 +1,4 @@
+project: basalt-ui-obsidian
+kind: Fixed
+body: 'The vault search field draws one clear control: with a query typed, the browser's native search cancel no longer shows a second cross beside it.'
+time: 2026-12-26T13:08:00.000+01:00
