@@ -1,0 +1,4 @@
+project: basalt-ui-obsidian
+kind: Fixed
+body: 'A tab whose note the index does not list stays stored: opening, closing, Close others and going back no longer drop it, so it returns when its note does.'
+time: 2026-12-26T03:20:00.000000+01:00

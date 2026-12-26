@@ -52,6 +52,30 @@ export function localTabsStore(): TabsStore {
   return deviceStore
 }
 
+/**
+ * What is written for `next`, the change of the pruned state: the stored tabs whose shown note the
+ * index does not list stay stored, whole and near their stored place, so a note that appears later
+ * gets its tab back. Pinned ones stay before the others.
+ */
+function keepHidden(
+  stored: TabsState,
+  next: TabsState,
+  exists: (path: string) => boolean,
+): TabsState {
+  const hidden = stored.tabs
+    .map((tab, index) => ({ tab, index }))
+    .filter(({ tab }) => !exists(tabPath(tab)))
+  if (hidden.length === 0) return next
+  const tabs = [...next.tabs]
+  for (const { tab, index } of hidden) {
+    const pinnedCount = tabs.filter((other) => other.pinned).length
+    const first = tab.pinned ? 0 : pinnedCount
+    const last = tab.pinned ? pinnedCount : tabs.length
+    tabs.splice(Math.min(last, Math.max(first, index)), 0, tab)
+  }
+  return { ...next, tabs }
+}
+
 export type UseNoteTabsOptions = {
   /** The path of the note the host shows; `undefined` on a page that is not a note. */
   readonly activePath: string | undefined
@@ -98,9 +122,10 @@ export function useNoteTabs({
   // arrives): a change to the tabs (the last one closed) must not record the note on screen again.
   const listed = activePath !== undefined && exists(activePath)
   const record = useEffectEvent((path: string): void => {
-    const before = pruneTabs(store.read(), exists)
+    const stored = store.read()
+    const before = pruneTabs(stored, exists)
     const next = openNote(before, path)
-    if (next !== before) store.write(next)
+    if (next !== before) store.write(keepHidden(stored, next, exists))
   })
   useEffect(() => {
     if (listed && activePath !== undefined) record(activePath)
@@ -109,9 +134,10 @@ export function useNoteTabs({
   /** Writes what `change` makes of the stored state, then asks the host for the note the active tab
    * now shows: always with `follow`, else only when the note on screen was closed. */
   const apply = (change: (current: TabsState) => TabsState, follow: boolean): void => {
-    const before = pruneTabs(store.read(), exists)
+    const stored = store.read()
+    const before = pruneTabs(stored, exists)
     const next = change(before)
-    if (next !== before) store.write(next)
+    if (next !== before) store.write(keepHidden(stored, next, exists))
     const tab = activeTab(next)
     if (tab === undefined) return
     const wasShown = activeTab(before)

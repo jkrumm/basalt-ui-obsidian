@@ -1,10 +1,11 @@
 import { describe, expect, test } from 'bun:test'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { useState } from 'react'
-import { EMPTY_TABS, openNote } from '../src/core/tabs.js'
+import { EMPTY_TABS, openNote, tabPath } from '../src/core/tabs.js'
 import type { TabsState } from '../src/core/tabs.js'
 import { VaultProvider } from '../src/context.js'
 import { NoteTabs } from '../src/tabs/note-tabs.js'
+import { useNoteTabs } from '../src/tabs/use-note-tabs.js'
 import type { TabsStore } from '../src/tabs/use-note-tabs.js'
 import { note, vaultIndex } from './support/vault.js'
 
@@ -107,4 +108,45 @@ describe('NoteTabs', () => {
     press('Forward')
     expect(shown()).toBe('b.md')
   })
+
+  test("a stored tab whose note the index does not list stays stored through the reader's actions", () => {
+    const store = restored('a.md', 'gone.md', 'b.md')
+    render(
+      <VaultProvider index={index}>
+        <Probe store={store} start="b.md" />
+      </VaultProvider>,
+    )
+    const stored = (): string[] => store.read().tabs.map((tab) => tabPath(tab))
+
+    press('close shown')
+    expect(shown()).toBe('a.md')
+    expect(stored()).toEqual(['a.md', 'gone.md'])
+
+    press('reopen')
+    expect(shown()).toBe('b.md')
+    expect(stored()).toEqual(['a.md', 'gone.md', 'b.md'])
+
+    press('close others')
+    expect(shown()).toBe('a.md')
+    expect(stored()).toEqual(['a.md', 'gone.md'])
+
+    press('back')
+    expect(shown()).toBe('a.md')
+    expect(stored()).toEqual(['a.md', 'gone.md'])
+  })
 })
+
+/** The hook's own actions, one button each: the strip reaches some of them only from a menu. */
+function Probe({ store, start }: { readonly store: TabsStore; readonly start: string }) {
+  const [path, setPath] = useState(start)
+  const tabs = useNoteTabs({ activePath: path, onOpen: setPath, store })
+  return (
+    <>
+      <p data-testid="shown">{path}</p>
+      <button onClick={() => tabs.close(tabs.activeId)}>close shown</button>
+      <button onClick={() => tabs.closeOthers(tabs.tabs[0]?.id ?? '')}>close others</button>
+      <button onClick={() => tabs.back()}>back</button>
+      <button onClick={() => tabs.reopen()}>reopen</button>
+    </>
+  )
+}
