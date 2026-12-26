@@ -6,12 +6,6 @@
     "jsx": "react-jsx",
     "allowImportingTsExtensions": true
   },
-  "include": [
-    "tests",
-    "scripts",
-    "apps/demo/scripts",
-    "apps/demo/tests",
-    "packages/basalt-ui-obsidian/tests"
-  ],
+  "include": ["tests", "apps/demo/scripts", "apps/demo/tests", "packages/basalt-ui-obsidian/tests"],
   "exclude": ["packages/basalt-ui-obsidian/tests/parity/vault"]
 }

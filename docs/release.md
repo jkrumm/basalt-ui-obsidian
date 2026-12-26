@@ -13,7 +13,7 @@ version, the commits that ask for it and the notes. It changes no file.
 `npm` and `jq`, and a finished green `check` run on the head of master; without one it refuses before it dispatches
 the release. Publishing an existing tag again (below) needs none.
 
-The codes are those of `scripts/release.sh`; `make` shows a failing recipe as `Error N` and exits 2 itself.
+`make release` runs `basalt-release`, the bin of `basalt-config`, which holds the release rule. The codes are its own; `make` shows a failing recipe as `Error N` and exits 2 itself.
 
 | Exit | Meaning |
 |-|-|

@@ -169,7 +169,9 @@ refresh-locked:
 
 # PKG has no default: a release names its package (docs/release.md).
 release-dry: ## Preview the next release of PKG=<package> from origin/master; changes nothing
-	@bash scripts/release.sh dry "$(PKG)"
+	@bun install --frozen-lockfile >&2
+	@./node_modules/.bin/basalt-release dry "$(PKG)"
 
 release: ## Release PKG=<package>: preview, confirm the version, publish from CI, wait for npm
-	@bash scripts/release.sh release "$(PKG)"
+	@bun install --frozen-lockfile >&2
+	@./node_modules/.bin/basalt-release release "$(PKG)"
