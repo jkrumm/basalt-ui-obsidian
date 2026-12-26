@@ -58,6 +58,16 @@ describe('applyGraphOptions', () => {
     })
     expect([...(searched.highlight ?? [])]).toEqual(['wiki/a.md', 'wiki/b.md'])
   })
+
+  test('a stored tag no note carries is ignored: the whole graph shows and the tag stays chosen', () => {
+    const options = { ...DEFAULT_GRAPH_OPTIONS, tags: ['gone'] }
+
+    expect(applyGraphOptions(GRAPH, options).graph).toEqual(GRAPH)
+    expect(options.tags).toEqual(['gone'])
+
+    const mixed = applyGraphOptions(GRAPH, { ...DEFAULT_GRAPH_OPTIONS, tags: ['gone', 'x'] })
+    expect(mixed.graph.nodes.map((n) => n.path)).toEqual(['wiki/a.md', 'Areas/c.md'])
+  })
 })
 
 describe('GraphControls', () => {

@@ -114,9 +114,12 @@ export type AppliedGraphOptions = Pick<
  */
 export function applyGraphOptions(graph: VaultGraph, options: GraphOptions): AppliedGraphOptions {
   const hidden = new Set(options.hiddenFolders)
+  // A stored tag no note carries is left out of the filter (it stays stored), so it cannot empty the graph.
+  const present = new Set(tagsOf(graph))
+  const tags = options.tags.filter((tag) => present.has(tag))
   const narrowed = filterGraph(graph, {
     ...(hidden.size === 0 ? {} : { folders: graphFolders(graph).filter((f) => !hidden.has(f)) }),
-    ...(options.tags.length === 0 ? {} : { tags: options.tags }),
+    ...(tags.length === 0 ? {} : { tags }),
   })
   return {
     graph: narrowed,
