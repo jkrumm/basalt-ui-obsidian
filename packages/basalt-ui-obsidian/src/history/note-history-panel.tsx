@@ -112,34 +112,31 @@ function RevisionText({ path, text }: { readonly path: string; readonly text: st
   )
 }
 
-type AgainstCurrentProps = {
+type AgainstNewestProps = {
   readonly path: string
   readonly history: NoteHistory
   /** The selected revision's text. */
   readonly text: string
   readonly newestId: string
-  readonly currentText: string | undefined
 }
 
 /** What changed from the selected revision to the note's current text. */
-function AgainstCurrent({ path, history, text, newestId, currentText }: AgainstCurrentProps) {
-  const load = useCallback(
-    async () => currentText ?? history.read(path, newestId),
-    [history, path, newestId, currentText],
+function CurrentChanges({ text, current }: { readonly text: string; readonly current: string }) {
+  return (
+    <Changes before={text} after={current} unchanged="No line differs from the current text." />
   )
+}
+
+/** The current text is the newest revision's when the host gives none. */
+function AgainstNewest({ path, history, text, newestId }: AgainstNewestProps) {
+  const load = useCallback(() => history.read(path, newestId), [history, path, newestId])
   const current = useLoaded(load)
 
   if (current.status === 'loading') return <Spinner />
   if (current.status === 'failed') {
     return <Failed title="Current text failed to load" cause={current.cause} />
   }
-  return (
-    <Changes
-      before={text}
-      after={current.value}
-      unchanged="No line differs from the current text."
-    />
-  )
+  return <CurrentChanges text={text} current={current.value} />
 }
 
 type View = 'changes' | 'current' | 'text'
@@ -178,14 +175,11 @@ function Selected({ path, history, id, olderId, newestId, currentText, view }: S
   const [text, older] = texts.value
   if (view === 'text') return <RevisionText path={path} text={text} />
   if (view === 'current') {
-    return (
-      <AgainstCurrent
-        path={path}
-        history={history}
-        text={text}
-        newestId={newestId}
-        currentText={currentText}
-      />
+    // A text the host already holds is compared at once, with no loading state.
+    return currentText === undefined ? (
+      <AgainstNewest path={path} history={history} text={text} newestId={newestId} />
+    ) : (
+      <CurrentChanges text={text} current={currentText} />
     )
   }
   if (older === undefined) {

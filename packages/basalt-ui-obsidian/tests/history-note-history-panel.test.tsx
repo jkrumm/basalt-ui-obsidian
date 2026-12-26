@@ -89,6 +89,14 @@ describe('NoteHistoryPanel', () => {
     expect(lines().slice(3)).toEqual([' Two **bold** lines.', '-Stays.', '+Unsaved.'])
   })
 
+  test("Against current draws the host's text at once, with no loading state", async () => {
+    panel({ currentText: 'Unsaved.' })
+    fireEvent.click(await row('say two'))
+    fireEvent.click(await screen.findByRole('button', { name: 'Against current' }))
+
+    expect(screen.queryByRole('list', { name: 'Changes' })).not.toBeNull()
+  })
+
   test('the newest revision does not differ from itself', async () => {
     panel()
     fireEvent.click(await row('say two'))

@@ -1,0 +1,4 @@
+project: basalt-ui-obsidian
+kind: Fixed
+body: "The note graph opens or pins a note only for a press with the primary button: a middle click, a cancelled touch or a second finger no longer does."
+time: 2026-12-26T03:00:00.000+01:00

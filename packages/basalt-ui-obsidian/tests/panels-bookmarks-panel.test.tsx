@@ -3,8 +3,8 @@
  * `file` bookmark (rendered as an inert, dimmed "missing" row rather than silently dropped or
  * crashing), and the empty-vault-bookmarks explanatory line.
  */
-import { afterEach, describe, expect, test } from 'bun:test'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, spyOn, test } from 'bun:test'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { VaultBookmark, VaultIndex, VaultNote } from '../src/core/index.js'
 import { VaultProvider } from '../src/context.js'
 import { BookmarkToggle } from '../src/panels/bookmark-toggle.js'
@@ -142,6 +142,32 @@ describe('favourites behind a BookmarkStore', () => {
 
     expect(screen.queryByText('Alpha')).toBeNull()
   })
+
+  for (const [name, initial, button] of [
+    ['the toggle', [], 'Add to favourites'],
+    ['the remove button', [{ type: 'file', path: 'a.md' }], 'Remove Alpha from favourites'],
+  ] as const) {
+    test(`a store that rejects leaves ${name} as it was, and says why`, async () => {
+      const logged = spyOn(console, 'error').mockImplementation(() => {})
+      const failure = new Error('disk full')
+      try {
+        renderWithStore({
+          ...memoryStore(initial),
+          add: () => Promise.reject(failure),
+          remove: () => Promise.reject(failure),
+        })
+
+        fireEvent.click(screen.getByRole('button', { name: button }))
+
+        await waitFor(() =>
+          expect(logged.mock.calls.some((call) => call[1] === failure)).toBe(true),
+        )
+        expect(screen.getByRole('button', { name: button })).toBeDefined()
+      } finally {
+        logged.mockRestore()
+      }
+    })
+  }
 
   test('a second press while an async add is pending does not add twice', async () => {
     const base = memoryStore([])

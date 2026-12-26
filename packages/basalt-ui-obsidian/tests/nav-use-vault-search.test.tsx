@@ -190,6 +190,25 @@ describe('useVaultSearch', () => {
     expect(rows[1]).not.toHaveProperty('detail')
   })
 
+  test('a second search does not strip the hit notes again', () => {
+    let reads = 0
+    const counted = {
+      ...note('a.md', 'Alpha'),
+      get body() {
+        reads += 1
+        return 'A synthetic peptide.'
+      },
+    }
+    const index = vaultIndex([counted])
+    const miniSearch = buildSearchIndex(index)
+    reads = 0
+
+    expect(searchVaultIndex(miniSearch, index, 'pept')[0]?.snippet).toContain('peptide')
+    expect(searchVaultIndex(miniSearch, index, 'synth')[0]?.snippet).toContain('synthetic')
+
+    expect(reads).toBe(1)
+  })
+
   test('searchVaultIndex ranks without React state and returns nothing for a blank query', () => {
     const index = vaultIndex(NOTES)
     const miniSearch = buildSearchIndex(index)

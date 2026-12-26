@@ -65,7 +65,12 @@ function findHit(text: string, query: string): number {
  * there's no match. Diacritic-folded so a query typed without accents (`Ernahrung`) still centers
  * the excerpt on the accented match (`Ernährung`) instead of falling back to the note's start. */
 export function buildSnippet(body: string, title: string, query: string): string | undefined {
-  const text = dropLeadingTitle(stripMarkdownToText(body), title)
+  return snippetOfText(stripMarkdownToText(body), title, query)
+}
+
+/** `buildSnippet` over a body already stripped by `stripMarkdownToText`, for a caller that keeps it. */
+export function snippetOfText(stripped: string, title: string, query: string): string | undefined {
+  const text = dropLeadingTitle(stripped, title)
   if (text === '') return undefined
 
   const matchAt = findHit(foldDiacritics(text.toLowerCase()), query)

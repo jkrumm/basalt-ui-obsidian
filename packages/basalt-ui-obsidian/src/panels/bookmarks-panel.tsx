@@ -255,7 +255,15 @@ export function VaultBookmarksPanel({
 
   // A folder bookmark has no toggle (the star is per note), so removal goes to the store by path.
   const onRemove =
-    writable && store !== undefined ? (path: string) => void store.remove({ path }) : undefined
+    writable && store !== undefined
+      ? (path: string) => {
+          // A rejected write leaves the row: the store notifies only on success.
+          void Promise.resolve(store.remove({ path })).catch((error: unknown) =>
+            // oxlint-disable-next-line eslint/no-console -- the package has no toast of its own
+            console.error('Favourite not removed', error),
+          )
+        }
+      : undefined
 
   if (items.length === 0) {
     return (

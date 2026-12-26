@@ -100,6 +100,23 @@ function LoadedPreview({ path, anchor, load, fallback }: LoadedPreviewProps) {
   return <EmptyState tier="section" title="Preview failed to load" cause={settled.cause ?? ''} />
 }
 
+type PreviewProps = {
+  readonly path: string
+  readonly anchor: string | undefined
+  readonly load: VaultNoteLoader | undefined
+  readonly note: { readonly body: string }
+}
+
+/** The panel's content, mounted with the panel: a closed link never cuts its note's text. */
+function Preview({ path, anchor, load, note }: PreviewProps) {
+  const text = previewBody(note.body, anchor)
+  return load === undefined ? (
+    <PreviewScroll path={path} text={text} />
+  ) : (
+    <LoadedPreview path={path} anchor={anchor} load={load} fallback={text} />
+  )
+}
+
 export type LinkPreviewProps = {
   /** Vault path of the note the link names. */
   readonly path: string
@@ -123,8 +140,6 @@ export function LinkPreview({ path, anchor, delay, load, children }: LinkPreview
   useEffect(() => () => clearTimeout(timer.current), [])
 
   if (note === undefined) return children
-
-  const text = previewBody(note.body, anchor)
 
   function onPointerEnter(event: PointerEvent<HTMLSpanElement>) {
     if (event.pointerType === 'touch' || !canHover()) return
@@ -170,11 +185,7 @@ export function LinkPreview({ path, anchor, delay, load, children }: LinkPreview
           className="w-88"
         >
           <div className={classes.title}>{note.title}</div>
-          {load === undefined ? (
-            <PreviewScroll path={path} text={text} />
-          ) : (
-            <LoadedPreview path={path} anchor={anchor} load={load} fallback={text} />
-          )}
+          <Preview path={path} anchor={anchor} load={load} note={note} />
         </PopoverContent>
       </Popover>
     </span>

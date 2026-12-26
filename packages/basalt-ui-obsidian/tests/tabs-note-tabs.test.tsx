@@ -77,6 +77,21 @@ describe('NoteTabs', () => {
     expect(labels()).toEqual(['Alpha'])
   })
 
+  test('a note shown before the index lists it gets its tab once it does', () => {
+    const store = memoryStore(EMPTY_TABS)
+    const reader = (listed: typeof index) => (
+      <VaultProvider index={listed}>
+        <NoteTabs activePath="b.md" onOpen={() => {}} store={store} />
+      </VaultProvider>
+    )
+    const view = render(reader(vaultIndex(notes.slice(0, 1))))
+    expect(labels()).toEqual([])
+
+    view.rerender(reader(index))
+
+    expect(labels()).toEqual(['Beta'])
+  })
+
   test('a route change pushes onto the tab, and back and forward walk it', () => {
     const store = restored('a.md')
     const view = render(

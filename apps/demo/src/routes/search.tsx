@@ -10,8 +10,7 @@
  */
 import { createFileRoute } from '@tanstack/react-router'
 import { Page, useSizeClass } from 'basalt-ui/page'
-import { VaultSearchPanel } from 'basalt-ui-obsidian'
-import { useSearchIndexQuery } from '../lib/vault-data'
+import { ShippedSearchPanel } from '../components/shipped-search-panel'
 
 type SearchPageSearch = {
   readonly q?: string
@@ -20,20 +19,11 @@ type SearchPageSearch = {
 function SearchPage() {
   // oxlint-disable-next-line eslint/no-use-before-define -- TanStack's file-route pattern: `Route` is read at render, after the module has evaluated
   const { q } = Route.useSearch()
-  // The build-time MiniSearch index — see `../queries/vault.ts` for why this is fetched rather than
-  // rebuilt in the browser. Passed only once loaded: `VaultSearchPanel`/`useVaultSearch` build their
-  // own fallback index from the vault when `searchIndex` is omitted, so there's nothing to gate
-  // rendering on while this query is still in flight.
-  const { data: searchIndex } = useSearchIndexQuery()
   const compact = useSizeClass() === 'compact'
 
   return (
     <Page>
-      <VaultSearchPanel
-        autoFocus={!compact}
-        {...(q !== undefined && { initialQuery: q })}
-        {...(searchIndex !== undefined && { searchIndex })}
-      />
+      <ShippedSearchPanel autoFocus={!compact} {...(q !== undefined && { initialQuery: q })} />
     </Page>
   )
 }

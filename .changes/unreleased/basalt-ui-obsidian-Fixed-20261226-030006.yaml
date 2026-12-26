@@ -1,0 +1,4 @@
+project: basalt-ui-obsidian
+kind: Fixed
+body: "Search no longer strips the markdown of every hit again on each key press."
+time: 2026-12-26T03:00:06.000+01:00

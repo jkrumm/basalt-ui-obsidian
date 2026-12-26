@@ -1,0 +1,4 @@
+project: basalt-ui-obsidian
+kind: Fixed
+body: "A favourites store that rejects a write no longer raises an unhandled rejection; the failure is logged."
+time: 2026-12-26T03:00:04.000+01:00

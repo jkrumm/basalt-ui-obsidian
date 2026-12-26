@@ -20,14 +20,13 @@ import { Tooltip } from 'basalt-ui/ui/tooltip'
 import {
   VaultBookmarksPanel,
   VaultRecentPanel,
-  VaultSearchPanel,
   VaultTagsPanel,
   VaultTreePanel,
 } from 'basalt-ui-obsidian'
 import { BROWSE_SURFACES } from '../lib/browse-surfaces'
 import type { BrowseSurfaceKey } from '../lib/browse-surfaces'
 import { useNavigateToSearch } from '../lib/navigate-to-search'
-import { useSearchIndexQuery } from '../lib/vault-data'
+import { ShippedSearchPanel } from './shipped-search-panel'
 import classes from './sidebar-panels.module.css'
 
 type PanelKey = BrowseSurfaceKey
@@ -61,10 +60,6 @@ export type SidebarPanelsProps = {
 export function SidebarPanels({ activePath }: SidebarPanelsProps) {
   const [stored, setPanel] = useControl(sidebarPanel)
   const panel = isPanelKey(stored) ? stored : DEFAULT_PANEL
-  // The build-time MiniSearch index, same reasoning as `../routes/search.tsx` — passed only once
-  // loaded, since `VaultSearchPanel` builds its own fallback from the vault index in the meantime.
-  const { data: searchIndex } = useSearchIndexQuery()
-
   // A `search`-type bookmark (`VaultBookmarksPanel`'s `onOpenSearch`) navigates to the full `/search`
   // page rather than switching this strip to its own `search` tab — the query needs a shareable,
   // back-button-friendly URL more than it needs to stay inside the sidebar.
@@ -87,10 +82,7 @@ export function SidebarPanels({ activePath }: SidebarPanelsProps) {
       </div>
       {panel === 'tree' && <VaultTreePanel {...(activePath !== undefined && { activePath })} />}
       {panel === 'search' && (
-        <VaultSearchPanel
-          {...(activePath !== undefined && { activePath })}
-          {...(searchIndex !== undefined && { searchIndex })}
-        />
+        <ShippedSearchPanel {...(activePath !== undefined && { activePath })} />
       )}
       {panel === 'tags' && <VaultTagsPanel {...(activePath !== undefined && { activePath })} />}
       {panel === 'bookmarks' && (

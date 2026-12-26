@@ -43,7 +43,11 @@ export function BookmarkToggle({ path }: BookmarkToggleProps) {
       data-favourite-toggle=""
       aria-pressed={on}
       aria-label={on ? 'Remove from favourites' : 'Add to favourites'}
-      onClick={() => void toggle(path)}
+      onClick={() => {
+        // The store notifies only on success, so a rejected write leaves the star as it was.
+        // oxlint-disable-next-line eslint/no-console -- the package has no toast of its own
+        toggle(path)?.catch((error: unknown) => console.error('Favourite not saved', error))
+      }}
     >
       <StarGlyph filled={on} />
     </Pressable>

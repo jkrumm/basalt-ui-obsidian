@@ -38,7 +38,13 @@ export function registerServiceWorker(): void {
   if (!('serviceWorker' in navigator)) return
 
   let refreshing = false
+  // On a first visit the new worker claims a page no worker controlled: that page is already fresh.
+  let firstClaim = navigator.serviceWorker.controller === null
   navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (firstClaim) {
+      firstClaim = false
+      return
+    }
     if (refreshing) return
     refreshing = true
     globalThis.location.reload()
@@ -47,10 +53,22 @@ export function registerServiceWorker(): void {
   // `load`, not immediately: registration competes with the app's own first paint for bandwidth,
   // and the precache fetch is the whole vault. Matches what the vendored `registerSW.js` did.
   globalThis.addEventListener('load', () => {
-    void navigator.serviceWorker.register('/sw.js', { scope: '/' }).then((registration) => {
-      setInterval(() => {
-        void registration.update()
-      }, UPDATE_POLL_MS)
-    })
+    void registerAndPoll()
   })
+}
+
+async function registerAndPoll(): Promise<void> {
+  try {
+    const registration = await navigator.serviceWorker.register('/sw.js', { scope: '/' })
+    setInterval(() => {
+      // Offline or mid-deploy: the next poll asks again.
+      void registration.update().catch((error: unknown) => {
+        // oxlint-disable-next-line eslint/no-console -- a failed check has no screen to reach
+        console.warn('Service worker update check failed', error)
+      })
+    }, UPDATE_POLL_MS)
+  } catch (error) {
+    // oxlint-disable-next-line eslint/no-console -- the app runs without its worker; say why
+    console.warn('Service worker registration failed', error)
+  }
 }

@@ -17,8 +17,9 @@
  * implementation now backs both.
  */
 import { useEffect, useMemo, useState } from 'react'
-import { buildSearchIndex, buildSnippet } from '../core/search/index.js'
-import type { VaultIndex } from '../core/index.js'
+import { buildSearchIndex, stripMarkdownToText } from '../core/search/index.js'
+import { snippetOfText } from '../core/search/snippet.js'
+import type { VaultIndex, VaultNote } from '../core/index.js'
 import { useVault } from '../context.js'
 
 type VaultMiniSearch = ReturnType<typeof buildSearchIndex>
@@ -67,6 +68,18 @@ export type UseVaultSearchResult = {
   readonly isReady: boolean
 }
 
+/** Each note's body as plain text, so a key press does not strip every hit again. */
+const strippedBodies = new WeakMap<VaultNote, string>()
+
+function strippedBody(note: VaultNote): string {
+  let text = strippedBodies.get(note)
+  if (text === undefined) {
+    text = stripMarkdownToText(note.body)
+    strippedBodies.set(note, text)
+  }
+  return text
+}
+
 /** Ranked hits for `query` — the one implementation behind `useVaultSearch` and any caller that
  * searches outside React state. An empty (or whitespace) query has no hits. */
 export function searchVaultIndex(
@@ -98,7 +111,8 @@ export function searchVaultIndex(
     const slug = String(result['slug'])
     const title = String(result['title'])
     const note = index.byPath.get(path)
-    const snippet = note === undefined ? undefined : buildSnippet(note.body, title, trimmed)
+    const snippet =
+      note === undefined ? undefined : snippetOfText(strippedBody(note), title, trimmed)
 
     return {
       path,

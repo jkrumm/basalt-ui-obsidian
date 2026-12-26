@@ -651,7 +651,15 @@ export function VaultGraph({
 
   /** A press in progress: where it is, how far it has travelled, and the note it holds (`-1`: none, it pans). */
   const drag = useRef<
-    | { x: number; y: number; travelled: number; node: number; offsetX: number; offsetY: number }
+    | {
+        pointerId: number
+        x: number
+        y: number
+        travelled: number
+        node: number
+        offsetX: number
+        offsetY: number
+      }
     | undefined
   >(undefined)
 
@@ -661,6 +669,8 @@ export function VaultGraph({
   }
 
   const onPointerDown = (event: ReactPointerEvent<HTMLCanvasElement>) => {
+    // One press at a time, with the primary button: a middle click or a second finger is not one.
+    if (event.button !== 0 || drag.current !== undefined) return
     event.currentTarget.setPointerCapture(event.pointerId)
     const at = local(event)
     const view = viewRef.current
@@ -670,6 +680,7 @@ export function VaultGraph({
     const point = node === -1 ? undefined : simulation.points[node]
     const under = toWorld(view, at)
     drag.current = {
+      pointerId: event.pointerId,
       x: event.clientX,
       y: event.clientY,
       travelled: 0,
@@ -683,6 +694,7 @@ export function VaultGraph({
   const onPointerMove = (event: ReactPointerEvent<HTMLCanvasElement>) => {
     const held = drag.current
     if (held !== undefined) {
+      if (event.pointerId !== held.pointerId) return
       const dx = event.clientX - held.x
       const dy = event.clientY - held.y
       held.x = event.clientX
@@ -712,11 +724,12 @@ export function VaultGraph({
     setHovered((previous) => (previous === hit ? previous : hit))
   }
 
-  const onPointerUp = (event: ReactPointerEvent<HTMLCanvasElement>) => {
+  /** Ends the press this pointer holds, letting its note go. */
+  const release = (event: ReactPointerEvent<HTMLCanvasElement>) => {
     const held = drag.current
+    if (held === undefined || event.pointerId !== held.pointerId) return undefined
     drag.current = undefined
     setPanning(false)
-    if (held === undefined) return
     if (held.node !== -1) {
       simulation.release(held.node)
       if (held.travelled > 4 && !reduced) {
@@ -724,7 +737,12 @@ export function VaultGraph({
         animateRef.current()
       }
     }
-    if (held.travelled > 4) return
+    return held
+  }
+
+  const onPointerUp = (event: ReactPointerEvent<HTMLCanvasElement>) => {
+    const held = release(event)
+    if (held === undefined || held.travelled > 4) return
     const at = local(event)
     const hit =
       held.node !== -1
@@ -762,7 +780,8 @@ export function VaultGraph({
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
-          onPointerCancel={onPointerUp}
+          onPointerCancel={release}
+          onLostPointerCapture={release}
           onPointerLeave={onPointerLeave}
         />
         {subjectNode === undefined ? null : (

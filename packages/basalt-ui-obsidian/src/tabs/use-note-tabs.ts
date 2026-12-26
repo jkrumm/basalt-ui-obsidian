@@ -94,17 +94,17 @@ export function useNoteTabs({
   const active = activeTab(state)
   const shown = active !== undefined && tabPath(active) === activePath ? active : undefined
 
-  // Keyed on the route alone: a change to the tabs (the last one closed) must not record the note
-  // still on screen again.
+  // Keyed on the route and on whether the index lists it (a note can open before its index entry
+  // arrives): a change to the tabs (the last one closed) must not record the note on screen again.
+  const listed = activePath !== undefined && exists(activePath)
   const record = useEffectEvent((path: string): void => {
-    if (!exists(path)) return
     const before = pruneTabs(store.read(), exists)
     const next = openNote(before, path)
     if (next !== before) store.write(next)
   })
   useEffect(() => {
-    if (activePath !== undefined) record(activePath)
-  }, [activePath])
+    if (listed && activePath !== undefined) record(activePath)
+  }, [activePath, listed])
 
   /** Writes what `change` makes of the stored state, then asks the host for the note the active tab
    * now shows: always with `follow`, else only when the note on screen was closed. */

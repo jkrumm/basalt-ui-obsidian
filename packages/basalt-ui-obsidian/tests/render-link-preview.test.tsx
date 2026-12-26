@@ -101,6 +101,32 @@ describe('LinkPreview', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
+  test("a closed link does not read its note's text", async () => {
+    let reads = 0
+    const target = index.byPath.get('Target.md')!
+    const counted = {
+      ...target,
+      get body() {
+        reads += 1
+        return target.body
+      },
+    }
+    const host = index.byPath.get('Plain.md')!
+    render(
+      <VaultProvider
+        index={{ ...index, byPath: new Map([...index.byPath, ['Target.md', counted]]) }}
+        preview
+      >
+        <NoteView note={host} />
+      </VaultProvider>,
+    )
+    expect(reads).toBe(0)
+
+    fireEvent.focus(targetLink())
+
+    await waitFor(() => expect(reads > 0).toBe(true))
+  })
+
   test('keyboard focus opens the panel at once', async () => {
     draw('Plain.md', true)
     act(() => targetLink().focus())

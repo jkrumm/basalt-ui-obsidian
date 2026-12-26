@@ -1,0 +1,4 @@
+project: basalt-ui-obsidian
+kind: Fixed
+body: "A note opened before the index lists it now gets its tab once it does."
+time: 2026-12-26T03:00:01.000+01:00

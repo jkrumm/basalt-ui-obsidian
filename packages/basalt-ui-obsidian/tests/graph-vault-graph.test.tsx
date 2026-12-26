@@ -137,6 +137,45 @@ describe('VaultGraph', () => {
       expect(onOpen).toHaveBeenCalledTimes(1)
     })
 
+    test('only the primary button opens a note', () => {
+      const { onOpen, at } = setup()
+      const canvas = screen.getByRole('img')
+
+      for (const button of [1, 2]) {
+        const init = { clientX: at.x, clientY: at.y, pointerId: 1, button }
+        fireEvent.pointerDown(canvas, init)
+        fireEvent.pointerUp(canvas, init)
+      }
+
+      expect(onOpen).not.toHaveBeenCalled()
+    })
+
+    test('a cancelled touch opens nothing', () => {
+      const { onOpen, at } = setup()
+      const canvas = screen.getByRole('img')
+      const init = { clientX: at.x, clientY: at.y, pointerId: 1 }
+
+      fireEvent.pointerDown(canvas, init)
+      fireEvent.pointerCancel(canvas, init)
+
+      expect(onOpen).not.toHaveBeenCalled()
+    })
+
+    test('a second finger neither opens a note nor ends the first press', () => {
+      const { onOpen, at } = setup()
+      const canvas = screen.getByRole('img')
+      const first = { clientX: at.x, clientY: at.y, pointerId: 1 }
+      const second = { clientX: at.x, clientY: at.y, pointerId: 2 }
+
+      fireEvent.pointerDown(canvas, first)
+      fireEvent.pointerDown(canvas, second)
+      fireEvent.pointerUp(canvas, second)
+      expect(onOpen).not.toHaveBeenCalled()
+
+      fireEvent.pointerUp(canvas, first)
+      expect(onOpen).toHaveBeenCalledTimes(1)
+    })
+
     test('a press that travels 20 px does not', () => {
       const { onOpen, press, at } = setup()
 

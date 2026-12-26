@@ -170,9 +170,8 @@
   color: var(--basalt-brand);
 }
 
-/* Images: an inline icon sits on the text line; any other embed is a block. A width-only embed is
- * square in practice, so a 1:1 box reserves its layout space (`object-fit: contain` letterboxes one
- * that is not). */
+/* Images: an inline icon sits on the text line; any other embed is a block. A width-only embed
+ * reserves a 1:1 box until it loads; then its own ratio wins (`auto`). */
 .imgInline {
   vertical-align: middle;
   margin-right: var(--basalt-space);
@@ -183,7 +182,7 @@
 }
 
 .imgSquare {
-  aspect-ratio: 1 / 1;
+  aspect-ratio: auto 1 / 1;
   object-fit: contain;
 }
 
