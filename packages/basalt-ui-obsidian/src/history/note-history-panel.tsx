@@ -4,19 +4,18 @@
  * text as the note renders. It reads
  * through the `NoteHistory` port and writes nothing; restoring is the host's `onRestore`.
  *
- * The line diff is this directory's own surface (listed under `bespoke` in `.basalt/manifest.json`):
- * basalt-ui has no diff view.
+ * A revision's changes are drawn by basalt-ui's `DiffView` from a unified patch of the two texts.
  */
 import { useCallback, useEffect, useState } from 'react'
 import { Markdown } from 'basalt-ui/content'
-import { cn } from 'basalt-ui/core/cn'
+import { ControlHome } from 'basalt-ui/controls'
+import { DiffView } from 'basalt-ui/diff'
 import { EmptyState } from 'basalt-ui/page'
 import { RevisionList } from 'basalt-ui/ui/document-list'
 import { Segmented } from 'basalt-ui/ui/segmented'
 import { Spinner } from 'basalt-ui/ui/skeleton'
 import { causeOf } from '../cause-of.js'
-import { diffLines } from '../core/diff.js'
-import type { DiffLine } from '../core/diff.js'
+import { diffLines, unifiedPatch } from '../core/diff.js'
 import { parseFrontmatter } from '../core/frontmatter.js'
 import type { NoteHistory, Revision } from '../core/history.js'
 import { stripComments } from '../core/slice.js'
@@ -68,34 +67,25 @@ function Failed({ title, cause }: { readonly title: string; readonly cause: stri
   return <EmptyState tier="section" title={title} cause={cause} />
 }
 
-const MARKERS: Record<DiffLine['kind'], string> = { same: ' ', added: '+', removed: '-' }
-const LINE_ELEMENTS = { same: 'span', added: 'ins', removed: 'del' } as const
-
 type ChangesProps = {
+  /** The note's path, named in the patch. */
+  readonly name: string
   readonly before: string
   readonly after: string
   /** What to say when no line differs. */
   readonly unchanged: string
 }
 
-function Changes({ before, after, unchanged }: ChangesProps) {
+/** The changes of one revision as basalt-ui's DiffView draws them, from one unified patch of the two texts. */
+function Changes({ name, before, after, unchanged }: ChangesProps) {
   const lines = diffLines(before, after)
   if (lines.every((line) => line.kind === 'same')) {
     return <EmptyState tier="section" cause={unchanged} />
   }
   return (
-    <ul className={classes.diff} aria-label="Changes">
-      {lines.map((line, position) => {
-        const Text = LINE_ELEMENTS[line.kind]
-        // A diff is a fixed list: a line has no identity but its position.
-        return (
-          <li key={position} className={cn(classes.line, classes[line.kind])}>
-            <span className={classes.marker}>{MARKERS[line.kind]}</span>
-            <Text className={classes.text}>{line.text}</Text>
-          </li>
-        )
-      })}
-    </ul>
+    <section aria-label="Changes">
+      <DiffView patch={unifiedPatch(name, lines)} />
+    </section>
   )
 }
 
@@ -121,9 +111,22 @@ type AgainstNewestProps = {
 }
 
 /** What changed from the selected revision to the note's current text. */
-function CurrentChanges({ text, current }: { readonly text: string; readonly current: string }) {
+function CurrentChanges({
+  path,
+  text,
+  current,
+}: {
+  readonly path: string
+  readonly text: string
+  readonly current: string
+}) {
   return (
-    <Changes before={text} after={current} unchanged="No line differs from the current text." />
+    <Changes
+      name={path}
+      before={text}
+      after={current}
+      unchanged="No line differs from the current text."
+    />
   )
 }
 
@@ -136,7 +139,7 @@ function AgainstNewest({ path, history, text, newestId }: AgainstNewestProps) {
   if (current.status === 'failed') {
     return <Failed title="Current text failed to load" cause={current.cause} />
   }
-  return <CurrentChanges text={text} current={current.value} />
+  return <CurrentChanges path={path} text={text} current={current.value} />
 }
 
 type View = 'changes' | 'current' | 'text'
@@ -179,7 +182,7 @@ function Selected({ path, history, id, olderId, newestId, currentText, view }: S
     return currentText === undefined ? (
       <AgainstNewest path={path} history={history} text={text} newestId={newestId} />
     ) : (
-      <CurrentChanges text={text} current={currentText} />
+      <CurrentChanges path={path} text={text} current={currentText} />
     )
   }
   if (older === undefined) {
@@ -187,6 +190,7 @@ function Selected({ path, history, id, olderId, newestId, currentText, view }: S
   }
   return (
     <Changes
+      name={path}
       before={older}
       after={text}
       unchanged="No line of the note changed in this revision."
@@ -251,14 +255,15 @@ function Panel({ path, history, onRestore, currentText }: NoteHistoryPanelProps)
       {selected !== undefined && (
         <>
           <div className={classes.views}>
-            {/* oxlint-disable-next-line basalt/control-home -- a panel-local two-way view switch; no field store owns it; no basalt-ui gap */}
-            <Segmented<View>
-              size="sm"
-              aria-label="Revision view"
-              value={view}
-              onValueChange={setView}
-              options={VIEWS}
-            />
+            <ControlHome home="view-mode">
+              <Segmented<View>
+                size="sm"
+                aria-label="Revision view"
+                value={view}
+                onValueChange={setView}
+                options={VIEWS}
+              />
+            </ControlHome>
           </div>
           <Selected
             path={path}

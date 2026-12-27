@@ -6,12 +6,5 @@
 declare const classes: {
   readonly root: string
   readonly views: string
-  readonly diff: string
-  readonly line: string
-  readonly same: string
-  readonly added: string
-  readonly removed: string
-  readonly marker: string
-  readonly text: string
 }
 export default classes

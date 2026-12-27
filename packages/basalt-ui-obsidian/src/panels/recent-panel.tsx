@@ -16,6 +16,7 @@
  */
 import { useMemo, useState } from 'react'
 import { useFormat } from 'basalt-ui'
+import { ControlHome } from 'basalt-ui/controls'
 import { Segmented } from 'basalt-ui/ui/segmented'
 import type { VaultNote } from '../core/index.js'
 import { useVault } from '../context.js'
@@ -129,15 +130,16 @@ export function VaultRecentPanel({ activePath, onNavigate, limit = 50 }: VaultRe
   return (
     <div>
       <div className={classes.toolbar}>
-        {/* oxlint-disable-next-line basalt/control-home -- a panel-local two-way view switch; no field store owns it; no basalt-ui gap */}
-        <Segmented<Mode>
-          size="sm"
-          fill
-          aria-label="Recent notes"
-          value={mode}
-          onValueChange={setMode}
-          options={MODES}
-        />
+        <ControlHome home="view-mode">
+          <Segmented<Mode>
+            size="sm"
+            fill
+            aria-label="Recent notes"
+            value={mode}
+            onValueChange={setMode}
+            options={MODES}
+          />
+        </ControlHome>
       </div>
       {groups.length === 0 ? (
         <div className={classes.emptyLabel}>

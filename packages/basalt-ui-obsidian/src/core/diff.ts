@@ -70,3 +70,27 @@ export function diffLines(a: string, b: string): DiffLine[] {
     ...before.slice(before.length - tail).map(same),
   ]
 }
+
+const MARKS: Record<DiffLine['kind'], string> = { same: ' ', added: '+', removed: '-' }
+
+/** A hunk range: `0,0` for no lines, else from line 1 (the hunk holds the whole file). */
+function span(count: number): string {
+  return count === 0 ? '0,0' : `1,${count}`
+}
+
+/**
+ * The lines as the one hunk of a `git diff` patch of `name`, the form basalt-ui's `DiffView` reads.
+ * The hunk holds every line, so the view folds the unchanged stretches itself.
+ */
+export function unifiedPatch(name: string, lines: readonly DiffLine[]): string {
+  const before = lines.filter((line) => line.kind !== 'added').length
+  const after = lines.filter((line) => line.kind !== 'removed').length
+  return [
+    `diff --git a/${name} b/${name}`,
+    `--- a/${name}`,
+    `+++ b/${name}`,
+    `@@ -${span(before)} +${span(after)} @@`,
+    ...lines.map((line) => `${MARKS[line.kind]}${line.text}`),
+    '',
+  ].join('\n')
+}

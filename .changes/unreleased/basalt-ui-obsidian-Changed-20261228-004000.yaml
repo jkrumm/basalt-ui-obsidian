@@ -1,0 +1,4 @@
+project: basalt-ui-obsidian
+kind: Changed
+body: 'The note history draws each revision''s changes with basalt-ui''s DiffView, which marks changed words and folds unchanged stretches; the two view switches are basalt-ui view-mode controls. The package needs basalt-ui 3.61.0 or later.'
+time: 2026-12-28T00:40:00.000+01:00

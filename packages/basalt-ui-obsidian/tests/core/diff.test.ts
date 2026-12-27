@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { diffLines } from '../../src/core/diff.js'
+import { diffLines, unifiedPatch } from '../../src/core/diff.js'
 
 describe('diffLines', () => {
   test('a changed line reads as removed, then added', () => {
@@ -24,5 +24,25 @@ describe('diffLines', () => {
       { kind: 'removed', text: 'b' },
     ])
     expect(diffLines('a', 'a\n')).toEqual([{ kind: 'same', text: 'a' }])
+  })
+
+  test('unifiedPatch holds every line of the file as one hunk', () => {
+    expect(unifiedPatch('a.md', diffLines('a\nb\nc', 'a\nx\nc'))).toBe(
+      [
+        'diff --git a/a.md b/a.md',
+        '--- a/a.md',
+        '+++ b/a.md',
+        '@@ -1,3 +1,3 @@',
+        ' a',
+        '-b',
+        '+x',
+        ' c',
+        '',
+      ].join('\n'),
+    )
+  })
+
+  test('an empty side has the 0,0 range', () => {
+    expect(unifiedPatch('a.md', diffLines('', 'a\n'))).toContain('@@ -0,0 +1,1 @@')
   })
 })

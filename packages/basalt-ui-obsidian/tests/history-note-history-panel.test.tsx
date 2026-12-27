@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { NoteHistory, Revision } from '../src/core/index.js'
 import { VaultProvider } from '../src/context.js'
 import { NoteHistoryPanel } from '../src/history/note-history-panel.js'
@@ -34,8 +34,10 @@ function panel(props: Partial<NoteHistoryPanelProps> = {}) {
 const row = (subject: string): Promise<HTMLElement> =>
   screen.findByRole('button', { name: new RegExp(subject) })
 
-const lines = (): (string | null)[] =>
-  [...screen.getByRole('list', { name: 'Changes' }).children].map((line) => line.textContent)
+/** DiffView draws the changes in its shadow root, which the screen queries do not reach; it loads once shown. */
+const diffText = (): string =>
+  screen.queryByRole('region', { name: 'Changes' })?.querySelector('diffs-container')?.shadowRoot
+    ?.textContent ?? ''
 
 describe('NoteHistoryPanel', () => {
   test('lists the revisions newest first, with nothing shown until one is selected', async () => {
@@ -44,24 +46,30 @@ describe('NoteHistoryPanel', () => {
 
     const rows = screen.getByRole('list', { name: 'Revisions' }).textContent ?? ''
     expect(rows.indexOf('say two')).toBeLessThan(rows.indexOf('add the note'))
-    expect(screen.queryByRole('list', { name: 'Changes' })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Changes' })).toBeNull()
   })
 
-  test('a selected revision shows its changed lines against the one before, marked', async () => {
-    const { container } = panel()
+  test('a selected revision draws its changed lines against the one before', async () => {
+    panel()
     fireEvent.click(await row('say two'))
-    await screen.findByRole('list', { name: 'Changes' })
 
-    expect(lines()).toEqual([
-      ' ---',
-      ' title: hidden',
-      ' ---',
-      '-One line.',
-      '+Two **bold** lines.',
-      ' Stays.',
-    ])
-    expect(container.querySelector('ins')?.textContent).toBe('Two **bold** lines.')
-    expect(container.querySelector('del')?.textContent).toBe('One line.')
+    await waitFor(() => {
+      expect(diffText()).toContain('One line.')
+      expect(diffText()).toContain('Two **bold** lines.')
+    })
+  })
+
+  test('a changed line that reads like a patch header still draws its text', async () => {
+    const TEXTS_EDGE: Record<string, string> = { one: 'Stays.\n-- hidden\n', two: 'Stays.\n' }
+    panel({
+      history: {
+        list: async () => revisions,
+        read: async (_path, id) => TEXTS_EDGE[id] ?? '',
+      },
+    })
+    fireEvent.click(await row('say two'))
+
+    await waitFor(() => expect(diffText()).toContain('-- hidden'))
   })
 
   test('the oldest revision has none to compare with', async () => {
@@ -75,18 +83,22 @@ describe('NoteHistoryPanel', () => {
     panel()
     fireEvent.click(await row('add the note'))
     fireEvent.click(await screen.findByRole('button', { name: 'Against current' }))
-    await screen.findByRole('list', { name: 'Changes' })
 
-    expect(lines().slice(3)).toEqual(['-One line.', '+Two **bold** lines.', ' Stays.'])
+    await waitFor(() => {
+      expect(diffText()).toContain('One line.')
+      expect(diffText()).toContain('Two **bold** lines.')
+    })
   })
 
   test('Against current compares with the text the host gives', async () => {
     panel({ currentText: '---\ntitle: hidden\n---\nTwo **bold** lines.\nUnsaved.\n' })
     fireEvent.click(await row('say two'))
     fireEvent.click(await screen.findByRole('button', { name: 'Against current' }))
-    await screen.findByRole('list', { name: 'Changes' })
 
-    expect(lines().slice(3)).toEqual([' Two **bold** lines.', '-Stays.', '+Unsaved.'])
+    await waitFor(() => {
+      expect(diffText()).toContain('Stays.')
+      expect(diffText()).toContain('Unsaved.')
+    })
   })
 
   test("Against current draws the host's text at once, with no loading state", async () => {
@@ -94,7 +106,7 @@ describe('NoteHistoryPanel', () => {
     fireEvent.click(await row('say two'))
     fireEvent.click(await screen.findByRole('button', { name: 'Against current' }))
 
-    expect(screen.queryByRole('list', { name: 'Changes' })).not.toBeNull()
+    expect(screen.queryByRole('region', { name: 'Changes' })).not.toBeNull()
   })
 
   test('the newest revision does not differ from itself', async () => {
@@ -135,7 +147,7 @@ describe('NoteHistoryPanel', () => {
   test('Restore is off for the newest revision, which the note already holds', async () => {
     panel({ onRestore: () => {} })
     fireEvent.click(await row('say two'))
-    await screen.findByRole('list', { name: 'Changes' })
+    await screen.findByRole('region', { name: 'Changes' })
 
     expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Restore' }).disabled).toBe(true)
   })
