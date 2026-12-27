@@ -11,6 +11,10 @@ ship:
 ciWorkflow: check.yml
 # One lead: `make deploy` rebuilds the single apps/demo/dist that Caddy serves on :7733, so two deploys would overwrite each other and `make verify` could not tell which build is live.
 leads: 1
+# The full gate may run on a step host: CI runs the same steps on Ubuntu. No `returns`: a dist/ copied back would not
+# match the build stamps under node_modules/.brain-web-refresh, so a caller that needs dist runs `make typegen`.
+steps:
+  check: { make: check, needs: [git, network], remote: true }
 signals:
   github:
     author: jkrumm

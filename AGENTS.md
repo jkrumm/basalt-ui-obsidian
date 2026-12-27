@@ -24,6 +24,9 @@ dir, so the live `apps/demo/dist/` is untouched. `make typegen` runs `bun instal
 first, so `make check` is green from a fresh checkout or worktree with no manual steps. Without it `typecheck` reports `TS2307` on `basalt-ui-obsidian` /
 `basalt-ui-obsidian/core` and `TS2345` on route paths. `.github/workflows/check.yml` does the same inline.
 
+`factory slot run -- make check` may run on a step host (`steps.check` in `project.yaml`) and copies nothing back: run
+`make typegen` before a focused local typecheck.
+
 **basalt-ui reference:** `./node_modules/.bin/basalt-ui docs <Name>` prints a part's page and
 `basalt-ui parts --json` lists every part; the installed `llms.txt` is `node_modules/basalt-ui/llms.txt`.
 
