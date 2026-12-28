@@ -22,7 +22,7 @@ Basalt Obsidian shows an Obsidian vault as a web reader, and you can build that 
 bun add basalt-ui-obsidian basalt-ui react react-dom remark-gfm tailwindcss
 ```
 
-The React parts peer on `basalt-ui` `^3.37.0`, React 19, `remark-gfm` `^4.0.1` and Tailwind 4. The `./core` entry has no React and no DOM.
+The React parts peer on `basalt-ui` `^3.61.0`, React 19, `remark-gfm` `^4.0.1` and Tailwind 4. The `./core` entry has no React and no DOM.
 
 ## Example
 
