@@ -68,13 +68,14 @@ type Read = {
 type LoadedPreviewProps = {
   readonly path: string
   readonly anchor: string | undefined
+  readonly title: string
   readonly load: VaultNoteLoader
   /** The index's own opening text, shown until the loader answers and when it fails. */
   readonly fallback: string | undefined
 }
 
 /** Mounted only while the panel is open, so each opening reads the note again. */
-function LoadedPreview({ path, anchor, load, fallback }: LoadedPreviewProps) {
+function LoadedPreview({ path, anchor, title, load, fallback }: LoadedPreviewProps) {
   const [read, setRead] = useState<Read>()
 
   useEffect(() => {
@@ -93,7 +94,7 @@ function LoadedPreview({ path, anchor, load, fallback }: LoadedPreviewProps) {
 
   const settled = read?.path === path ? read : undefined
   if (settled?.body !== undefined) {
-    return <PreviewScroll path={path} text={previewBody(settled.body, anchor)} />
+    return <PreviewScroll path={path} text={previewBody(settled.body, anchor, title)} />
   }
   if (fallback !== undefined) return <PreviewScroll path={path} text={fallback} />
   if (settled === undefined) return <Spinner />
@@ -104,16 +105,16 @@ type PreviewProps = {
   readonly path: string
   readonly anchor: string | undefined
   readonly load: VaultNoteLoader | undefined
-  readonly note: { readonly body: string }
+  readonly note: { readonly title: string; readonly body: string }
 }
 
 /** The panel's content, mounted with the panel: a closed link never cuts its note's text. */
 function Preview({ path, anchor, load, note }: PreviewProps) {
-  const text = previewBody(note.body, anchor)
+  const text = previewBody(note.body, anchor, note.title)
   return load === undefined ? (
     <PreviewScroll path={path} text={text} />
   ) : (
-    <LoadedPreview path={path} anchor={anchor} load={load} fallback={text} />
+    <LoadedPreview path={path} anchor={anchor} title={note.title} load={load} fallback={text} />
   )
 }
 

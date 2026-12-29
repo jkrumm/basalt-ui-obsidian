@@ -2,3 +2,7 @@
 @import './tokens.css';
 @import './basalt.tokens.css';
 @import '../.basalt/sources.css';
+
+/* The demo aliases basalt-ui-obsidian to its source, which `basalt()` does not scan: without this
+ * line a Tailwind class only the package uses is never generated. */
+@source '../../../packages/basalt-ui-obsidian/src';

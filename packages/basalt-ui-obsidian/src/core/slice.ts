@@ -256,12 +256,17 @@ function blocksOf(text: string): string[] {
 
 /**
  * The opening a link preview shows: the part `sliceNote` cuts for the link's anchor, comments
- * removed. Whole blocks only: the first block is always shown, then each next one while the text
+ * removed; without an anchor, also a leading H1 that repeats `title`. Whole blocks only: the first block is always shown, then each next one while the text
  * stays within `PREVIEW_LIMIT`. `undefined` when the anchor names no part of the body, or that part is blank.
  */
-export function previewBody(body: string, anchor?: string): string | undefined {
+export function previewBody(body: string, anchor?: string, title?: string): string | undefined {
   const stripped = stripComments(body)
-  const text = cutNote(stripped, anchor)
+  // The panel draws the title itself. An anchor may name that very heading, so only the whole note drops it.
+  const whole = anchor === undefined || anchor.trim() === ''
+  const text =
+    whole && title !== undefined
+      ? stripDuplicateLeadingHeading(stripped, title)
+      : cutNote(stripped, anchor)
   if (text === undefined) return undefined
   const [first, ...rest] = blocksOf(text)
   if (first === undefined) return undefined
@@ -272,6 +277,37 @@ export function previewBody(body: string, anchor?: string): string | undefined {
     shown = next
   }
   return withDefinitions(shown, stripped)
+}
+
+/** A leading Markdown inline image (`![alt](src)`), matched so it can be stripped from a heading's
+ * text before comparing it to the note title — some notes prefix the H1 with an inline icon. */
+const LEADING_IMAGE_RE = /^!\[[^\]]*\]\([^)]*\)\s*/
+
+/** A body's leading ATX H1 line (`# …`), captured up to (excluding) its trailing newline. Only
+ * matches at the very start of the string — a later `#`-heading mid-document is untouched, and
+ * `## ` (or deeper) never matches since the space is required immediately after the single `#`. */
+const LEADING_H1_RE = /^# +([^\n]*)\n?/
+
+/** Trim, collapse internal whitespace, and lowercase — the same normalization on both sides of the
+ * title comparison, so trivial formatting differences (extra spaces, case) don't defeat the match. */
+function normalizeHeadingText(raw: string): string {
+  return raw.replace(LEADING_IMAGE_RE, '').trim().replace(/\s+/g, ' ').toLowerCase()
+}
+
+/**
+ * The note view and the link preview each draw `note.title` above the body — when the body's own
+ * first line is an identical H1 (optionally led by an inline icon image), Markdown would render it
+ * a second time. Strips exactly that leading heading line (plus one following blank line) when its
+ * normalized text matches the note title; otherwise returns `body` untouched, including when the
+ * body opens with a DIFFERENT heading (H1 or otherwise) that isn't a duplicate.
+ */
+export function stripDuplicateLeadingHeading(body: string, title: string): string {
+  const withoutLeadingBlankLines = body.replace(/^\s*\n+/, '')
+  const match = LEADING_H1_RE.exec(withoutLeadingBlankLines)
+  if (match === null) return body
+  const headingText = normalizeHeadingText(match[1] ?? '')
+  if (headingText !== normalizeHeadingText(title)) return body
+  return withoutLeadingBlankLines.slice(match[0].length).replace(/^\s*\n+/, '')
 }
 
 /** The lines of `body` that `anchor` names, as `sliceNote` documents. */
