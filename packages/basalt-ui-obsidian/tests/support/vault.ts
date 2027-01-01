@@ -36,6 +36,7 @@ export function vaultIndex(
     tree: buildTree(notes),
     bookmarks: [],
     attachments: [],
+    bases: new Map(),
     resolve: () => undefined,
     resolveFile: () => undefined,
     ...overrides,

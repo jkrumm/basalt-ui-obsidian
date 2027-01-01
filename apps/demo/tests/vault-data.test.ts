@@ -77,7 +77,7 @@ describe('vaultData', () => {
         })
         return (JSON.parse(emitted[0]?.source ?? '{}') as { notes: unknown[] }).notes
       })()
-      expect(notes).toHaveLength(40)
+      expect(notes).toHaveLength(44)
     } finally {
       if (saved !== undefined) process.env['VAULT_DIR'] = saved
     }
@@ -85,7 +85,7 @@ describe('vaultData', () => {
 
   test("the sample vault's notes take the time of their frontmatter date", async () => {
     const notes = await emittedNotes(SAMPLE_VAULT)
-    expect(notes).toHaveLength(40)
+    expect(notes).toHaveLength(44)
     for (const note of notes) {
       expect(note.mtime, note.path).toBe(Date.parse(String(note.frontmatter['date'])))
     }

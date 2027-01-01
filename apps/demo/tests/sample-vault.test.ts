@@ -14,8 +14,8 @@ const SAMPLE_VAULT = fileURLToPath(new URL('../../../sample-vault', import.meta.
 const index = await readVault(SAMPLE_VAULT)
 
 describe('sample-vault', () => {
-  test('holds 40 notes in at least five top folders', () => {
-    expect(index.notes).toHaveLength(40)
+  test('holds 44 notes in at least five top folders', () => {
+    expect(index.notes).toHaveLength(44)
     const folders = new Set(index.notes.map((note) => note.path.split('/')[0]))
     expect(folders.size).toBeGreaterThanOrEqual(5)
   })

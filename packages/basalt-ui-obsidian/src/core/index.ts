@@ -10,6 +10,7 @@
  */
 export { readVault } from './vault-reader.js'
 export { addBookmark, readBookmarks, removeBookmark } from './bookmarks.js'
+export { BaseError, parseBase, runBaseView } from './base.js'
 export { extractBacklinkContext } from './backlink-context.js'
 export { diffLines } from './diff.js'
 export { gitNoteHistory } from './history-git.js'
@@ -56,6 +57,17 @@ export type {
   VaultGraph,
 } from './graph.js'
 export type { BookmarkMatch } from './bookmark-match.js'
+export type {
+  Base,
+  BaseColumn,
+  BaseDirection,
+  BaseFilter,
+  BaseGroup,
+  BaseResult,
+  BaseRow,
+  BaseSort,
+  BaseView,
+} from './base.js'
 export type { DiffLine } from './diff.js'
 export type { NoteTab, TabsState } from './tabs.js'
 export type { NoteHistory, Revision } from './history.js'

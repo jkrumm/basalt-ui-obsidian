@@ -54,7 +54,7 @@ The Tailwind source line and the other host wiring are in [docs/api.md](docs/api
 
 ## Documentation
 
-- [API reference](docs/api.md): exports, props, host-app wiring, embeds, the graph, favourites, tabs and note history.
+- [API reference](docs/api.md): exports, props, host-app wiring, embeds, bases, the graph, favourites, tabs and note history.
 - [Parser design](docs/parser.md): how wikilinks resolve.
 - [Hosting](docs/hosting.md): the public demo and running your own reader.
 

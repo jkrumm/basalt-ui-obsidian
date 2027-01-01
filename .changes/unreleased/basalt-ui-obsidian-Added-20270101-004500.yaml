@@ -1,0 +1,4 @@
+project: basalt-ui-obsidian
+kind: Added
+body: 'The reader draws `.base` files, embedded or opened: table and cards views with their filters, sort and grouping, and `this.file`. New in core: `parseBase`, `runBaseView` and `VaultIndex.bases`; the vault bundle is version 4.'
+time: 2027-01-01T00:45:00.000+01:00

@@ -24,7 +24,11 @@ import {
   headingFragment,
   localBookmarkStore,
 } from 'basalt-ui-obsidian'
-import type { VaultHrefResolver, VaultLinkRenderer } from 'basalt-ui-obsidian'
+import type {
+  VaultFileHrefResolver,
+  VaultHrefResolver,
+  VaultLinkRenderer,
+} from 'basalt-ui-obsidian'
 import { SidebarPanels } from '../components/sidebar-panels'
 import { TabStrip } from '../components/tab-strip'
 import { BROWSE_SURFACES } from '../lib/browse-surfaces'
@@ -43,6 +47,13 @@ const hrefFor: VaultHrefResolver = (note, anchor) => {
   const base = `/${encodeSlugPath(note.slug)}`
   if (anchor === undefined || anchor === '') return base
   return `${base}#${headingFragment(note.headings, anchor)}`
+}
+
+/** A `.base` file has a page of its own (`routes/$.tsx`); `#View` picks the view it starts on. */
+const hrefForFile: VaultFileHrefResolver = (path, anchor) => {
+  if (!path.endsWith('.base')) return undefined
+  const base = `/${encodeSlugPath(path)}`
+  return anchor === undefined || anchor === '' ? base : `${base}#${encodeURIComponent(anchor)}`
 }
 
 const renderLink: VaultLinkRenderer = (href, children) => <Link to={href as never}>{children}</Link>
@@ -90,6 +101,7 @@ function RootLayout() {
     <VaultProvider
       index={index}
       hrefFor={hrefFor}
+      hrefForFile={hrefForFile}
       renderLink={renderLink}
       renderIcon={renderVaultIcon}
       preview

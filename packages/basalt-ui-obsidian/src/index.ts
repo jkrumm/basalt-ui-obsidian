@@ -25,6 +25,8 @@ export type {
 
 export { NoteView } from './render/note-view.js'
 export type { NoteViewProps } from './render/note-view.js'
+export { BaseEmbed } from './render/base-embed.js'
+export type { BaseEmbedProps } from './render/base-embed.js'
 export { useObsidianMarkdown } from './render/use-obsidian-markdown.js'
 export type { ObsidianMarkdownConfig } from './render/use-obsidian-markdown.js'
 

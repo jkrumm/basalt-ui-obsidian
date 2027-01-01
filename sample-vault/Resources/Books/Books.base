@@ -1,0 +1,42 @@
+filters:
+  and:
+    - file.inFolder("Resources/Books")
+    - note.type == "book"
+properties:
+  note.date:
+    displayName: Started
+  note.status:
+    displayName: Status
+  note.rating:
+    displayName: Rating
+  note.related:
+    displayName: Related
+views:
+  - type: cards
+    name: Cards
+    order:
+      - file.name
+      - status
+      - rating
+      - related
+    sort:
+      - property: date
+        direction: DESC
+  - type: table
+    name: By status
+    groupBy:
+      property: status
+      direction: ASC
+    order:
+      - file.name
+      - date
+      - rating
+  - type: table
+    name: Linked here
+    filters:
+      and:
+        - file.hasLink(this.file)
+    order:
+      - file.name
+      - status
+      - date

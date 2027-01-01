@@ -98,8 +98,8 @@ the server.
 sorted (dotfiles, hidden, hard-skipped and ignored folders left out). `index.resolveFile(target, fromPath)`
 resolves a name or path suffix to one, by the rules of a wikilink. A link or embed that names no note
 (`[[drawing.excalidraw]]`, `![[drawing.excalidraw]]`) gets that path as its `resolvedPath`. Backlinks,
-the tree and search stay notes only. The bundle is `version: 3` with `attachments`;
-`fromVaultBundle` still reads a version 2 bundle, with none.
+the tree and search stay notes only. The bundle is `version: 4` with `attachments` and `bases`;
+`fromVaultBundle` still reads a version 3 bundle, with no bases, and a version 2 bundle, with neither.
 
 An embed of a file that is not a note or an image goes to `renderEmbed`; this package draws no
 drawing or PDF viewer, the host does:
@@ -128,6 +128,24 @@ A plain wikilink to a file that is not a note, such as `[[drawing.excalidraw|Tit
 app's page for that file. It is drawn through `renderLink`, with the href from the `VaultProvider` prop
 `hrefForFile(path, anchor)`. Without that prop, or where it returns `undefined`, the href is the URL
 `resolveEmbed` gives. With neither, the link is plain text.
+
+## Bases
+
+`readVault` reads every `.base` file into `index.bases` (path to source). `![[notes.base]]` alone in its
+paragraph draws the base in place, and `![[notes.base#View]]` starts on that view. The same drawing
+is exported as `<BaseEmbed path thisPath view />`, for a page of its own: give `hrefForFile` a URL for
+`.base` paths and render it there, as the demo does.
+
+A base is read-only and its rows are notes only: other files the filters pick are counted beside the
+notes, not drawn. The reader draws `table` and `cards` views with
+`filters` (`and`, `or`, `not`), `sort`, `groupBy`, `limit`, `order`, `displayName` and `this.file`.
+Filter expressions know comparison and logic operators, `file.inFolder`, `file.hasLink`, `file.hasTag`,
+`file.hasProperty`, `isEmpty`, `contains`, `containsAny`, `containsAll`, `startsWith`, `endsWith`,
+`lower`, `list()` and `number()`. A formula, another function or another view type is named in a notice
+instead of the rows.
+
+Without React, `parseBase(source)` and `runBaseView(base, view, index, thisPath)` from
+`basalt-ui-obsidian/core` give the same rows; both throw `BaseError` for what they do not read.
 
 ## Hover preview
 

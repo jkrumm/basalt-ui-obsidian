@@ -137,6 +137,8 @@ export type VaultIndex = {
    * tree and search stay notes only; a link or embed of one resolves to it, and `graphOf` can draw it.
    */
   readonly attachments: readonly string[]
+  /** Vault path -> source of every `.base` file among the attachments, for `parseBase`. */
+  readonly bases: ReadonlyMap<string, string>
 
   /**
    * Resolves a raw wikilink `target` (as written, `.md` optional) from the note at `fromPath`.

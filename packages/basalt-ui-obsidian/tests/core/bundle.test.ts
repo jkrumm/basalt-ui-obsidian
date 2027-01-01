@@ -40,6 +40,7 @@ describe('toVaultBundle / fromVaultBundle', () => {
         ],
       },
       attachments: [],
+      bases: new Map(),
       resolve: (target, fromPath) => (target === 'b' && fromPath === 'a.md' ? b : undefined),
       resolveFile: () => undefined,
     }
@@ -100,13 +101,14 @@ describe('toVaultBundle / fromVaultBundle', () => {
       tags: new Map(),
       bookmarks: [],
       attachments: ['Drawings/drawing.excalidraw'],
+      bases: new Map(),
       tree: { name: '', path: '', kind: 'folder', children: [] },
       resolve: () => undefined,
       resolveFile: () => undefined,
     }
 
     const bundle = toVaultBundle(index)
-    expect(bundle.version).toBe(3)
+    expect(bundle.version).toBe(4)
 
     const rehydrated = fromVaultBundle(JSON.parse(JSON.stringify(bundle)) as VaultBundle)
     expect(rehydrated.attachments).toEqual(['Drawings/drawing.excalidraw'])
@@ -147,6 +149,7 @@ describe('toVaultBundle / fromVaultBundle', () => {
         children: [{ name: 'a', path: 'a.md', kind: 'note', note: a, icon: 'LiCamera' }],
       },
       attachments: [],
+      bases: new Map(),
       resolve: () => undefined,
       resolveFile: () => undefined,
     }
@@ -174,6 +177,7 @@ describe('toVaultBundle / fromVaultBundle', () => {
         children: [{ name: 'a', path: 'a.md', kind: 'note', note: a }],
       },
       attachments: [],
+      bases: new Map(),
       resolve: () => undefined,
       resolveFile: () => undefined,
     }
@@ -200,6 +204,7 @@ describe('toVaultBundle / fromVaultBundle', () => {
       bookmarks: [],
       tree: { name: '', path: '', kind: 'folder', children: [] },
       attachments: [],
+      bases: new Map(),
       resolve: () => undefined,
       resolveFile: () => undefined,
     }

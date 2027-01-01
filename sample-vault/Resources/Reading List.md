@@ -11,6 +11,10 @@ tags:
 
 The queue that feeds the evening routine in [[Sleep]] and the learning goals in [[Career]].
 
+## Reading log
+
+![[Books.base]]
+
 ## Reading now
 
 - A history of the bicycle, which fits the [[Bike Commute Plan]].

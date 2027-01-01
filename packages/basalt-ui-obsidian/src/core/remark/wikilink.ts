@@ -7,7 +7,8 @@
  * `data-embed="note"` (with `data-embed-path` and `data-embed-anchor`) whose one child is the plain
  * link, so a renderer without an embed part still shows a link. An embed of a file that is not a note
  * or an image (`![[drawing.excalidraw]]`), when `resolveFilePath` names the file, becomes a `span`
- * marked `data-embed="file"` (with `data-embed-path`, `data-embed-target`, and `data-embed-anchor` /
+ * marked `data-embed="file"` (a `.base` file alone in its paragraph makes that paragraph a `div` marked
+ * `data-embed="base"`; with `data-embed-path`, `data-embed-target`, and `data-embed-anchor` /
  * `data-embed-size` when written, and `data-embed-from` when `fromPath` is given) whose one child is the file name. Every other embed is a plain link.
  *
  * An unresolved link (the callback returns `undefined`) is replaced with a plain `text` node —
@@ -67,8 +68,8 @@ function linkProperties(
   return { dataWikilink: '', dataWikilinkPath: path, dataWikilinkAnchor: anchor }
 }
 
-/** The note embeds the replacer produced, so the paragraph pass can find them by identity. */
-type NoteEmbedMarks = WeakMap<Link, { readonly path: string; readonly anchor: string | undefined }>
+/** The note and base embeds the replacer produced, so the paragraph pass can find them by identity. */
+type BlockEmbedMarks = WeakMap<PhrasingContent, Record<string, string>>
 
 const IMAGE_TARGET_RE = /\.(png|jpe?g|gif|svg|webp|avif)$/i
 /** An embed alias that is a display size (`300`, `300x200`) rather than a description. */
@@ -93,7 +94,7 @@ function createReplacer(
     resolveFilePath,
     fromPath,
   }: RemarkObsidianWikilinkOptions,
-  embeds: NoteEmbedMarks,
+  embeds: BlockEmbedMarks,
 ) {
   return (
     fullMatch: string,
@@ -135,6 +136,15 @@ function createReplacer(
             },
           },
         }
+        // A base lists notes: alone in its paragraph it is drawn as a block.
+        if (filePath.endsWith('.base') && fromPath !== undefined) {
+          embeds.set(embed, {
+            dataEmbed: 'base',
+            dataEmbedPath: filePath,
+            dataEmbedFrom: fromPath,
+            ...(anchor ? { dataEmbedAnchor: anchor } : {}),
+          })
+        }
         return embed
       }
     }
@@ -151,13 +161,19 @@ function createReplacer(
       children: [{ type: 'text', value: displayText }],
       data: { hProperties: linkProperties(path, anchor) },
     }
-    if (fullMatch.startsWith('!') && path !== undefined) embeds.set(link, { path, anchor })
+    if (fullMatch.startsWith('!') && path !== undefined) {
+      embeds.set(link, {
+        dataEmbed: 'note',
+        dataEmbedPath: path,
+        ...(anchor !== undefined && { dataEmbedAnchor: anchor }),
+      })
+    }
     return link
   }
 }
 
 export function remarkObsidianWikilink(options: RemarkObsidianWikilinkOptions) {
-  const embeds: NoteEmbedMarks = new WeakMap()
+  const embeds: BlockEmbedMarks = new WeakMap()
   const replace = createReplacer(options, embeds)
 
   return (tree: Root): void => {
@@ -165,17 +181,12 @@ export function remarkObsidianWikilink(options: RemarkObsidianWikilinkOptions) {
     visit(tree, 'paragraph', (paragraph) => {
       const [only] = paragraph.children
       const embed =
-        paragraph.children.length === 1 && only?.type === 'link' ? embeds.get(only) : undefined
+        paragraph.children.length === 1 && only !== undefined ? embeds.get(only) : undefined
       if (embed === undefined) return
       paragraph.data = {
         ...paragraph.data,
         hName: 'div',
-        hProperties: {
-          ...paragraph.data?.hProperties,
-          dataEmbed: 'note',
-          dataEmbedPath: embed.path,
-          ...(embed.anchor !== undefined && { dataEmbedAnchor: embed.anchor }),
-        },
+        hProperties: { ...paragraph.data?.hProperties, ...embed },
       }
     })
   }

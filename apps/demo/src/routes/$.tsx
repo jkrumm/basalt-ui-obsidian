@@ -4,11 +4,12 @@
  * carry. `hrefFor` in `routes/__root.tsx` builds `/${note.slug}` verbatim to match this route.
  */
 import { useEffect, useMemo } from 'react'
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, useLocation } from '@tanstack/react-router'
 import { Card } from 'basalt-ui/ui/card'
-import { EmptyState, Page, Section } from 'basalt-ui/page'
+import { EmptyState, Page, PageBar, Section } from 'basalt-ui/page'
 import {
   Backlinks,
+  BaseEmbed,
   BookmarkToggle,
   NoteHistoryPanel,
   NoteView,
@@ -23,6 +24,7 @@ import type { VaultNote } from 'basalt-ui-obsidian/core'
 import { GraphSettings } from '../components/graph-settings'
 import { useNoteHistory } from '../lib/note-history'
 import { useOpenNote } from '../lib/open-note'
+import { decodeSlugPath } from '../lib/slug-path'
 import classes from '../components/graph-frame.module.css'
 
 // The vault carries no language field, so `document.documentElement.lang` is inferred rather than
@@ -53,6 +55,26 @@ function detectLang(note: VaultNote): 'de' | 'en' {
   const hits =
     (text.match(/[äöüßÄÖÜ]/g)?.length ?? 0) + (text.match(GERMAN_STOPWORD_RE)?.length ?? 0)
   return hits >= GERMAN_MIN_HITS && hits / words >= GERMAN_MIN_RATIO ? 'de' : 'en'
+}
+
+/** A `.base` file opened on its own: `this.file` is the base, `#View` picks the view. */
+function BasePage({ path }: { readonly path: string }) {
+  const hash = useLocation({ select: (location) => location.hash })
+  const name = path.slice(path.lastIndexOf('/') + 1, -'.base'.length)
+
+  useEffect(() => {
+    document.title = `${name} — Vault`
+    return () => {
+      document.title = DEFAULT_TITLE
+    }
+  }, [name])
+
+  return (
+    <Page>
+      <PageBar title={name} />
+      <BaseEmbed path={path} view={decodeSlugPath(hash)} />
+    </Page>
+  )
 }
 
 function NotePage() {
@@ -90,6 +112,8 @@ function NotePage() {
     if (!note) return
     recordNoteView(note.path)
   }, [note])
+
+  if (slug !== undefined && index.bases.has(slug)) return <BasePage path={slug} />
 
   if (!note) {
     return (

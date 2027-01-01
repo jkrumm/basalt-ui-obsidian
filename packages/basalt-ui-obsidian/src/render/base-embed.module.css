@@ -1,0 +1,24 @@
+/* A base's views, set in a note's column: its own type sizes, not the prose ones around it. */
+.base {
+  margin-block: calc(var(--basalt-space) * 4);
+}
+
+.count {
+  margin-block: calc(var(--basalt-space) * 2);
+  font-size: var(--basalt-text-sm);
+  color: var(--basalt-ink-muted);
+}
+
+.group + .group {
+  margin-block-start: calc(var(--basalt-space) * 6);
+}
+
+.groupTitle {
+  margin-block-end: calc(var(--basalt-space) * 2);
+  font-weight: var(--basalt-weight-strong);
+}
+
+.cardTitle {
+  font-weight: var(--basalt-weight-strong);
+  overflow-wrap: anywhere;
+}

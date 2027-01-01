@@ -16,3 +16,7 @@ tags:
 | Forest circuit | 7 km | 80 m | autumn |
 
 The dog is welcome on all three ([[Pets]]). The ridge path is the plan for the [[Cabin Weekend]]. Hikes count as long sessions in [[Fitness]], and guidebooks are noted in the [[Reading List]].
+
+## Books about it
+
+![[Books.base#Linked here]]

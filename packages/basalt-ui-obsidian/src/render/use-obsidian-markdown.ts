@@ -71,7 +71,7 @@ const OBSIDIAN_SANITIZE: NonNullable<ObsidianMarkdownProps['sanitize']> = {
       'data-embed-anchor',
       'data-embed-size',
     ],
-    div: ['data-embed', 'data-embed-path', 'data-embed-anchor', 'data-math'],
+    div: ['data-embed', 'data-embed-path', 'data-embed-anchor', 'data-embed-from', 'data-math'],
   },
 }
 

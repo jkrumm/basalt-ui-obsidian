@@ -162,6 +162,13 @@ export async function readVault(dir: string, options: ReadVaultOptions = {}): Pr
   })
 
   const byPath = new Map(notes.map((note) => [note.path, note]))
+  const bases = new Map(
+    await Promise.all(
+      attachments
+        .filter((path) => path.endsWith('.base'))
+        .map(async (path) => [path, await readFile(join(dir, path), 'utf8')] as const),
+    ),
+  )
   const bySlug = new Map(notes.map((note) => [note.slug, note]))
 
   const backlinks = new Map<string, VaultBacklink[]>()
@@ -195,6 +202,7 @@ export async function readVault(dir: string, options: ReadVaultOptions = {}): Pr
     tags,
     bookmarks,
     attachments,
+    bases,
     tree: buildTree(notes, {
       icons,
       order: useObsidianPluginConfig ? collectSortingSpecs(allPending) : new Map(),

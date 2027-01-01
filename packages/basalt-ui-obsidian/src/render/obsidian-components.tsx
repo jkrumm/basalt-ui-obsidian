@@ -22,6 +22,7 @@ import type {
   VaultLinkPreview,
   VaultLinkRenderer,
 } from '../context.js'
+import { BaseEmbed } from './base-embed.js'
 import { LinkPreview } from './link-preview.js'
 import { MathView } from './math-view.js'
 import { NoteEmbed, useEmbedsDrawn } from './note-embed.js'
@@ -364,6 +365,7 @@ export function createObsidianSpanComponent({ renderEmbed, hrefForAttachment }: 
  * `div` marked `data-math="block"`. Any other div falls through untouched.
  */
 export function ObsidianDiv({ node, children, ...rest }: DivProps) {
+  const embedsDrawn = useEmbedsDrawn()
   if (node?.properties?.['dataMath'] === 'block') {
     return <MathView tex={mathSource(node)} block />
   }
@@ -372,6 +374,13 @@ export function ObsidianDiv({ node, children, ...rest }: DivProps) {
   if (props?.['dataEmbed'] === 'note' && typeof path === 'string') {
     const anchor = props['dataEmbedAnchor']
     return <NoteEmbed path={path} anchor={typeof anchor === 'string' ? anchor : undefined} />
+  }
+  const from = props?.['dataEmbedFrom']
+  // A link preview, or an embed nested too deep, draws no base.
+  if (props?.['dataEmbed'] === 'base' && typeof path === 'string' && typeof from === 'string') {
+    const anchor = props['dataEmbedAnchor']
+    const view = typeof anchor === 'string' ? anchor : undefined
+    return embedsDrawn ? <BaseEmbed path={path} thisPath={from} view={view} /> : null
   }
   return <div {...rest}>{children}</div>
 }
