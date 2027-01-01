@@ -21,8 +21,10 @@ import {
   Inbox,
   Lightbulb,
   Luggage,
+  NotebookPen,
   Podcast,
   ShoppingBag,
+  Users,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
@@ -44,6 +46,8 @@ const ICONS: Readonly<Record<string, LucideIcon>> = {
   Podcast,
   ShoppingBag,
   CloudSun,
+  NotebookPen,
+  Users,
 }
 
 export function renderVaultIcon(iconName: string) {
